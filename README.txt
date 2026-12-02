@@ -1,4 +1,4 @@
-LUMIX LUT Manager  v1.0.2
+LUMIX LUT Manager  v1.0.4
 ==========================
 
 Panasonic LUMIX LUT management tool, built on Luminol custom firmware and the

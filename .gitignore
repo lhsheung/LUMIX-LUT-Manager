@@ -26,3 +26,8 @@ publish_release.py
 release_v102.py
 reupload.py
 PROJECT-STATUS.md
+
+# 本机运行数据（含本地路径 / SD 卡备份），绝不入库
+_tmp/
+src/settings.json
+src/sd_backups/

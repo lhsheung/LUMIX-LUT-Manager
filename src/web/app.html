@@ -21,16 +21,48 @@
   /* 顶栏 32 */
   .top{height:32px;flex:none;display:flex;align-items:center;padding:0 10px;background:var(--chrome);
        border-bottom:1px solid var(--line)}
-  .app{font-weight:600;font-size:12px}
+  .app{font-weight:600;font-size:12px;cursor:pointer;padding:2px 4px;border-radius:3px}
+  .app:hover{background:var(--accent-soft);color:var(--accent)}
   .sig{font-size:11px;color:var(--faint);margin-left:6px;font-weight:400;user-select:none}
   .byline{margin-left:14px;color:var(--faint);font-size:11px;user-select:none}
   .tabs{display:flex;gap:18px;margin-left:16px;height:32px}
   .tab{display:flex;align-items:center;font-size:12px;color:var(--muted);border-bottom:2px solid transparent;
        cursor:default;user-select:none;white-space:nowrap;flex:0 0 auto}
   .tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
-  .meta{margin-left:auto;font-size:11px;color:var(--faint)}
 
   /* 主体 */
+  /* LUT 页：顶部目录栏 + 主区 */
+  .look{flex:1;display:none;flex-direction:column;min-height:0}
+  .lutmain{flex:1;display:flex;min-height:0}
+  .dirbar{flex:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;
+          background:var(--chrome);border-bottom:1px solid var(--line);white-space:nowrap}
+  .dirbar .dbl{color:var(--muted);font-size:11.5px}
+  .dirbar .dpath{font:500 11.5px/1 "Consolas","Cascadia Mono",monospace;color:var(--ink2);
+                 background:#f2f4f7;border:1px solid var(--line);border-radius:3px;padding:3px 6px;
+                 max-width:330px;overflow:hidden;text-overflow:ellipsis}
+  .dirbar .dsep{width:1px;height:14px;background:var(--line);flex:0 0 auto}
+  .dirbar .dsel{height:24px;font:inherit;font-size:11.5px;color:var(--ink2);border:1px solid #d8dce3;
+                border-radius:4px;background:#fff;padding:0 4px;max-width:210px}
+  /* SD 卡备份列表 */
+  .bkbar{display:flex;align-items:center;gap:8px;padding:2px 0 10px}
+  .bkbar .dsel{height:24px;font:inherit;font-size:11.5px;color:var(--ink2);border:1px solid #d8dce3;
+               border-radius:4px;background:#fff;padding:0 4px;max-width:260px}
+  .bkbar .bkbl{color:var(--muted);font-size:11.5px}
+  .bkbar .bkhint{font-size:11px;color:var(--faint)}
+  .bkbox{border:1px solid var(--line);border-radius:5px;overflow:hidden}
+  .bkline{display:flex;align-items:center;gap:8px;padding:6px 9px;font-size:11.5px;
+          border-bottom:1px solid var(--line-soft)}
+  .bkline:last-child{border-bottom:0}
+  .bkhead{background:var(--chrome);color:var(--muted);font-size:11px}
+  .bkline span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bkwhen{flex:0 0 110px;color:var(--ink2)}
+  .bkfrom{flex:0 0 56px;color:var(--muted)}
+  .bkwhat{flex:1 1 auto;color:var(--ink2)}
+  .bkn{flex:0 0 64px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bkgo{flex:0 0 auto;display:flex;gap:4px}
+  .bkempty{padding:16px 10px;text-align:center;color:var(--faint);font-size:11.5px}
+  .dirbar .dhint{font-size:11px;color:var(--faint)}
+  .b.sm{height:22px;padding:0 7px;font-size:11.5px}
   .body{flex:1;display:flex;min-height:0}
   .left{flex:1 1 58%;min-width:430px;display:flex;flex-direction:column;
         border-right:1px solid var(--line);background:var(--panel)}
@@ -93,6 +125,9 @@
                padding:0 9px;font:inherit;font-size:12px;color:var(--ink);outline:none}
   .field input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
   .field input[readonly]{background:#f5f7fa;color:var(--muted)}
+  .field select{width:100%;height:28px;border:1px solid #d8dce3;border-radius:4px;background:#fff;
+                padding:0 7px;font:inherit;font-size:12px;color:var(--ink);outline:none}
+  .field select:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
   .hint{font-size:11px;color:var(--faint);margin-top:4px;line-height:1.45}
   .row2{display:flex;gap:8px}
   .row2 .field{flex:1;min-width:0}
@@ -187,6 +222,42 @@
            border-top:1px solid var(--line);font-size:11px;color:var(--muted);background:var(--panel)}
   .tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:3px;background:#eef2f7;color:#5b6672}
   .tag.ok{background:#e7f5ec;color:var(--ok)}
+  .tag.new{background:#fdf0e3;color:var(--warn)}
+  .tag.err{background:#fdecea;color:var(--danger)}
+
+  /* 关于页 */
+  .aboutwrap{flex:1;overflow:auto;padding:16px;background:var(--bg)}
+  .aboutgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:900px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+  .card.hl{grid-column:1 / -1;border-color:#cfe0f5;background:linear-gradient(180deg,#f7fbff,#fff)}
+  .card h3{margin:0 0 8px;font-size:12.5px;font-weight:600}
+  .card ul{margin:0;padding-left:18px;color:var(--ink2);line-height:1.85}
+  .card p{margin:0 0 10px;color:var(--ink2);line-height:1.7}
+  .card.note{margin-top:12px;max-width:900px;font-size:11.5px;color:var(--muted);line-height:1.7}
+  .card .kv{display:flex;gap:8px;font-size:11.5px;color:var(--muted);margin-top:6px}
+  .card .kv code{color:var(--ink2)}
+
+  /* 设置页 */
+  .setwrap{flex:1;overflow:auto;padding:14px 16px 24px}
+  .sect{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 14px 10px;margin-bottom:12px;max-width:900px}
+  .sect h2{margin:10px 0 4px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+  .strow{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line-soft)}
+  .strow:first-of-type{border-top:none}
+  .stl{flex:0 0 168px;font-size:11.5px;color:var(--ink2)}
+  .str{flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .str code{font-size:11px;color:var(--muted);word-break:break-all}
+  .pin{flex:1;min-width:200px;height:26px;padding:0 8px;border:1px solid #d8dce3;border-radius:4px;
+       background:#f5f7fa;color:var(--ink2);font:inherit;font-size:11.5px}
+  .ssel{height:26px;padding:0 6px;border:1px solid #d8dce3;border-radius:4px;background:#fff;font:inherit;font-size:11.5px;max-width:340px}
+  .rd{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink2);cursor:pointer;user-select:none}
+  .unote{margin:2px 0 6px;padding:8px 10px;border-radius:6px;background:#f7f9fc;border:1px solid var(--line-soft);
+         font-size:11.5px;color:var(--ink2);white-space:pre-wrap;max-height:180px;overflow:auto;line-height:1.65}
+  .hint{color:var(--warn);font-size:10.5px}
+  .fwbox{margin:0 0 8px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 14px}
+  .fwbox h3{margin:0 0 6px;font-size:12px;font-weight:600}
+  .fwbox p{margin:0 0 8px;font-size:11.5px;color:var(--ink2);line-height:1.7}
+  .fwbox .warnline{margin:6px 0;padding:7px 10px;border-radius:5px;background:#fdf7ea;border:1px solid #f3e3c3;
+                   font-size:11px;color:#8a5a00;line-height:1.65}
 
   /* 社区页（与 LUT 管理同构） */
   .split{flex:1;display:flex;min-height:0}
@@ -329,18 +400,75 @@
 </head>
 <body>
   <div class="top">
-    <span class="app">LUMIX LUT Manager</span>
+    <span class="app" id="btnAbout" title="关于 LUMIX LUT Manager">LUMIX LUT Manager</span>
     <span class="sig">by lhsheung</span>
     <div class="tabs">
       <span class="tab" data-tab="install">安装与维护</span>
       <span class="tab on" data-tab="lut">LUT 管理</span>
       <span class="tab" data-tab="lab">LUMIX 社区</span>
+      <span class="tab" data-tab="settings">设置</span>
     </div>
-    <span class="meta" id="meta">读取中…</span>
   </div>
 
-  <!-- ── LUT 页：左表 + 右属性 ── -->
-  <div class="body" id="page-lut">
+  <!-- ── 关于页：点左上角标题进入，介绍软件 + 引流到 GitHub ── -->
+  <div class="page" id="page-about">
+    <div class="pagehead">
+      <div class="ph-row">
+        <div class="ph-tx">
+          <h1>LUMIX LUT Manager</h1>
+          <p>松下 LUMIX 相机的本地 LUT 管理工具 —— 把「逛社区 → 下载 → LUT 格式转换 → 写进 SD 卡」这条链路收进一个窗口。</p>
+        </div>
+      </div>
+    </div>
+    <div class="aboutwrap">
+      <div class="aboutgrid">
+        <div class="card">
+          <h3>它替你做的事</h3>
+          <ul>
+            <li>接入 LUMIX Lab 社区，按格调 / 风格 / 国家筛选、搜索、看排行</li>
+            <li>下载官方 <code>.cube</code>，自动做 LUT 格式转换，写成相机认得的 <code>.S5L</code></li>
+            <li>管理机内槽位：改机内显示名、排序、置顶、删除</li>
+            <li>超过 100 个槽位时自动维护 <code>S5L.TXT</code> 清单</li>
+            <li>SD 卡读写、体检、救砖卡制作（需 Luminol 固件能力）</li>
+            <li>可指定下载目录与缓存目录，不占系统盘</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>当前状态</h3>
+          <div class="kv"><span>本地索引</span><code id="abCount">—</code></div>
+          <div class="kv"><span>缓存占用</span><code id="abDisk">—</code></div>
+        </div>
+        <div class="card hl">
+          <h3>项目主页</h3>
+          <p>源码、更新记录、已知问题和编译好的安装包都放在 GitHub。遇到问题先看 Releases 里的说明，再提 Issue。</p>
+          <button class="b pri" id="abGh">打开 GitHub 项目</button>
+          <button class="b ghost" id="abRel" style="margin-left:8px">查看最新版本</button>
+          <button class="b ghost" id="abChk" style="margin-left:8px">检查更新</button>
+          <div class="kv" id="abVer"></div>
+        </div>
+      </div>
+      <div class="card note">
+        <b>非官方项目</b>，与 Panasonic 无任何关联，也不代表其立场。修改固件、写入 SD 卡存在设备风险，
+        请自行备份 <code>EEPROM</code> 与原始文件后再操作。本程序只搬运与转换你本就有权使用的 LUT 资源。
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LUT 页：顶部目录栏 + 左表 + 右属性 ── -->
+  <div class="look" id="page-lut">
+    <div class="dirbar">
+      <span class="dbl">LUT 目录</span>
+      <code class="dpath" id="lutDir">—</code>
+      <button class="b ghost sm" id="lutOpen">打开</button>
+      <span class="dsep"></span>
+      <span class="dbl">SD 卡</span>
+      <select class="dsel" id="lutDrive"></select>
+      <button class="b ghost sm" id="lutRescan">重新检测</button>
+      <button class="b ghost sm" id="lutPick">指定目录…</button>
+      <span class="grow"></span>
+      <span class="dhint" id="lutHint"></span>
+    </div>
+    <div class="lutmain">
     <div class="left">
       <div class="tools">
         <button class="b pri" id="btnImport">＋ 导入 LUT</button>
@@ -380,8 +508,9 @@
         <button class="b pri" id="btnSave" style="margin-left:6px">保存</button>
       </div>
       <div class="form" id="form">
-        <div class="blank">在左边选一个 LUT 查看并编辑属性</div>
+        <div class="blank">请在左侧列表中选择一条 LUT，以查看并编辑其属性</div>
       </div>
+    </div>
     </div>
   </div>
 
@@ -403,6 +532,20 @@
     <div class="instbody">
       <div class="instleft">
         <div id="steps"></div>
+        <div class="fwbox">
+          <h3>Luminol 固件与配套文件</h3>
+          <p>本程序的相机侧能力（写机内槽位、维护 <code>S5L.TXT</code>、SD 卡体检、救砖卡）依赖
+             <b>Luminol</b> 第三方扩展固件。固件本体、工具链和相关文件由 Luminol 项目维护。</p>
+          <div class="warnline">
+            <b>版本提示：</b>本仓库 <code>luminol/</code> 目录里只是编包时的一份资料快照，
+            <b>可能已经落后于上游</b>。刷机前请务必以 Luminol 官方仓库的最新 Release 与文档为准。
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="b ghost" id="fwRepo">打开 Luminol 仓库</button>
+            <button class="b ghost" id="fwRel">Luminol Releases</button>
+            <button class="b ghost" id="fwLocal">打开本地资料目录</button>
+          </div>
+        </div>
       </div>
       <div class="instright">
         <div class="loghead">
@@ -468,9 +611,130 @@
           <button class="b pri" id="labDownloadBtn" style="margin-left:6px">下载 .cube</button>
         </div>
         <div class="form" id="labForm">
-          <div class="blank">在左边选一条，查看样张与简介</div>
+          <div class="blank">请在左侧列表中选择一条 LUT，以查看样张与简介</div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ── 设置页 ── -->
+  <div class="page" id="page-settings">
+    <div class="pagehead">
+      <div class="ph-row">
+        <div class="ph-tx">
+          <h1>设置</h1>
+        </div>
+        <div class="tgtbox">
+          <span class="lbl">当前版本</span>
+          <span class="val" id="setVer">—</span>
+        </div>
+      </div>
+    </div>
+    <div class="setwrap">
+
+      <section class="sect">
+        <h2>版本与更新</h2>
+        <div class="strow">
+          <div class="stl">检查更新</div>
+          <div class="str">
+            <span class="tag" id="updTag">未检查</span>
+            <button class="b" id="btnCheckUpd">检查更新</button>
+            <span class="dim" id="updWhen"></span>
+          </div>
+        </div>
+        <div class="strow">
+          <div class="stl">GitHub</div>
+          <div class="str">
+            <button class="b ghost" id="btnGhRepo">项目主页</button>
+            <button class="b ghost" id="btnGhRel">最新 Release</button>
+            <button class="b ghost" id="btnGhIssue">反馈问题</button>
+          </div>
+        </div>
+        <div class="unote" id="updNote" style="display:none"></div>
+      </section>
+
+      <section class="sect">
+        <h2>下载</h2>
+        <div class="strow">
+          <div class="stl">下载后怎么处理</div>
+          <div class="str">
+            <label class="rd"><input type="radio" name="dlmode" value="sd"> LUT 格式转换后写入 SD 卡（相机里直接可用）</label>
+            <label class="rd"><input type="radio" name="dlmode" value="folder"> 只存到下载文件夹</label>
+          </div>
+        </div>
+        <div class="strow">
+          <div class="stl">下载目录</div>
+          <div class="str">
+            <input class="pin" id="inDl" readonly>
+            <button class="b ghost" id="btnDlPick">更换</button>
+            <button class="b ghost" id="btnDlOpen">打开</button>
+          </div>
+        </div>
+        <div class="strow">
+          <div class="stl">说明</div>
+          <div class="str">
+            <button class="b ghost" id="btnDlHelp">第一次下载会怎样？</button>
+            <span class="dim">右键菜单也可以临时指定本次下载方式</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>缓存</h2>
+        <div class="strow">
+          <div class="stl">缓存目录 <span class="hint" id="cacheHint"></span></div>
+          <div class="str">
+            <input class="pin" id="inCache" readonly>
+            <button class="b ghost" id="btnCachePick">更换</button>
+            <button class="b ghost" id="btnCacheOpen">打开</button>
+          </div>
+        </div>
+        <div class="strow">
+          <div class="stl">社区样张</div>
+          <div class="str">
+            <label class="rd"><input type="checkbox" id="ckThumb"> 缓存预览图（浏览更快，占用更多磁盘）</label>
+          </div>
+        </div>
+        <div class="strow">
+          <div class="stl">配置与索引</div>
+          <div class="str"><code id="stCount">—</code></div>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>SD 卡</h2>
+        <div class="strow">
+          <div class="stl">目标卡</div>
+          <div class="str">
+            <select class="ssel" id="selDrive"></select>
+            <button class="b ghost" id="btnRescan">重新检测</button>
+            <button class="b ghost" id="btnPickTarget">手动选择…</button>
+          </div>
+        </div>
+        <div class="strow">
+          <div class="stl">当前 LUT 目录</div>
+          <div class="str"><code id="stLutDir">—</code></div>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>社区数据</h2>
+        <div class="strow">
+          <div class="stl">自动更新索引</div>
+          <div class="str">
+            <select class="ssel" id="selSync">
+              <option value="open">每次打开</option>
+              <option value="1d">每天</option>
+              <option value="3d">每 3 天</option>
+              <option value="5d">每 5 天</option>
+              <option value="1w">每周</option>
+              <option value="manual">仅手动</option>
+            </select>
+            <span class="dim" id="lastSync"></span>
+          </div>
+        </div>
+      </section>
+
     </div>
   </div>
 
@@ -478,7 +742,7 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.0.2</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.0.4</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
   <div class="toast" id="toast"></div>
@@ -523,9 +787,12 @@ function applyState(st) {
   S.sel = keep;
   if (!S.cur || !S.rows.some(r => r.file === S.cur)) S.cur = S.rows.length ? S.rows[0].file : null;
   const cur = S.rows.find(r => r.file === S.cur) || null;
-  $("#meta").textContent = (S.dir || "") + (S.rows.length ? " · " + S.rows.length + " 个 LUT" : "");
   const tv = $("#tgtVal");
   if (tv) tv.textContent = S.target || "未选择";
+  const ld = $("#lutDir");
+  if (ld) { ld.textContent = S.dir || "未设置"; ld.title = S.dir || ""; }
+  const lh = $("#lutHint");
+  if (lh) lh.textContent = S.target ? "写入目标卡 " + S.target : "尚未指定 SD 卡";
   render();
 }
 
@@ -555,6 +822,13 @@ function lutThumb(r) {
     return `background-image:url('${url}');background-size:cover;background-position:center`;
   }
   return `background:${gradient(r.title || r.file)}`;
+}
+
+/* LUT 预览图 URL（供前后对比 <img> 使用，与 LUT 页 labImg 同一前缀） */
+function lutImg(p) {
+  const s = p || "";
+  if (!s) return "";
+  return s.startsWith("http") ? s : LAB_HOST + s;
 }
 
 function render() {
@@ -598,7 +872,7 @@ function render() {
   if (!list.length) {
     empty.style.display = "block";
     empty.textContent = S.dir
-      ? (S.rows.length ? "没有匹配的条目" : "这个目录里没有 .S5L 文件")
+      ? (S.rows.length ? "没有符合条件的条目" : "该目录中没有 .S5L 文件")
       : "正在读取…";
   } else empty.style.display = "none";
 
@@ -635,15 +909,27 @@ function renderForm(r) {
   const box = $("#form");
   $("#rtag").textContent = r ? r.file : "";
   if (!r) {
-    box.innerHTML = `<div class="blank">在左边选一个 LUT 查看并编辑属性</div>`;
+    box.innerHTML = `<div class="blank">请在左侧列表中选择一条 LUT，以查看并编辑其属性</div>`;
     return;
   }
+  const after = lutImg(r.preview);
+  const before = lutImg(r.preview_before);
+  const noBefore = !before;
+  const noAny = !after && !before;          // 社区索引里没有这条：用渐变占位，不留白板
   box.innerHTML = `
-    <div class="prev" style="${lutThumb(r)}"></div>
+    <div class="cmp" data-state="${noAny ? "none" : noBefore ? "only" : "ok"}">
+      ${noAny
+        ? `<div class="layer" style="background:${gradient(r.title || r.file)}"></div>`
+        : `${before ? `<img class="layer" src="${before}" alt="">` : ""}
+           <img class="layer after" src="${after || before}" alt="" style="${noBefore ? "clip-path:inset(0)" : ""}">`}
+      ${(noAny || noBefore) ? "" : `<div class="bar"></div><div class="knob">⇔</div>`}
+      ${noAny ? "" : `<span class="lb l">${noBefore ? "效果" : "原图"}</span>`}
+      ${(noAny || noBefore) ? "" : '<span class="lb r">效果</span>'}
+    </div>
+    ${(noBefore && !noAny) ? '<div class="hint" style="margin:0 0 8px">暂无原图，仅显示效果图</div>' : ""}
     <div class="field">
-      <label>机内显示名（相机 LUT 菜单里的名字）</label>
+      <label>机内显示名</label>
       <input id="f-title" value="${esc(r.title)}" maxlength="23">
-      <div class="hint">最多 23 个 UTF-8 字节，中文约 7 字。只改文件头，不改文件名。</div>
     </div>
     <div class="row2">
       <div class="field"><label>来源</label>
@@ -657,26 +943,22 @@ function renderForm(r) {
       <div class="field"><label>体积</label><input value="${r.size.toLocaleString()} B" readonly></div>
     </div>
     <div class="field">
-      <label>格调（这条 LUT 的制作基底）</label>
-      <input id="f-style" list="styleList" value="${esc(r.style)}" placeholder="如 VLOG / STD / LAND">
-      <datalist id="styleList">
-        <option>VLOG</option><option>STD</option><option>VIVID</option><option>NAT</option>
-        <option>FLAT</option><option>LAND</option><option>PORT</option><option>MONO</option>
-        <option>LMONO</option><option>CINE_D2</option><option>CINE_V2</option><option>HLG</option>
-        <option>LIKE709</option>
-      </datalist>
-      <div class="hint">从 LUMIX Lab 下载的会自动带真值（读 cube 里的 #LUMIXPHOTOSTYLE）；本地导入的源文件没有该标记时显示「未标注」。</div>
+      <label>格调</label>
+      <select id="f-style"></select>
     </div>
     <div class="field">
       <label>原始文件</label>
       <input id="f-orig" value="${esc(r.orig)}" placeholder="来源文件名，如 Vlog_ACROS.cube">
-      <div class="hint">记录在 _MAP.TXT，相机不读它。</div>
     </div>
     <div class="divider"></div>
-    <div class="foot">槽位 ${r.slot} / ${String(S.rows.length).padStart(3, "0")} · CRC ${r.crc ? "通过" : "失败"}<br>
-      「保存」只写这一项的头部与 _MAP.TXT，不动文件名、不重算 CRC。</div>`;
-  $("#f-title").focus();
+    <div class="foot">槽位 ${r.slot} / ${String(S.rows.length).padStart(3, "0")} · CRC ${r.crc ? "通过" : "失败"}</div>`;
+  // 格调下拉：本机库出现过的格调 + 当前值；空 = 未标注
+  const _styles = [...new Set(S.rows.map(x => x.style).filter(Boolean))].sort();
+  if (r.style && !_styles.includes(r.style)) _styles.unshift(r.style);
+  $("#f-style").innerHTML = '<option value="">未标注</option>' +
+    _styles.map(x => `<option${x === (r.style || "") ? " selected" : ""}>${esc(x)}</option>`).join("");
   $("#f-title").select();
+  if (before) bindCompare($("#form .cmp"));
 }
 
 async function save() {
@@ -686,9 +968,9 @@ async function save() {
   const src = ($("#f-src")?.value || "").trim();
   const orig = ($("#f-orig")?.value || "").trim();
   const style = ($("#f-style")?.value || "").trim().toUpperCase();
-  if (!title) { toast("机内名不能为空"); return; }
+  if (!title) { toast("机内显示名不能为空"); return; }
   if (title === r.title && src === r.src && orig === r.orig && style === (r.style || "")) {
-    toast("没有改动"); return;
+    toast("没有需要保存的改动"); return;
   }
   const steps = [];
   if (title !== r.title) steps.push(api("/api/lut/rename", { file: r.file, title }));
@@ -702,14 +984,14 @@ async function save() {
 
 /* ───────────── 动作 ───────────── */
 async function move(delta) {
-  if (!S.sel.size) { toast("先选一个"); return; }
+  if (!S.sel.size) { toast("请先选择需要操作的槽位"); return; }
   const files = [...S.sel];
   const keep = new Set(files);
   const r = await api("/api/lut/move", { files, delta });
   if (!r.ok) { toast(r.err || "失败"); return; }
   S.sel = keep; S.cur = files[0];
   render();
-  toast("顺序已更新");
+  toast("槽位顺序已更新");
 }
 
 /* 拖动排序：把 fromFile 插到 toFile 前/后，提交完整新顺序 */
@@ -724,20 +1006,20 @@ async function reorderTo(fromFile, toFile, before) {
   S.sel = new Set();
   S.cur = String(order.indexOf(fromFile) + 1).padStart(3, "0") + ".S5L";
   render();
-  toast("顺序已更新");
+  toast("槽位顺序已更新");
 }
 
 async function del() {
-  if (!S.sel.size) { toast("先选一个"); return; }
+  if (!S.sel.size) { toast("请先选择需要操作的槽位"); return; }
   const files = [...S.sel];
   if (!confirm(`删除 ${files.length} 个 LUT？\n\nS5L.TXT 会自动重建。`)) return;
   const r = await api("/api/lut/delete", { files });
   S.sel = new Set();
-  if (!r.ok) toast(r.err || "失败"); else toast("已删除");
+  if (!r.ok) toast(r.err || "失败"); else toast("已从机内槽位删除");
 }
 
 async function importLut() {
-  toast("请在弹窗里选择 .cube / .vlt …", 4000);
+  toast("请在文件对话框中选择 .cube 或 .vlt 文件", 4000);
   const r = await api("/api/lut/import", {});
   if (!r.ok) { toast(r.err || "未导入"); return; }
   toast(`导入完成：成功 ${r.okn}，失败 ${r.fail}`);
@@ -849,6 +1131,128 @@ function renderSteps() {
       ${kv("注意", "<p>救砖卡需要 <code>luminol-build/firmware/S5___V29.bin</code>（官方 V2.90 原包）。热更新不重建 LIST.TXT，启用哪个插件仍以卡上 <code>MODS\\LIST.TXT</code> 为准。</p>")}
     </div>`;
   box.appendChild(m);
+
+  // ── SD 卡备份与复制 ──
+  const c = document.createElement("div");
+  c.className = "step" + (S.open.has("cardio") ? " open" : "");
+  c.dataset.id = "cardio";
+  c.innerHTML = `
+    <div class="sh">
+      <div class="n">·</div>
+      <div class="tx"><b>SD 卡备份与复制</b><span>把 Luminol 插件与机内 LUT 备份到本地，再一键写进另一张卡</span></div>
+      <button class="b ghost" data-guide="cardio">指引</button>
+      <button class="b ghost" id="bkRefresh">刷新列表</button>
+      <button class="b pri" id="bkDo">备份当前卡</button>
+    </div>
+    <div class="sd">
+      ${kv("说明", "<p>只备份 <code>MODS</code> 与 LUT 目录，不碰固件和照片；写入时只覆盖同名文件，不删除卡上已有内容。</p>")}
+      <div class="bkbar">
+        <span class="bkbl">写入目标</span>
+        <select class="dsel" id="bkDrive"></select>
+        <button class="b ghost sm" id="bkDrvRef">重新检测</button>
+        <span class="bkhint" id="bkHint">选择要写入的那张卡</span>
+      </div>
+      <div class="bkbox" id="bkBox"></div>
+    </div>`;
+  box.appendChild(c);
+  renderBackups();
+}
+
+/* ── SD 卡备份与复制 ── */
+let BK_ROOT = "";
+
+async function bkFillDrives() {
+  const sel = $("#bkDrive");
+  if (!sel) return;
+  let list = [];
+  try {
+    const r = await api("/api/drives", {});
+    list = (r.drives || []).filter(d => d.removable || d.has_lut);
+  } catch (e) { list = []; }
+  const cur = (S.target || "").trim();
+  const opt = d => {
+    const tag = d.ready === false ? "当前读不到" : (d.has_lut ? "含 LUT" : "可移动盘");
+    return `<option value="${esc(d.root)}"${d.root === cur ? " selected" : ""}>`
+         + `${esc(d.root)} ${esc(tag)}</option>`;
+  };
+  sel.innerHTML = '<option value="">请选择目标卡</option>' + list.map(opt).join("");
+}
+
+async function renderBackups() {
+  const box = $("#bkBox");
+  if (!box) return;
+  bkFillDrives();
+  let rows = [];
+  try {
+    const r = await api("/api/card/backups", {});
+    rows = r.rows || [];
+    BK_ROOT = r.root || "";
+  } catch (e) { rows = []; }
+  if (!rows.length) {
+    box.innerHTML = '<div class="bkempty">备份库为空。插好 SD 卡后点右上角「备份当前卡」。</div>';
+    return;
+  }
+  box.innerHTML =
+    '<div class="bkline bkhead"><span>备份时间</span><span>来源</span><span>内容</span><span class="bkn">大小</span><span></span></div>' +
+    rows.map(x => {
+      const p = x.parts || {};
+      const bits = [];
+      if (p.MODS) bits.push(`插件 ${p.MODS.files}`);
+      if (p.LUT) bits.push(`LUT ${p.LUT.files}`);
+      return `<div class="bkline">
+        <span class="bkwhen">${esc(x.created_text || "")}</span>
+        <span class="bkfrom">${esc(x.source_drive || "—")}:\\</span>
+        <span class="bkwhat">${esc(bits.join(" · ") || "—")}</span>
+        <span class="bkn">${((x.total_bytes || 0) / 1048576).toFixed(1)} MB</span>
+        <span class="bkgo">
+          <button class="b ghost sm" data-bkopen="${esc(x.id)}">打开</button>
+          <button class="b sm" data-bkput="${esc(x.id)}">写入目标卡</button>
+        </span>
+      </div>`;
+    }).join("");
+}
+
+async function doCardBackup() {
+  const btn = $("#bkDo");
+  if (!btn || btn.disabled) return;
+  btn.disabled = true; btn.textContent = "备份中…";
+  try {
+    const r = await api("/api/card/backup", { note: "" });
+    if (!r.ok) { toast(r.err || "备份失败", 4200); return; }
+    const p = r.parts || {};
+    const bits = [];
+    if (p.MODS) bits.push(`插件 ${p.MODS.files} 个`);
+    if (p.LUT) bits.push(`LUT ${p.LUT.files} 个`);
+    toast("备份完成：" + (bits.join(" · ") || "无内容"), 4200);
+    await renderBackups();
+  } catch (e) {
+    toast("备份失败：" + ((e && e.message) || e), 4200);
+  } finally {
+    btn.disabled = false; btn.textContent = "备份当前卡";
+  }
+}
+
+async function putBackup(id) {
+  const sel = $("#bkDrive");
+  const tgt = ((sel && sel.value) || "").trim();
+  if (!tgt) { toast("请先在「写入目标」里选择要写入的卡", 3200); return; }
+  if (!confirm(`把该备份写入 ${tgt}\n\n只覆盖同名文件，不会删除这张卡上原有的其他内容。`)) return;
+  const btns = document.querySelectorAll(`[data-bkput="${id}"]`);
+  btns.forEach(b => { b.disabled = true; b.textContent = "写入中…"; });
+  try {
+    const r = await api("/api/card/restore", { id, target: tgt });
+    if (!r.ok) { toast(r.err || "写入失败", 4200); return; }
+    const d = r.done || {};
+    const bits = [];
+    if (d.MODS) bits.push(`插件 ${d.MODS.files} 个`);
+    if (d.LUT) bits.push(`LUT ${d.LUT.files} 个`);
+    toast(`已写入 ${tgt}：` + (bits.join(" · ") || "完成"), 4200);
+    await refreshDrives();
+  } catch (e) {
+    toast("写入失败：" + ((e && e.message) || e), 4200);
+  } finally {
+    btns.forEach(b => { b.disabled = false; b.textContent = "写入目标卡"; });
+  }
 }
 
 async function copyText(text) {
@@ -880,7 +1284,7 @@ async function runAction(id) {
     if (!confirm("把 unlock_snapshot.json 里的原始半字写回机身 RAM？\n\n等于撤销解锁，相机需要重新解锁才能刷自定义固件。")) return;
   }
   if (["stage", "sync", "audit", "rescue"].includes(id) && !S.target) {
-    toast("先点右上角「更换」选好 SD 卡盘符");
+    toast("请先在右上角「更换」中指定 SD 卡盘符");
     return;
   }
   $("#log").textContent = "";
@@ -922,16 +1326,24 @@ function pollTask(id, since) {
 
 /* ───────────── 事件绑定 ───────────── */
 function showTab(k) {
-  if (!["lut", "install", "lab"].includes(k)) k = "lut";
+  if (!["lut", "install", "lab", "settings", "about"].includes(k)) k = "lut";
   $$(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === k));
-  for (const [key, sel] of [["lut", "#page-lut"], ["install", "#page-install"], ["lab", "#page-lab"]]) {
+  for (const [key, sel] of [["lut", "#page-lut"], ["install", "#page-install"],
+                            ["lab", "#page-lab"], ["settings", "#page-settings"],
+                            ["about", "#page-about"]]) {
     const el = $(sel);
     el.classList.toggle("on", k === key);
     el.style.display = (k === key) ? "flex" : "none";
     el.style.visibility = (k === key) ? "visible" : "hidden";
   }
   if (k === "install") { renderSteps(); }
+  if (k === "lut") {
+    const d = $("#lutDrive");
+    if (d && !d.options.length) refreshDrives();      // 首次进来才去探测盘符
+  }
   if (k === "lab") labEnter();
+  if (k === "settings") loadSettings();
+  if (k === "about") loadAbout();
 }
 
 $$(".tab").forEach(t => t.addEventListener("click", () => {
@@ -975,15 +1387,67 @@ $("#steps").addEventListener("click", (e) => {
 
 async function revealDir() {
   const p = (S.inst && S.inst.backup_dir) || "";
-  if (!p) { toast("还没有备份目录"); return; }
+  if (!p) { toast("尚未设置备份目录"); return; }
   const r = await api("/api/reveal", { path: p });
   if (!r.ok) toast(r.err || "无法打开");
 }
 
 $("#tgtPick").addEventListener("click", async () => {
   const r = await api("/api/target/pick", {});
-  if (r.ok && r.target) toast("目标卡：" + r.target);
-  else if (!r.ok) toast("没有选择");
+  if (r.ok && r.target) toast("已指定目标 SD 卡：" + r.target);
+  else if (!r.ok) toast("未选择目标目录");
+});
+
+/* ───── LUT 页顶部目录栏 ───── */
+async function lutSetDrive(p) {
+  const r = await api("/api/target/set", { path: p });
+  if (r.ok) {
+    if (r.state) applyState(r.state);
+    toast(p ? "已切换目标 SD 卡" : "已改为自动选择");
+    await loadSettings();
+  } else toast(r.err || "切换失败");
+}
+
+const _lutDrive = $("#lutDrive");
+if (_lutDrive) _lutDrive.addEventListener("change", e => lutSetDrive(e.target.value));
+
+const _lutRescan = $("#lutRescan");
+if (_lutRescan) _lutRescan.addEventListener("click", async () => {
+  await refreshDrives();
+  toast("已重新检测可用的 SD 卡");
+});
+
+const _lutPick = $("#lutPick");
+if (_lutPick) _lutPick.addEventListener("click", async () => {
+  const r = await api("/api/lut/pickdir", {});
+  if (!r.ok) { toast("未选择目录"); return; }
+  if (r.state) applyState(r.state);
+  await refreshDrives();
+  toast("LUT 目录已切换");
+});
+
+const _lutOpen = $("#lutOpen");
+if (_lutOpen) _lutOpen.addEventListener("click", async () => {
+  if (!S.dir) { toast("当前尚未设置 LUT 目录"); return; }
+  const r = await api("/api/reveal", { path: S.dir });
+  if (!r.ok) toast(r.err || "无法打开该目录");
+});
+
+/* SD 卡备份区：内容由 renderSteps 动态重建，所以用事件委托 */
+document.addEventListener("click", e => {
+  const put = e.target.closest("[data-bkput]");
+  if (put) { putBackup(put.dataset.bkput); return; }
+  const op = e.target.closest("[data-bkopen]");
+  if (op) {
+    const id = op.dataset.bkopen;
+    const base = (BK_ROOT || "").replace(/[\\/]+$/, "");
+    if (!base) { toast("备份库路径未知，请先点「刷新列表」", 3200); return; }
+    api("/api/card/open", { path: base + "\\" + id });
+    return;
+  }
+  if (e.target.id === "bkDo") { doCardBackup(); return; }
+  if (e.target.id === "bkRefresh") { renderBackups(); toast("已刷新备份列表"); return; }
+  if (e.target.id === "bkDrvRef") { bkFillDrives(); toast("已重新检测可用的 SD 卡"); return; }
 });
 
 $("#logCopy").addEventListener("click", async () => {
@@ -998,7 +1462,7 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     if ($("#setMask").classList.contains("on")) { saveSettings(); return; }
     if (document.querySelector('.tab.on[data-tab="lut"]')) { save(); return; }
-    toast("这个页面没有要保存的内容");
+    toast("当前页面没有可保存的内容");
     return;
   }
   if (mod && e.key.toLowerCase() === "p") { e.preventDefault(); return; }
@@ -1021,7 +1485,7 @@ document.addEventListener("keydown", (e) => {
 
 /* ───────────── LUMIX 社区（索引 + 左表右属性 + 发现/排行/我的下载） ───────────── */
 const LAB_HOST = "https://lumix-base.jpn.panasonic.com";
-const V = { mode: "list", view: "discover", sel: null, rows: [], total: 0,
+const V = { mode: "list", view: "discover", sel: null, selItem: null, rows: [], total: 0,
             genre: "", style: "", country: "", creator: "", kw: "", sort: "downloads", src: "",
             facets: null, syncing: false, hist: [], settings: {}, search: null,
             rankBoard: "lut", discoverGenre: "", stylesExpanded: true };
@@ -1135,7 +1599,10 @@ async function renderHot() {
         <div class="st">格调 ${esc(x.style || "未标注")}</div>
       </div>
     </div>`).join("");
-  box.querySelectorAll(".hotcard").forEach(el => el.addEventListener("click", () => renderDetail(rows[+el.dataset.i])));
+  box.querySelectorAll(".hotcard").forEach(el => el.addEventListener("click", () => {
+    const r = rows[+el.dataset.i];
+    V.sel = r.code; V.selItem = r; renderDetail(r);
+  }));
 }
 
 async function renderStyleGrid() {
@@ -1245,7 +1712,7 @@ function renderCards() {
 
     tx.append(t, m, d, dl);
     card.append(im, tx);
-    card.addEventListener("click", () => { V.sel = r.code; renderCards(); renderDetail(r); });
+    card.addEventListener("click", () => { V.sel = r.code; V.selItem = r; renderCards(); renderDetail(r); });
     box.appendChild(card);
   });
 
@@ -1279,7 +1746,7 @@ function renderLab() {
        <td class="right">${r.downloads ? r.downloads.toLocaleString() : "—"}</td>
        <td class="muted">${done ? "已装" : "未装"}</td>`;
     tr.dataset.code = r.code;
-    tr.addEventListener("click", () => { V.sel = r.code; renderLab(); renderDetail(r); });
+    tr.addEventListener("click", () => { V.sel = r.code; V.selItem = r; renderLab(); renderDetail(r); });
     frag.appendChild(tr);
   });
   tb.appendChild(frag);
@@ -1294,36 +1761,41 @@ function renderLab() {
 
 /* ── 详情（三种对比态） ── */
 function renderDetail(r) {
+  if (!r) return;
+  V.shownItem = r;                       // 当前详情面板显示的就是下载对象，任何入口都适用
   $("#labTag").textContent = r.code || "";
   const before = r.thumb_before ? labImg(r.thumb_before) : "";
   const after = labImg(r.thumb);
   const noBefore = !before;
+  const noAny = !after && !before;
   const chips = [gLabel(r.genre), r.style, r.country].filter(Boolean)
     .map(t => `<span class="chip on">${esc(t)}</span>`).join(" ");
   $("#labForm").innerHTML = `
-    <div class="cmp" id="cmp" data-state="${noBefore ? "only" : "ok"}">
-      ${before ? `<img class="layer" src="${before}" alt="">` : ""}
-      <img class="layer after" id="after" src="${after}" alt="" style="${noBefore ? "clip-path:inset(0)" : ""}">
-      ${noBefore ? "" : `<div class="bar" id="bar"></div><div class="knob" id="knob">⇔</div>`}
-      <span class="lb l">${noBefore ? "效果" : "原图"}</span>
-      ${noBefore ? "" : '<span class="lb r">效果</span>'}
+    <div class="cmp" data-state="${noAny ? "none" : noBefore ? "only" : "ok"}">
+      ${noAny
+        ? `<div class="layer" style="background:${gradient(r.title || r.code)}"></div>`
+        : `${before ? `<img class="layer" src="${before}" alt="">` : ""}
+           <img class="layer after" src="${after || before}" alt="" style="${noBefore ? "clip-path:inset(0)" : ""}">`}
+      ${(noAny || noBefore) ? "" : `<div class="bar"></div><div class="knob">⇔</div>`}
+      ${noAny ? "" : `<span class="lb l">${noBefore ? "效果" : "原图"}</span>`}
+      ${(noAny || noBefore) ? "" : '<span class="lb r">效果</span>'}
     </div>
-    <div class="hint" style="margin:0 0 10px">${noBefore
-      ? "官方未提供该 LUT 的原图，只显示效果图"
-      : "拖动把手对比「原图 / LUT 效果」，样张由官方提供"}</div>
+    ${(noBefore && !noAny) ? '<div class="hint" style="margin:0 0 10px">官方未提供原图</div>' : ""}
     <div class="dt">${esc(r.title || r.code)}</div>
     <div class="dm">${esc(r.creator_name || "—")} · ↓ ${(r.downloads || 0).toLocaleString()}</div>
     <div style="display:flex;gap:6px;margin-bottom:10px">${chips}</div>
     <div class="ov">${esc(r.overview || "（官方未提供简介）")}</div>`;
-  if (!noBefore) bindCompare();
+  if (!noBefore) bindCompare($("#labForm .cmp"));
   $("#labDownloadBtn").disabled = false;
   $("#labAuthorBtn").disabled = !r.creator_code;
 }
 
 let _drag = false;
-function bindCompare() {
-  const cmp = $("#cmp"), after = $("#after"), bar = $("#bar"), knob = $("#knob");
-  if (!cmp || !after) return;
+function bindCompare(root) {
+  const cmp = typeof root === "string" ? $(root) : (root || $("#cmp"));
+  if (!cmp) return;
+  const after = cmp.querySelector(".after"), bar = cmp.querySelector(".bar"), knob = cmp.querySelector(".knob");
+  if (!after) return;
   const set = px => {
     const rc = cmp.getBoundingClientRect();
     const p = Math.max(0, Math.min(100, ((px - rc.left) / rc.width) * 100));
@@ -1346,9 +1818,9 @@ async function labQuery() {
   if (!r.ok) { toast(r.err || "查询失败"); return; }
   V.rows = r.rows || [];
   V.total = r.total || 0;
-  if (V.sel && !V.rows.some(x => x.code === V.sel)) V.sel = null;
+  if (V.sel && !V.rows.some(x => x.code === V.sel)) { V.sel = null; V.selItem = null; }
   renderLab();
-  if (!V.sel && V.rows.length) { V.sel = V.rows[0].code; renderLab(); renderDetail(V.rows[0]); }
+  if (!V.sel && V.rows.length) { V.sel = V.rows[0].code; V.selItem = V.rows[0]; renderLab(); renderDetail(V.rows[0]); }
 }
 
 async function labFacets() {
@@ -1427,7 +1899,7 @@ function renderSug(d) {
   box.style.display = "block";
   box.querySelectorAll(".sg").forEach(el => el.addEventListener("click", () => {
     const r = V.rows.find(x => x.code === el.dataset.code);
-    if (r) { V.sel = r.code; renderLab(); renderDetail(r); }
+    if (r) { V.sel = r.code; V.selItem = r; renderLab(); renderDetail(r); }
     box.style.display = "none";
   }));
 }
@@ -1455,18 +1927,29 @@ $("#labKw").addEventListener("keydown", async e => {
 async function labSync() {
   if (V.syncing) return;
   V.syncing = true;
-  $("#labHint").textContent = "同步中…";
+  $("#labHint").textContent = "正在同步社区目录…";
   const r = await api("/api/lab/sync", {});
-  toast(r.msg || "开始同步");
+  toast(r.msg || "已开始同步");
   const tick = async () => {
     const st = await api("/api/lab/syncstate", {});
-    V.syncing = !!st.running;
-    $("#labHint").textContent = st.running
-      ? `${st.msg || "同步中"} ${st.done}/${st.total}` : (st.msg || "已同步");
-    if (st.running) { setTimeout(tick, 1200); return; }
+    if (st.running) {
+      $("#labHint").textContent = `正在拉取目录：${st.msg || ""}（${st.total || 0} 条）`;
+      setTimeout(tick, 1200);
+      return;
+    }
+    // 目录同步完，后端会紧接着补格调；这一步也要跟进，否则进度看着像卡住
+    const en = st.enrich || {};
+    if (en.running) {
+      $("#labHint").textContent = `正在补格调：${en.done}/${en.total}`;
+      setTimeout(tick, 1500);
+      return;
+    }
+    V.syncing = false;
+    $("#labHint").textContent = en.msg || st.msg || "已完成同步";
     await labFacets();
     if (V.view === "rank") loadRank();
     else if (V.view === "discover") renderBlocks();
+    else labQuery();
   };
   tick();
 }
@@ -1480,40 +1963,216 @@ async function labEnter() {
   if (!V.facets || !V.facets.total) labSync();
 }
 
-/* ── 设置 ── */
-async function openSettings() {
+/* ───────────── 设置页 / 关于页 ───────────── */
+const GH_REPO = "https://github.com/lhsheung/LUMIX-LUT-Manager";
+const GH_REL = GH_REPO + "/releases";
+const LUMINOL_REPO = "https://github.com/LumiMod/Luminol";
+const SET = { ver: "", s: {}, paths: {}, drives: [], upd: null, loaded: false };
+
+function openUrl(url) { api("/api/openurl", { url }); }
+
+async function loadSettings() {
   const r = await api("/api/settings", {});
-  const s = r.settings || {};
-  const opt = (v, t) => `<option value="${v}" ${s.auto_update === v ? "selected" : ""}>${t}</option>`;
-  $("#setBox").innerHTML = `
-    <div class="sh"><b>设置</b><span class="grow"></span><span class="x" id="setX">✕</span></div>
-    <div class="srow"><label>自动更新本地库</label>
-      <select id="setAuto">${opt("open", "每次打开")}${opt("1d", "每 1 天")}${opt("3d", "每 3 天")}${opt("5d", "每 5 天")}${opt("1w", "每 1 周")}${opt("manual", "手动")}</select></div>
-    <div class="srow"><label>把官方样张缓存到本地</label>
-      <input type="checkbox" id="setCache" ${s.cache_samples ? "checked" : ""}></div>
-    <div class="srow2">样张缓存依赖官方图片地址，只缓存当前库里有的条目。</div>
-    <div class="divider"></div>
-    <div class="srow"><label>本地库</label><span class="dim">${r.count} 条 · 已补格调 ${r.enriched} · 上次同步 ${r.last_sync_text}</span></div>
-    <div class="srow"><label>待补格调</label><span class="dim">${r.pending_enrich} 条</span></div>
-    <div class="srow"><label>样张缓存占用</label><span class="dim">${(r.disk_bytes / 1048576).toFixed(1)} MB</span></div>`;
-  $("#setMask").classList.add("on");
-  $("#setX").addEventListener("click", () => $("#setMask").classList.remove("on"));
-  $("#setAuto").addEventListener("change", () => saveSettings());
-  $("#setCache").addEventListener("change", () => saveSettings());
+  SET.loaded = true;
+  SET.ver = r.version || "";
+  SET.s = r.settings || {};
+  SET.paths = r.paths || {};
+  SET.drives = r.drives || [];
+  $("#setVer").textContent = "v" + SET.ver;
+  $("#inDl").value = SET.paths.download || "";
+  $("#inCache").value = SET.paths.cache || "";
+  $("#cacheHint").textContent = SET.paths.cache_restart ? "（重启程序后生效）" : "";
+  $("#ckThumb").checked = !!SET.s.cache_samples;
+  $("#selSync").value = SET.s.auto_update || "1d";
+  $("#lastSync").textContent = "上次同步 " + (r.last_sync_text || "—");
+  $("#stCount").textContent =
+    `本地索引 ${r.count || 0} 条 · 已标格调 ${r.enriched || 0} · 待补 ${r.pending_enrich || 0} · ` +
+    `预览缓存 ${((r.disk_bytes || 0) / 1048576).toFixed(1)} MB`;
+  $("#stLutDir").textContent = SET.paths.lut_dir || "—";
+  $$('input[name="dlmode"]').forEach(el => { el.checked = (SET.s.download_mode || "") === el.value; });
+  renderDrives();
+  if (SET.upd) applyUpdate(SET.upd);
 }
 
-async function saveSettings() {
-  const auto = $("#setAuto") ? $("#setAuto").value : "off";
-  const cache = $("#setCache") ? $("#setCache").checked : false;
-  await api("/api/settings", { auto_update: auto, cache_samples: cache });
-  toast("设置已保存");
+function driveOptionsHtml(cur) {
+  const pref = SET.drives.filter(d => d.removable || d.has_lut);
+  const list = pref.length ? pref : SET.drives;
+  return '<option value="">自动选择</option>' +
+    list.map(d => {
+      const tag = [d.label || "",
+                   d.ready === false ? "⚠ 当前读不到（可能未插卡）" : "",
+                   d.removable ? "可移动" : "",
+                   d.has_lut ? "含 LUT" : "",
+                   d.ready === false ? "" : (d.free ?? 0) + "G 可用"].filter(Boolean).join(" · ");
+      return `<option value="${esc(d.root)}"${d.root === cur ? " selected" : ""}>` +
+             `${esc(d.root)}  ${esc(tag)}</option>`;
+    }).join("");
 }
+
+function renderDrives() {
+  const cur = SET.paths.target || "";
+  const html = driveOptionsHtml(cur);
+  const a = $("#selDrive"); if (a) a.innerHTML = html;
+  const b = $("#lutDrive"); if (b) b.innerHTML = html;
+}
+
+async function saveSetting(patch, quiet) {
+  const r = await api("/api/settings", patch);
+  if (r.settings) SET.s = r.settings;
+  if (r.paths) SET.paths = r.paths;
+  if (!quiet) toast("设置已保存");
+  return r;
+}
+
+async function loadAbout() {
+  const r = await api("/api/settings", {});
+  SET.ver = r.version || SET.ver;
+  $("#abCount").textContent = `${r.count || 0} 条 LUT · ${r.enriched || 0} 条已标格调`;
+  $("#abDisk").textContent = ((r.disk_bytes || 0) / 1048576).toFixed(1) + " MB";
+  $("#abVer").innerHTML = `<span>当前版本</span><code>v${esc(r.version || "")}</code>`;
+}
+
+function applyUpdate(r) {
+  const tag = $("#updTag"), note = $("#updNote");
+  if (!r) return;
+  if (!r.ok) {
+    tag.className = "tag err"; tag.textContent = "检查失败";
+    note.style.display = "block"; note.textContent = r.err || "检查更新失败";
+    return;
+  }
+  tag.className = "tag " + (r.has_update ? "new" : "ok");
+  tag.textContent = r.has_update ? `有新版本 v${r.latest}` : "已是最新";
+  $("#updWhen").textContent = `当前 v${r.current}`;
+  note.style.display = "block";
+  note.textContent = (r.has_update
+    ? `最新版本 v${r.latest}（当前 v${r.current}）\n发布：${(r.published || "").slice(0, 10)}\n\n`
+    : `已是最新版本 v${r.current}。\n\n`) + (r.notes || "");
+}
+
+async function runUpdateCheck() {
+  const tag = $("#updTag");
+  tag.className = "tag"; tag.textContent = "检查中…";
+  const r = await api("/api/update/check", {});
+  SET.upd = r;
+  applyUpdate(r);
+  if (!r.ok) toast("检查更新失败，可能是网络或代理问题");
+  else if (r.has_update) toast(`发现新版本 v${r.latest}`);
+  else toast("已是最新版本");
+  return r;
+}
+
+/* 第一次下载：先讲清楚会发生什么，再让用户选；选完记住 */
+function askDownloadMode() {
+  return new Promise(resolve => {
+    const box = $("#setBox"), mask = $("#setMask");
+    box.innerHTML = `
+      <div class="sh"><b>第一次下载</b><span class="grow"></span><span class="x" id="fdX">✕</span></div>
+      <div style="padding:14px 16px 4px;font-size:12px;line-height:1.75;color:var(--ink2)">
+        <p style="margin:0 0 10px">每一条 LUT 都会先存一份 <code>.cube</code> 原文件，然后按下面选的方式处理：</p>
+        <ul style="margin:0 0 12px;padding-left:18px">
+          <li><b>LUT 格式转换并写入 SD 卡</b> —— 转成 <code>.S5L</code> 排进机内槽位，拔卡插进相机直接可用。需要一个已插好的 SD 卡。</li>
+          <li><b>只存下载文件夹</b> —— 只保留 <code>.cube</code> 原文件，之后自己批量导入或手动处理。</li>
+        </ul>
+        <p style="margin:0 0 14px;color:var(--muted)">这个选择会记住，之后可在「设置 → 下载」里改；右键菜单也能临时指定单次方式。</p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;padding-bottom:14px">
+          <button class="b ghost" id="fdFolder">只存下载文件夹</button>
+          <button class="b pri" id="fdSd">格式转换并写入 SD 卡</button>
+        </div>
+      </div>`;
+    mask.classList.add("on");
+    const done = v => { mask.classList.remove("on"); resolve(v); };
+    $("#fdSd").onclick = () => done("sd");
+    $("#fdFolder").onclick = () => done("folder");
+    $("#fdX").onclick = () => done("");
+  });
+}
+
+async function ensureDownloadMode() {
+  if (!SET.loaded) await loadSettings();
+  if (SET.s.download_mode) return SET.s.download_mode;
+  const m = await askDownloadMode();
+  if (m) {
+    await saveSetting({ download_mode: m }, true);
+    SET.s.download_mode = m;
+  }
+  return m;
+}
+
+async function pickDir(kind) {
+  const r = await api("/api/pickdir", { kind });
+  if (!r.ok || !r.path) return;
+  await saveSetting(kind === "download" ? { download_dir: r.path } : { cache_dir: r.path });
+  await loadSettings();
+}
+
+/* 顶栏标题 → 关于页 */
+$("#btnAbout").addEventListener("click", () => { location.hash = "about"; showTab("about"); });
+
+$("#btnCheckUpd").addEventListener("click", runUpdateCheck);
+$("#btnGhRepo").addEventListener("click", () => openUrl(GH_REPO));
+$("#btnGhRel").addEventListener("click", () => openUrl(GH_REL));
+$("#btnGhIssue").addEventListener("click", () => openUrl(GH_REPO + "/issues"));
+
+$("#abGh").addEventListener("click", () => openUrl(GH_REPO));
+$("#abRel").addEventListener("click", () => openUrl(GH_REL));
+$("#abChk").addEventListener("click", () => { showTab("settings"); runUpdateCheck(); });
+
+$$('input[name="dlmode"]').forEach(el => el.addEventListener("change", async () => {
+  await saveSetting({ download_mode: el.value });
+  SET.s.download_mode = el.value;
+}));
+$("#btnDlHelp").addEventListener("click", async () => {
+  const m = await askDownloadMode();
+  if (m) { await saveSetting({ download_mode: m }, true); SET.s.download_mode = m; loadSettings(); }
+});
+$("#btnDlPick").addEventListener("click", () => pickDir("download"));
+$("#btnDlOpen").addEventListener("click", () => api("/api/lab/dlopen", { path: SET.paths.download || "" }));
+$("#btnCachePick").addEventListener("click", () => pickDir("cache"));
+$("#btnCacheOpen").addEventListener("click", () => api("/api/lab/dlopen", { path: SET.paths.cache || "" }));
+$("#ckThumb").addEventListener("change", () => saveSetting({ cache_samples: $("#ckThumb").checked }));
+$("#selSync").addEventListener("change", () => saveSetting({ auto_update: $("#selSync").value }));
+
+async function refreshDrives() {
+  const r = await api("/api/drives", {});
+  SET.drives = r.drives || [];
+  SET.paths.target = r.target || "";
+  renderDrives();
+}
+$("#btnRescan").addEventListener("click", async () => { await refreshDrives(); toast("已重新检测可用的 SD 卡"); });
+$("#selDrive").addEventListener("change", async () => {
+  const p = $("#selDrive").value;
+  const r = await api("/api/target/set", { path: p });
+  if (r.ok) {
+    SET.paths.target = p;
+    toast(p ? "目标卡已切换" : "已改为自动选择");
+    if (r.state) applyState(r.state);
+    await loadSettings();
+  } else toast(r.err || "切换失败");
+});
+$("#btnPickTarget").addEventListener("click", async () => {
+  const r = await api("/api/pickdir", { kind: "target" });
+  if (!r.ok || !r.path) return;
+  const res = await api("/api/target/set", { path: r.path });
+  if (res.ok) {
+    if (res.state) applyState(res.state);
+    toast("目标 SD 卡已设置");
+    await loadSettings();
+  } else toast(res.err || "设置失败");
+});
+
+$("#fwRepo").addEventListener("click", () => openUrl(LUMINOL_REPO));
+$("#fwRel").addEventListener("click", () => openUrl(LUMINOL_REPO + "/releases"));
+$("#fwLocal").addEventListener("click", () => openUrl(GH_REPO + "/tree/main/luminol"));
+
+/* ── 设置 ── */
+/* 旧版这里还有一个「设置」弹窗，
+   与设置页重复，已删除；顶栏与社区页的「设置」按钮统一跳到 #page-settings。 */
 
 const _mg = $("#modeGrid"), _ml = $("#modeList");
 if (_mg) _mg.addEventListener("click", () => { V.mode = "grid"; renderLab(); });
 if (_ml) _ml.addEventListener("click", () => { V.mode = "list"; renderLab(); });
 $("#labSync").addEventListener("click", labSync);
-$("#labSettings").addEventListener("click", openSettings);
+$("#labSettings").addEventListener("click", () => showTab("settings"));
 $("#setMask").addEventListener("click", e => { if (e.target.id === "setMask") e.target.classList.remove("on"); });
 $("#tgFilter").addEventListener("click", () => {
   const f = $("#labFilter");
@@ -1541,31 +2200,68 @@ $("#labFilter").addEventListener("click", e => {
   }
   if (V.view === "rank") loadRank(); else labQuery();
 });
-$("#labDownloadBtn").addEventListener("click", async e => {
-  const r = V.rows.find(x => x.code === V.sel);
-  if (!r) return;
-  if (r.kind === "sy") {                       // 松影条目：抓当前 zip 再入库
-    const btn = e.currentTarget;
-    btn.disabled = true; btn.textContent = "下载中…";
+/* 下载：mode 为空时按设置走；设置里还没选过就先弹一次说明让用户定 */
+/* 选中项：优先用点击时记住的整条记录 —— 卡片/榜单视图下 V.rows 可能是空的 */
+function selectedLabRow() {
+  if (V.selItem && V.selItem.code === V.sel) return V.selItem;
+  const hit = V.rows.find(x => x.code === V.sel);
+  if (hit) return hit;
+  // 最后兜底：详情面板当前显示的那条（发现页热门卡等入口点开后一定可用）
+  return V.shownItem || null;
+}
+
+async function doLabDownload(mode) {
+  // 顺序很重要：先定「下载去向」，再校验有没有选中。
+  // 以前先校验选中，未选中就直接返回提示，用户根本看不到首次下载的说明窗。
+  let m = mode;
+  if (!m) {
     try {
-      const res = await api("/api/sy/download", { cat: r.cat, preview: r.preview, title: r.title });
-      if (res.ok) { toast(`已保存 ${res.saved.length} 个文件，装库 ${res.baked.length} 枚`); labQuery(); }
-      else toast(res.err || "下载失败");
-    } catch (err) { toast("下载失败：" + err.message); }
-    btn.disabled = false; btn.textContent = "下载 .cube";
-    return;
+      m = await ensureDownloadMode();
+    } catch (e) {
+      toast("读取下载设置失败：" + ((e && e.message) || e), 4000);
+      return;
+    }
+    if (!m) return;                                   // 用户关掉了说明窗
   }
-  const btn = e.currentTarget;
+  const r = selectedLabRow();
+  if (!r) { toast("请先在左侧列表中选择一条 LUT，再执行下载", 3200); return; }
+  if (m === "sd" && !(SET.paths.target || SET.s.target_dir)) {
+    if (confirm("还没指定 SD 卡目录。\n\n现在做格式转换的话，S5L 会写进程序自己的 LUT 目录，相机读不到。\n要先去设置里选卡吗？")) {
+      showTab("settings");
+      return;
+    }
+  }
+  const btn = $("#labDownloadBtn");
   btn.disabled = true; btn.textContent = "下载中…";
   try {
-    const res = await api("/api/lab/download", { code: r.code, creator_name: r.creator_name || "", creator_code: r.creator_code || "" });
-    if (res.ok) { toast(`已装 ${res.info.slot} · ${res.info.title}（格调 ${res.info.style || "未标注"}）`); renderLab(); }
-    else toast(res.err || "下载失败");
+    if (r.kind === "sy") {
+      const res = await api("/api/sy/download", { cat: r.cat, preview: r.preview, title: r.title, mode: m });
+      if (res.ok) {
+        toast(m === "folder"
+          ? `已存 ${res.saved.length} 个文件到下载文件夹`
+          : `已保存 ${res.saved.length} 个文件，装库 ${res.baked.length} 枚`);
+        labQuery();
+      } else toast(res.err || "下载失败");
+    } else {
+      const res = await api("/api/lab/download", {
+        code: r.code, creator_name: r.creator_name || "",
+        creator_code: r.creator_code || "", mode: m,
+      });
+      if (res.ok) {
+        const info = res.info || {};
+        toast(info.folder_only
+          ? `已存 ${info.file} 到下载文件夹`
+          : `已装 ${info.slot} · ${info.title}（格调 ${info.style || "未标注"}）`);
+        renderLab();
+      } else toast(res.err || "下载失败");
+    }
   } catch (err) { toast("下载失败：" + err.message); }
   btn.disabled = false; btn.textContent = "下载 .cube";
-});
+}
+
+$("#labDownloadBtn").addEventListener("click", () => doLabDownload());
 $("#labAuthorBtn").addEventListener("click", () => {
-  const r = V.rows.find(x => x.code === V.sel);
+  const r = selectedLabRow();
   if (!r || !r.creator_code) return;
   V.creator = r.creator_code; V.view = "rank"; V.rankBoard = "lut";
   syncViewButtons();
@@ -1603,13 +2299,15 @@ window.addEventListener("contextmenu", e => {
   if (row && row.dataset.code) {
     const r = V.rows.find(x => x.code === row.dataset.code);
     if (r) {
-      V.sel = r.code; renderLab(); renderDetail(r);
+      V.sel = r.code; V.selItem = r; renderLab(); renderDetail(r);
       ctxShow(e.clientX, e.clientY, [
-        { label: "下载并装入", run: () => $("#labDownloadBtn").click(), dis: r.kind === "sy" },
+        { label: "下载 → 格式转换并写入 SD 卡", run: () => doLabDownload("sd") },
+        { label: "下载 → 只存下载文件夹", run: () => doLabDownload("folder") },
+        "-",
         { label: "看该作者的全部", run: () => $("#labAuthorBtn").click(), dis: !r.creator_code },
         "-",
-        { label: "复制标题", run: () => { navigator.clipboard?.writeText(r.title || ""); toast("已复制"); } },
-        { label: "复制编号", run: () => { navigator.clipboard?.writeText(r.code || ""); toast("已复制"); } },
+        { label: "复制标题", run: () => { navigator.clipboard?.writeText(r.title || ""); toast("已复制到剪贴板"); } },
+        { label: "复制编号", run: () => { navigator.clipboard?.writeText(r.code || ""); toast("已复制到剪贴板"); } },
       ]);
       return;
     }
@@ -1656,11 +2354,9 @@ document.addEventListener("DOMContentLoaded", () => document.body.classList.add(
     const st = await api("/api/state");
     if (st && st.rows) {
       applyState(st);                                     // ← 关键：把状态交给渲染
-    } else {
-      $("#meta").textContent = "后端未返回数据";
     }
   } catch (err) {
-    $("#meta").textContent = "连接后端失败：" + err.message;
+    toast("连接后端失败：" + (err && err.message), 4000);
   }
   renderSteps();
   showTab((location.hash || "").replace("#", "") || "lut");

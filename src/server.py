@@ -29,11 +29,28 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs, quote
 
 import catalog
+import cardio
 import lab
 import lab_extra as X
 
-BASE = Path(__file__).resolve().parent.parent          # 工作区根
+def _resolve_base() -> Path:
+    """工作区根。
+
+    打包后 __file__ 在 PyInstaller 的临时解包目录里，不能拿它当根，
+    否则 luminol-build（转换脚本所在）永远找不到 —— 转换会直接失败。
+    所以 frozen 时用 exe 所在目录。
+    """
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
+BASE = _resolve_base()
 REPO = BASE / "luminol-build" / "Luminol"
+if not REPO.is_dir():                     # 兜底：用打包进 exe 的那份脚本
+    _meipass = Path(getattr(sys, "_MEIPASS", ""))
+    if _meipass and (_meipass / "luminol-build" / "Luminol").is_dir():
+        REPO = _meipass / "luminol-build" / "Luminol"
 VENV_PY = BASE / "luminol-build" / "pyenv" / "Scripts" / "python.exe"
 WEB = Path(__file__).resolve().parent / "web"
 
@@ -52,6 +69,15 @@ LAB_IMG_HOST = "https://lumix-base.jpn.panasonic.com"
 EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
+
+APP_VER = "1.0.4"
+# 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
+GENRE_LABEL = {"movie": "视频", "still": "照片"}
+GH_OWNER = "lhsheung"
+GH_REPO = "LUMIX-LUT-Manager"
+GH_URL = f"https://github.com/{GH_OWNER}/{GH_REPO}"
+GH_API = f"https://api.github.com/repos/{GH_OWNER}/{GH_REPO}"
+LUMINOL_URL = "https://github.com/LumiMod/Luminol"
 
 
 # ────────────────────────────── 无控制台子进程
@@ -115,7 +141,7 @@ def _run(cmd, **kw) -> subprocess.CompletedProcess:
 
 
 def _tool_py(script: Path) -> list[str]:
-    """烘焙脚本的解释器。
+    """转换脚本的解释器。
 
     开发态：项目 venv 的 pythonw（无控制台窗口）。
     打包后：没有独立解释器，改为调用自身 exe 的 --bake 模式（app_main 里分发）。
@@ -175,6 +201,8 @@ def map_read(d: Path) -> dict:
             "ts": (c[5].strip() if len(c) > 5 else ""),
             "style": (c[6].strip() if len(c) > 6 else ""),
             "preview": (c[7].strip() if len(c) > 7 else ""),
+            "preview_before": (c[8].strip() if len(c) > 8 else ""),
+            "code": (c[9].strip() if len(c) > 9 else ""),
         }
     return out
 
@@ -185,7 +213,8 @@ def map_write(d: Path, m: dict) -> None:
         r = m[k]
         rows.append("\t".join([k, r.get("orig", ""), r.get("fmt", ""), r.get("grid", ""),
                                r.get("src", ""), r.get("ts", ""),
-                               r.get("style", ""), r.get("preview", "")]).rstrip("\t"))
+                               r.get("style", ""), r.get("preview", ""),
+                               r.get("preview_before", ""), r.get("code", "")]).rstrip("\t"))
     (d / MAP_NAME).write_text("\n".join(rows) + ("\n" if rows else ""), encoding="utf-8")
 
 
@@ -219,6 +248,75 @@ def list_drives() -> list[dict]:
             gb = 0.0
         out.append({"root": root, "type": t, "label": label.value, "free": round(gb, 1)})
     return out
+
+
+def _ver_tuple(v: str) -> tuple:
+    parts = re.findall(r"\d+", str(v or ""))
+    return tuple(int(x) for x in parts[:4]) or (0,)
+
+
+def check_update() -> dict:
+    """查 GitHub 最新 release 与当前版本比对。离线 / 被墙时返回 ok=False 和原因，不抛。"""
+    req = urllib.request.Request(f"{GH_API}/releases/latest",
+                                 headers={"Accept": "application/vnd.github+json",
+                                          "User-Agent": "LUMIX-LUT-Manager"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            rel = json.loads(r.read().decode("utf-8"))
+    except Exception as exc:
+        return {"ok": False, "current": APP_VER, "url": GH_URL,
+                "err": f"检查更新失败：{type(exc).__name__}: {exc}"}
+    tag = str(rel.get("tag_name") or "").lstrip("vV")
+    X.save_settings(checked_at=time.time())
+    assets = [{"name": a.get("name", ""), "size": a.get("size", 0),
+               "url": a.get("browser_download_url", "")} for a in (rel.get("assets") or [])]
+    return {
+        "ok": True, "current": APP_VER, "latest": tag,
+        "has_update": _ver_tuple(tag) > _ver_tuple(APP_VER),
+        "name": rel.get("name") or "", "notes": (rel.get("body") or "")[:4000],
+        "published": rel.get("published_at") or "",
+        "url": rel.get("html_url") or GH_URL, "assets": assets,
+    }
+
+
+def _paths_payload() -> dict:
+    """设置页要展示的「实际生效路径」—— 设置值可能被回退，所以两边都给出。"""
+    s = X.settings()
+    want_cache = str(s.get("cache_dir") or "")
+    return {
+        "download": str(X.lut_out()),
+        "download_setting": str(s.get("download_dir") or ""),
+        "cache": str(catalog.CACHE_DIR),
+        "cache_setting": want_cache,
+        "cache_restart": bool(want_cache) and want_cache != str(catalog.CACHE_DIR),
+        "lut_dir": str(lut_dir()),
+        "target": _state.get("target") or "",
+        "settings_file": str(X.SETTINGS),
+    }
+
+
+def _drive_rows() -> list[dict]:
+    """可移动盘优先、带 LUT 目录的优先 —— 多读卡器插着时靠这个排序区分。
+
+    ready=False 表示读卡器在但没插卡（空读卡器的盘符 is_dir() 会失败），
+    这种盘不能选成目标卡，界面上要明确标出来。
+    """
+    rows = []
+    for x in list_drives():
+        root = Path(x["root"])
+        try:
+            ready = root.is_dir()
+        except OSError:
+            ready = False
+        has_lut = False
+        if ready:
+            try:
+                has_lut = (root / "LUT").is_dir()
+            except OSError:
+                has_lut = False
+        rows.append({**x, "has_lut": has_lut, "removable": x["type"] == 2, "ready": ready})
+    rows.sort(key=lambda r: (not r["ready"], not r["has_lut"], not r["removable"], r["root"]))
+    return rows
 
 
 def _pick(kind: str, initial: str) -> list[str]:
@@ -338,7 +436,8 @@ def pick_files(initial: str = "") -> list[str]:
 
 
 # ────────────────────────────── LUT 状态
-_state = {"dir": "", "drive": "", "target": ""}
+# target 从设置里恢复：重启后不必每次重选 SD 卡
+_state = {"dir": "", "drive": "", "target": str(X.settings().get("target_dir") or "")}
 
 
 def lut_dir() -> Path:
@@ -366,12 +465,32 @@ def lut_rows() -> list[dict]:
         except Exception:
             info = {"title": "", "grid": 0, "size": p.stat().st_size, "crc_ok": False}
             bad = True
+        preview = rec.get("preview", "")
+        preview_before = rec.get("preview_before", "")
+        # 与社区索引对齐：本机条目缺预览图时，按 code（新数据）或标题（旧数据）实时反查补全。
+        # 只在缺图时查一次库，正常条目零额外开销。
+        if not preview or not preview_before:
+            cine = None
+            code = rec.get("code", "")
+            if code:
+                cine = catalog.by_code(code)
+            if not cine:
+                title = (info.get("title") or "").strip()
+                style = (rec.get("style") or "").strip()
+                for cand in ([title] + ([title[len(style) + 1:]] if style and title.startswith(style + "-") else [])):
+                    cine = catalog.by_title(cand)
+                    if cine:
+                        break
+            if cine:
+                preview = preview or cine.get("thumb", "")
+                preview_before = preview_before or cine.get("thumb_before", "")
         rows.append({
             "file": p.name, "slot": p.stem, "title": info["title"],
             "orig": rec.get("orig", ""), "fmt": rec.get("fmt", ""),
             "grid": info["grid"], "size": info["size"], "crc": info["crc_ok"],
             "src": rec.get("src", ""), "ts": rec.get("ts", ""),
-            "style": rec.get("style", ""), "preview": rec.get("preview", ""),
+            "style": rec.get("style", ""), "preview": preview,
+            "preview_before": preview_before,
             "bad": bad,
         })
     return rows
@@ -387,13 +506,14 @@ def state_payload() -> dict:
         srcs[k] = srcs.get(k, 0) + 1
         k2 = r["style"] or "（未标注格调）"
         stys[k2] = stys.get(k2, 0) + 1
-    drives = list_drives()
+    drives = _drive_rows()
     target = _state["target"]
     if not target:
-        for x in drives:
-            if x["type"] == 2:              # DRIVE_REMOVABLE
-                target = x["root"]
-                break
+        # 自动挑卡：优先「插着且已经建好 LUT 目录」的盘，其次任意可用可移动盘。
+        # 空读卡器的盘符读不到，绝不能自动选上。
+        hit = (next((r for r in drives if r["ready"] and r["has_lut"]), None)
+               or next((r for r in drives if r["ready"] and r["removable"]), None))
+        target = hit["root"] if hit else ""
     return {
         "drives": drives,
         "target": target,
@@ -548,8 +668,13 @@ def cube_meta(raw: bytes) -> dict:
     }
 
 
-def import_from_lab(code: str, creator_name: str = "", creator_code: str = "") -> dict:
-    """下载官方包 → 取 cube → 烘焙成 S5L → 排下一个空槽 → 记录来源与格调。"""
+def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
+                    mode: str = "") -> dict:
+    """下载官方包 → 取 cube → 转成 S5L → 排下一个空槽 → 记录来源与格调。
+
+    mode：本次下载的临时覆盖（"sd" 转换进卡 / "folder" 只存下载夹）。
+          留空则用设置里的 download_mode。
+    """
     d = lut_dir()
     d.mkdir(parents=True, exist_ok=True)
     name, cube = lab.download_cube(code)
@@ -559,18 +684,24 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "") -
     cine = catalog.by_code(code) or {}
     style = cine.get("style") or meta["style"]
     preview = cine.get("thumb", "")
+    preview_before = cine.get("thumb_before", "")
     base = meta["title"] or Path(name).stem
     title = _fit_title(f"{style}-{base}" if style else base)
 
     # 忠实行为（原项目 Downloader.fetchAndSave + DlSql.recordDownload）：
-    # 把 .cube 存到公共 Downloads/LUMIX_LUT 并记入下载记录（不只烘焙进相机槽位）。
-    X.LUT_OUT.mkdir(parents=True, exist_ok=True)
-    out_cube = X.LUT_OUT / name
+    # 把 .cube 存到公共 Downloads/LUMIX_LUT 并记入下载记录（不只转换进相机槽位）。
+    X.lut_out().mkdir(parents=True, exist_ok=True)
+    out_cube = X.lut_out() / name
     out_cube.write_bytes(cube)
     X.record_download({"code": code, "cube_name": name, "bytes": len(cube),
                        "display_path": str(out_cube),
                        "title": meta["title"] or Path(name).stem,
                        "creator_name": creator_name})
+
+    if (mode or X.settings().get("download_mode") or "") == "folder":
+        # 「只存下载文件夹」模式：落盘即完成，不动相机槽位、不做转换
+        return {"folder_only": True, "file": name, "path": str(out_cube),
+                "title": meta["title"] or Path(name).stem, "style": style}
 
     tmp = d / "__lab_tmp.cube"
     tmp.write_bytes(cube)
@@ -589,7 +720,7 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "") -
         except OSError:
             pass
     if cp.returncode != 0 or not dst.is_file():
-        raise RuntimeError((cp.stderr or cp.stdout or "烘焙失败")[-300:])
+        raise RuntimeError((cp.stderr or cp.stdout or "转换失败")[-300:])
 
     m = map_read(d)
     import datetime
@@ -597,7 +728,8 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "") -
         "orig": name, "fmt": "CUBE", "grid": str(grid),
         "src": f"LUMIX Lab · {creator_name or creator_code or code}",
         "ts": datetime.date.today().isoformat(),
-        "style": style, "preview": preview,
+        "style": style, "preview": preview, "preview_before": preview_before,
+        "code": code,
     }
     map_write(d, m)
     list_rebuild(d)
@@ -606,11 +738,12 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "") -
 
 
 def _sy_download(a: dict) -> dict:
-    """抓当前 zip → 解全部 LUT → 存一份到 Downloads/LUMIX_LUT → 烘焙成 S5L。"""
+    """抓当前 zip → 解全部 LUT → 存一份到 Downloads/LUMIX_LUT → 转成 S5L。"""
     cat = a.get("cat", "25周年专属")
     preview = a.get("preview", "")
     files, zip_url = X.songying_fetch(cat, preview)
-    X.LUT_OUT.mkdir(parents=True, exist_ok=True)
+    folder_only = (a.get("mode") or X.settings().get("download_mode") or "") == "folder"
+    X.lut_out().mkdir(parents=True, exist_ok=True)
     saved, baked = [], []
     d = lut_dir()
     used = {int(x.stem) for x in d.glob("*.S5L") if x.stem.isdigit()}
@@ -618,9 +751,11 @@ def _sy_download(a: dict) -> dict:
     import datetime
     slot = 1
     for name, raw in files:
-        out = X.LUT_OUT / name
+        out = X.lut_out() / name
         out.write_bytes(raw)
         saved.append(str(out))
+        if folder_only:
+            continue
         meta = cube_meta(raw)
         grid = 17 if meta["grid"] <= 17 else 33
         style = meta["style"]
@@ -653,7 +788,7 @@ def _sy_download(a: dict) -> dict:
     for name, raw in files:
         X.record_download({"code": (a.get("code") or ("sy:" + cat + ":" + name)),
                            "cube_name": name, "bytes": len(raw),
-                           "display_path": str(X.LUT_OUT / name),
+                           "display_path": str(X.lut_out() / name),
                            "title": a.get("title", ""), "creator_name": ""})
     return {"ok": True, "saved": saved, "baked": baked, "state": state_payload()}
 
@@ -716,15 +851,51 @@ def _warm_thumbs() -> None:
         time.sleep(0.15)                      # 别把官方图床打太快
 
 
+def _run_sync(enrich_too: bool = True) -> int:
+    """同步一次本地库；成功后把缺格调的条目补齐。返回本次拉到的条数。
+
+    格调（photo_style）只有详情接口才返回，所以列表同步完必须接着补，
+    否则界面上的「格调」永远是空的。
+    """
+    try:
+        n = lab.sync_catalog()
+        X.save_settings(last_sync=time.time())
+    except Exception:
+        return 0
+    if enrich_too:
+        try:
+            if catalog.pending_enrich_count():
+                lab.enrich()
+                lab.mark_enriched_lang(lab.lang())
+        except Exception:
+            pass
+    return n
+
+
 def _auto_sync_start() -> None:
     """启动时按「自动更新」设置决定是否同步一次。"""
     try:
         if not X.should_auto_sync():
             return
-        lab.sync_catalog()
-        X.save_settings(last_sync=time.time())
+        _run_sync(enrich_too=True)
     except Exception:
         pass
+
+
+def _sync_loop() -> None:
+    """运行期间按「自动更新」周期复查 —— 程序长时间开着也会自己更新，
+    不需要重启。每 30 分钟判断一次是否到期。"""
+    time.sleep(90)                       # 先让启动那一次跑完，别抢限流
+    while True:
+        try:
+            gap = X.auto_sync_gap()
+            if gap > 0:
+                last = float(X.settings().get("last_sync") or 0)
+                if time.time() - last >= gap:
+                    _run_sync(enrich_too=True)
+        except Exception:
+            pass
+        time.sleep(1800)
 
 
 def _clear_thumbs() -> None:
@@ -927,7 +1098,8 @@ class Handler(BaseHTTPRequestHandler):
 
             if u.path == "/api/reveal":
                 want = Path(a.get("path", ""))
-                allowed = [EEPBACKUP, REPO / "out", REPO / "out" / "mods", lut_dir(), BASE]
+                allowed = [EEPBACKUP, REPO / "out", REPO / "out" / "mods", lut_dir(), BASE,
+                           X.lut_out(), catalog.CACHE_DIR]
                 hit = next((x for x in allowed if want.resolve() == x.resolve()), None)
                 if not hit or not hit.exists():
                     return self._json({"ok": False, "err": "路径不在允许范围内"}, 400)
@@ -1108,7 +1280,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": ok})
 
             if u.path == "/api/lab/dlopen":
-                folder = Path(a.get("path", str(X.LUT_OUT)))
+                folder = Path(a.get("path", str(X.lut_out())))
                 target = folder if folder.is_dir() else folder.parent
                 try:
                     subprocess.Popen(["explorer", str(target)])
@@ -1131,6 +1303,75 @@ class Handler(BaseHTTPRequestHandler):
                 _set_clipboard(a.get("path", ""))
                 return self._json({"ok": True})
 
+            if u.path == "/api/drives":
+                return self._json({"ok": True, "drives": _drive_rows(),
+                                   "target": _state.get("target") or ""})
+
+            if u.path == "/api/target/set":
+                p = str(a.get("path") or "").strip()
+                if p and not Path(p).is_dir():
+                    return self._json({"ok": False, "err": f"这个盘现在读不到（读卡器里可能没插卡）：{p}"}, 400)
+                _state["target"] = p
+                X.save_settings(target_dir=p)
+                return self._json({"ok": True, "state": state_payload()})
+
+            # ── SD 卡备份与跨卡复制 ──
+            if u.path == "/api/card/backup":
+                try:
+                    r = cardio.backup(target=_state.get("target") or "",
+                                      lut=str(lut_dir()),
+                                      note=str(a.get("note") or ""))
+                except Exception as exc:
+                    return self._json({"ok": False, "err": str(exc)}, 400)
+                return self._json(r)
+
+            if u.path == "/api/card/backups":
+                try:
+                    rows = cardio.list_backups()
+                except Exception:
+                    rows = []
+                return self._json({"ok": True, "rows": rows,
+                                   "root": str(cardio.BACKUP_ROOT)})
+
+            if u.path == "/api/card/restore":
+                try:
+                    r = cardio.restore(str(a.get("id") or ""),
+                                       str(a.get("target") or ""),
+                                       a.get("parts") or None)
+                except Exception as exc:
+                    return self._json({"ok": False, "err": str(exc)}, 400)
+                return self._json(r)
+
+            if u.path == "/api/card/open":
+                p = Path(str(a.get("path") or cardio.BACKUP_ROOT))
+                if not p.is_dir():
+                    return self._json({"ok": False, "err": "目录不存在"}, 400)
+                if sys.platform == "win32":
+                    os.startfile(str(p))          # noqa: S606 — 打开资源管理器
+                return self._json({"ok": True})
+
+            if u.path == "/api/pickdir":
+                kind = a.get("kind", "")
+                initial = {"download": str(X.lut_out()),
+                           "cache": str(catalog.CACHE_DIR),
+                           "target": _state.get("target") or ""}.get(kind, "")
+                p = pick_dir(initial)
+                return self._json({"ok": bool(p), "path": p})
+
+            if u.path == "/api/openurl":
+                url = str(a.get("url") or "")
+                if not url.startswith(("https://github.com/", "https://lumix-base",
+                                       "https://developer.microsoft")):
+                    return self._json({"ok": False, "err": "该链接不在允许范围内"}, 400)
+                try:
+                    os.startfile(url)          # noqa: S606 — 打开外部浏览器
+                    return self._json({"ok": True})
+                except Exception as exc:
+                    return self._json({"ok": False, "err": str(exc)}, 500)
+
+            if u.path == "/api/update/check":
+                return self._json(check_update())
+
             if u.path == "/api/settings":
                 if a:
                     s = X.save_settings(**a)
@@ -1138,8 +1379,11 @@ class Handler(BaseHTTPRequestHandler):
                         threading.Thread(target=_warm_thumbs, daemon=True).start()
                     else:
                         threading.Thread(target=_clear_thumbs, daemon=True).start()
-                    return self._json({"ok": True, "settings": s})
+                    return self._json({"ok": True, "settings": s, "paths": _paths_payload()})
                 return self._json({"ok": True, "settings": X.settings(),
+                                   "version": APP_VER,
+                                   "paths": _paths_payload(),
+                                   "drives": _drive_rows(),
                                    "last_sync_text": X.last_sync_text(),
                                    "count": catalog.count(),
                                    "enriched": catalog.enriched_count(),
@@ -1157,11 +1401,14 @@ class Handler(BaseHTTPRequestHandler):
 
             if u.path == "/api/lab/facets":
                 f = _mk_filter(a)
-                genres = [{"name": "movie", "label": "视频"},
-                          {"name": "still", "label": "照片"}]
+                # 题材不写死：以本地库实际出现的 genre_code 为准；已知值给中文标签，
+                # 出现新值就直接显示原始 code，不至于因为字典没更新就消失。
                 gcounts = catalog.facet_counts(f, "genre")
-                for g in genres:
-                    g["n"] = gcounts.get(g["name"], 0)
+                genres = [{"name": k, "n": v, "label": GENRE_LABEL.get(k, k)}
+                          for k, v in sorted(gcounts.items(), key=lambda x: -x[1])]
+                if not genres:               # 首次同步前库里还没有数据
+                    genres = [{"name": k, "label": v, "n": 0}
+                              for k, v in GENRE_LABEL.items()]
                 styles = [{"name": k, "n": v} for k, v in
                           sorted(catalog.facet_counts(f, "style").items(), key=lambda x: -x[1])]
                 countries = [{"name": k, "n": v} for k, v in
@@ -1214,7 +1461,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "rows": catalog.country_counts()})
 
             if u.path == "/api/lab/syncstate":
-                return self._json({"ok": True, **lab.sync_state()})
+                st = lab.sync_state()
+                # 目录同步完会紧接着补格调，两个状态一起返回，前端才能连贯显示进度
+                st["enrich"] = lab.enrich_state()
+                return self._json({"ok": True, **st})
 
             if u.path == "/api/lab/enrichstate":
                 return self._json({"ok": True, **lab.enrich_state()})
@@ -1252,7 +1502,7 @@ class Handler(BaseHTTPRequestHandler):
 
             if u.path == "/api/lab/download":
                 info = import_from_lab(a["code"], a.get("creator_name", ""),
-                                       a.get("creator_code", ""))
+                                       a.get("creator_code", ""), a.get("mode", ""))
                 return self._json({"ok": True, "info": info, "state": state_payload()})
 
             if u.path == "/api/run":
@@ -1273,6 +1523,7 @@ def main() -> int:
         threading.Thread(target=_watchdog, daemon=True).start()
     # 「自动更新本地库」设置：按频率在启动时同步一次（后台线程，不挡界面）
     threading.Thread(target=_auto_sync_start, daemon=True).start()
+    threading.Thread(target=_sync_loop, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"LISTEN {srv.server_address[1]}", flush=True)
     try:

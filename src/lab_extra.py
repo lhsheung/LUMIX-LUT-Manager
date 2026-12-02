@@ -26,8 +26,8 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 HERE = Path(__file__).resolve().parent
 CACHE = catalog.CACHE_DIR
-SETTINGS = CACHE / "settings.json"
-LUT_OUT = Path.home() / "Downloads" / "LUMIX_LUT"
+SETTINGS = catalog.settings_path()          # 固定位置，不随缓存目录变动
+LUT_OUT = Path.home() / "Downloads" / "LUMIX_LUT"      # 默认值，实际以 settings.download_dir 为准
 
 RE_ZIP = re.compile(r'href="(https://oss\.panasonicshuma\.cn/[^"]+\.zip)"')
 RE_ITEM = re.compile(r"<li[^>]*data-small=\"([^\"]+)\"[^>]*>(.*?)</li>", re.S | re.I)
@@ -154,26 +154,54 @@ def _save(p: Path, obj) -> None:
     p.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+SETTING_KEYS = ("auto_update", "cache_samples", "last_sync", "detail_lang",
+                "download_dir", "cache_dir", "download_mode", "target_dir",
+                "checked_at", "skip_version")
+
+
 def settings() -> dict:
     s = _load(SETTINGS, {})
     s.setdefault("auto_update", "1d")          # 默认「每 1 天」，与原项目一致
     s.setdefault("cache_samples", True)         # 默认开（原项目 Prefs.cacheSamples 默认 true）
     s.setdefault("last_sync", 0)
     s.setdefault("detail_lang", "")
+    s.setdefault("download_dir", str(LUT_OUT))  # .cube 落盘目录
+    s.setdefault("cache_dir", str(CACHE))       # 索引库与缩略图缓存目录
+    s.setdefault("download_mode", "")           # ""=还没选过，sd=转换后写入卡，folder=只存文件夹
+    s.setdefault("target_dir", "")              # SD 卡根目录
+    s.setdefault("checked_at", 0)               # 上次检查更新的时间
+    s.setdefault("skip_version", "")            # 用户选择跳过的版本
     return s
 
 
 def save_settings(**kw) -> dict:
     s = settings()
     for k, v in kw.items():
-        if k in ("auto_update", "cache_samples", "last_sync", "detail_lang"):
+        if k in SETTING_KEYS:
             s[k] = v
     _save(SETTINGS, s)
     return s
 
 
+def lut_out() -> Path:
+    """下载目录：跟随设置，设置里的路径不可用时回退到默认目录。"""
+    p = Path(str(settings().get("download_dir") or LUT_OUT))
+    try:
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+    except OSError:
+        LUT_OUT.mkdir(parents=True, exist_ok=True)
+        return LUT_OUT
+
+
 def _interval_ms(key: str) -> float:
     return {"1d": DAY, "3d": 3 * DAY, "5d": 5 * DAY, "1w": 7 * DAY}.get(key, 0.0)
+
+
+def auto_sync_gap() -> float:
+    """运行期定时同步的间隔（秒）。0 表示不按时间间隔
+    （「手动」不同步；「每次打开」由启动时那一次负责）。"""
+    return _interval_ms(settings().get("auto_update", "1d"))
 
 
 def should_auto_sync(session_synced: bool = False) -> bool:

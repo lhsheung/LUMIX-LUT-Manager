@@ -31,9 +31,11 @@ TIMEOUT = 90
 RETRIES = 4
 
 _lang = "zh-CN"
-GENRES = ("movie", "still")          # 社区题材字典（实测就这两个）
+# 题材：官方当前只提供 movie / still 两个 genre_code，但**不把它当固定字典**。
+# 实际遍历集合 = 这两个兜底值 ∪ 本地库已经出现过的 genre_code（见 genres()）。
+GENRES = ("movie", "still")
 SYNC_PAGE = 100
-SYNC_MAX_PAGES = 5
+SYNC_MAX_PAGES = 40                  # 上限保护；正常会因「不足一页」自然结束
 
 _lock = threading.Lock()
 _last = [0.0]
@@ -104,6 +106,21 @@ def genres() -> list[dict]:
     o = _post_json("community/genres", None)
     return [{"code": g.get("code", ""), "name": g.get("name", "")}
             for g in (o.get("genres") or []) if g.get("code")]
+
+
+def genre_codes() -> list[str]:
+    """同步时要遍历的题材 code。
+
+    以官方 community/genres 接口返回为准（官方加题材会自动跟上）；
+    接口异常时退回 GENRES 兜底，保证同步不因题材字典取不到而整个失败。
+    """
+    try:
+        codes = [g["code"] for g in genres() if g.get("code")]
+        if codes:
+            return codes
+    except Exception:
+        pass
+    return list(GENRES)
 
 
 def countries() -> list[dict]:
@@ -222,14 +239,14 @@ def enrich_state() -> dict:
 
 
 def sync_catalog() -> int:
-    """拉全量目录（按题材各翻一遍）写入本地库。只拉列表，不碰详情。"""
+    """拉全量目录（按题材各翻到底）写入本地库。只拉列表，不碰详情。"""
     if _sync_state["running"]:
         return 0
-    _sync_state.update({"running": True, "done": 0, "total": 0, "msg": "拉取目录…",
+    _sync_state.update({"running": True, "done": 0, "total": 0, "msg": "正在拉取社区目录…",
                         "ts": time.time()})
     got = 0
     try:
-        for g in GENRES:
+        for g in genre_codes():
             for page in range(SYNC_MAX_PAGES):
                 off = page * SYNC_PAGE
                 rows = filter_luts(limit=SYNC_PAGE, offset=off, genre=g)
@@ -238,14 +255,14 @@ def sync_catalog() -> int:
                 catalog.upsert_list(rows)
                 got += len(rows)
                 _sync_state["total"] = got
-                _sync_state["msg"] = f"目录 {got} 条"
-                if len(rows) < SYNC_PAGE:
+                _sync_state["msg"] = f"已拉取 {got} 条…"
+                if len(rows) < SYNC_PAGE:      # 最后一页，结束该题材
                     break
         if got == 0:                     # 服务端行为变了 → 退回一次全局请求兜底
             rows = filter_luts(limit=SYNC_PAGE, offset=0)
             catalog.upsert_list(rows)
             got = len(rows)
-        _sync_state["msg"] = f"完成，共 {got} 条"
+        _sync_state["msg"] = f"目录同步完成，共 {got} 条"
         return got
     except Exception as exc:
         _sync_state["msg"] = f"失败：{exc}"

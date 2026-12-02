@@ -13,17 +13,45 @@ Db / LutSql / DlSql / Store / Syncer。
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sqlite3
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
 
 
+def settings_path() -> Path:
+    """settings.json 的固定位置。
+
+    不能放在缓存目录里：用户一改缓存目录，程序就找不到自己的配置了。
+    安装版放 %LOCALAPPDATA%\\LuminolAssistant\\settings.json，开发态放项目 src/。
+    """
+    if getattr(sys, "frozen", False):
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "LuminolAssistant"
+    else:
+        base = Path(__file__).resolve().parent
+    try:
+        base.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        base = Path(tempfile.gettempdir()) / "LuminolAssistant"
+        base.mkdir(parents=True, exist_ok=True)
+    return base / "settings.json"
+
+
 def _cache_dir() -> Path:
-    """持久缓存目录：安装版放 %LOCALAPPDATA%\\LuminolAssistant\\cache；开发态放项目 cache/。"""
+    """持久缓存目录：设置里指定过就用它，否则 %LOCALAPPDATA%\\LuminolAssistant\\cache。"""
+    try:
+        custom = str(json.loads(settings_path().read_text(encoding="utf-8")).get("cache_dir") or "")
+        if custom:
+            q = Path(custom)
+            q.mkdir(parents=True, exist_ok=True)
+            return q
+    except (OSError, ValueError):
+        pass
     if getattr(sys, "frozen", False):
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "LuminolAssistant" / "cache"
     else:
@@ -365,6 +393,21 @@ def by_code(code: str) -> dict | None:
         try:
             r = con.execute("SELECT " + COLS + " FROM lut WHERE code=? LIMIT 1",
                             (code,)).fetchone()
+            return _row_to_lut(r) if r else None
+        finally:
+            con.close()
+
+
+def by_title(title: str) -> dict | None:
+    """按标题反查（用于本机已装 LUT 与社区索引对齐，例如补预览图）。"""
+    t = (title or "").strip()
+    if not t:
+        return None
+    with _lock:
+        con = _connect()
+        try:
+            r = con.execute("SELECT " + COLS + " FROM lut WHERE UPPER(title)=? "
+                            "ORDER BY downloads DESC LIMIT 1", (t.upper(),)).fetchone()
             return _row_to_lut(r) if r else None
         finally:
             con.close()
