@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUMIX LUT Manager</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --panel:#fff; --line:#e6e8ec; --line-soft:#f0f2f5; --chrome:#fafbfc;
+    --ink:#14171c; --ink2:#3d444d; --muted:#6b7280; --faint:#9aa1ab;
+    --accent:#0b63c5; --accent-hover:#0a57ac; --accent-soft:#e8f1fd;
+    --ok:#0f8a49; --warn:#b26a00; --danger:#b42318;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);
+       font:400 12px/1.5 "Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
+  button{font:inherit;color:inherit}
+
+  /* 顶栏 32 */
+  .top{height:32px;flex:none;display:flex;align-items:center;padding:0 10px;background:var(--chrome);
+       border-bottom:1px solid var(--line)}
+  .app{font-weight:600;font-size:12px}
+  .tabs{display:flex;gap:18px;margin-left:16px;height:32px}
+  .tab{display:flex;align-items:center;font-size:12px;color:var(--muted);border-bottom:2px solid transparent;
+       cursor:default;user-select:none;white-space:nowrap;flex:0 0 auto}
+  .tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+  .meta{margin-left:auto;font-size:11px;color:var(--faint)}
+
+  /* 主体 */
+  .body{flex:1;display:flex;min-height:0}
+  .left{flex:1 1 58%;min-width:430px;display:flex;flex-direction:column;
+        border-right:1px solid var(--line);background:var(--panel)}
+  .right{flex:1 1 42%;min-width:320px;max-width:460px;display:flex;flex-direction:column;background:#fcfcfd}
+
+  /* 工具栏 36 */
+  .tools{height:36px;flex:none;display:flex;align-items:center;gap:4px;padding:0 10px;
+         border-bottom:1px solid var(--line);background:var(--panel);
+         flex-wrap:nowrap;overflow:hidden}
+  .b{height:26px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;border:1px solid transparent;
+     border-radius:4px;font-size:12px;color:var(--ink2);background:transparent;cursor:default;
+     white-space:nowrap;flex:0 0 auto;word-break:keep-all}
+  .b:hover{background:#f2f4f7}
+  .b.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .b.pri:hover{background:var(--accent-hover)}
+  .b.ghost{border-color:#d8dce3}
+  .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+  .grow{flex:1}
+  .filter{width:170px;height:26px;border:1px solid #d8dce3;border-radius:4px;padding:0 8px;
+          font-size:11.5px;color:var(--ink);outline:none;background:#fff}
+  .filter:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+
+  /* 表格 */
+  .tablewrap{flex:1;overflow:auto}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  thead th{position:sticky;top:0;z-index:2;height:26px;background:var(--chrome);
+           border-bottom:1px solid var(--line);border-right:1px solid var(--line-soft);
+           font-weight:400;font-size:11px;color:var(--muted);text-align:left;padding:0 9px;
+           white-space:nowrap;user-select:none}
+  thead th:hover{background:#f2f4f7}
+  tbody tr{height:24px;border-bottom:1px solid var(--line-soft)}
+  tbody tr:nth-child(even){background:#fcfcfd}
+  tbody tr:hover{background:#f8fafc}
+  tbody tr.sel{background:var(--accent-soft)}
+  tbody tr.dragover{box-shadow:inset 0 2px 0 var(--accent)}
+  tbody td{padding:0 9px;border-right:1px solid #f6f7f9;font-size:12px;
+           white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  td.num{color:var(--muted);font-variant-numeric:tabular-nums}
+  td.name{font-weight:600}
+  td.muted{color:var(--muted)}
+  td.right{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+  td.center{text-align:center}
+  td.crc-ok{color:var(--ok);text-align:center}
+  td.crc-bad{color:var(--danger);text-align:center}
+  .sw{width:14px;height:14px;border-radius:2px;border:1px solid rgba(0,0,0,.1);display:inline-block;
+      vertical-align:-2px}
+  .empty{padding:40px 20px;text-align:center;color:var(--faint);font-size:12px}
+
+  /* 右侧属性 */
+  .rhead{height:36px;flex:none;display:flex;align-items:center;padding:0 14px;background:var(--panel);
+         border-bottom:1px solid var(--line)}
+  .rhead b{font-weight:600;font-size:12px}
+  .rhead .tag{font-size:11px;color:var(--faint);margin-left:8px;font-variant-numeric:tabular-nums}
+  .form{flex:1;overflow:auto;padding:14px}
+  .prev{height:104px;border-radius:4px;border:1px solid var(--line);margin-bottom:2px;
+        background:linear-gradient(115deg,#2b2320,#8d6a4a 32%,#d3b184 58%,#6d7c68 80%,#2d3a45)}
+  .field{margin-top:12px}
+  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+  .field input{width:100%;height:28px;border:1px solid #d8dce3;border-radius:4px;background:#fff;
+               padding:0 9px;font:inherit;font-size:12px;color:var(--ink);outline:none}
+  .field input:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .field input[readonly]{background:#f5f7fa;color:var(--muted)}
+  .hint{font-size:11px;color:var(--faint);margin-top:4px;line-height:1.45}
+  .row2{display:flex;gap:8px}
+  .row2 .field{flex:1;min-width:0}
+  .row3{display:flex;gap:8px}
+  .row3 .field{flex:1;min-width:0}
+  .divider{height:1px;background:var(--line);margin:14px 0 0}
+  .foot{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.6}
+  .blank{color:var(--faint);font-size:12px;padding:30px 4px;text-align:center;line-height:1.8}
+
+  /* 安装页 */
+  .page{display:none;flex:1;min-height:0;flex-direction:column;background:var(--panel)}
+  .page.on{display:flex}
+  .pagehead{padding:12px 16px 10px;border-bottom:1px solid var(--line-soft);flex:none}
+  .pagehead h1{font-size:15px;font-weight:600;letter-spacing:-.01em;margin:0}
+  .pagehead p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+  .ph-row{display:flex;align-items:flex-start;gap:12px}
+  .ph-tx{flex:1;min-width:0}
+  .tgtbox{display:flex;align-items:center;gap:6px;flex:none;padding-top:1px}
+  .tgtbox .lbl{font-size:11px;color:var(--faint)}
+  .tgtbox .val{font-size:11px;color:var(--ink2);background:#f5f7fa;border:1px solid var(--line);
+               border-radius:4px;padding:2px 7px;font-variant-numeric:tabular-nums;max-width:230px;
+               overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .instbody{flex:1;display:flex;min-height:0}
+  .instleft{flex:1 1 62%;min-width:0;overflow:auto;padding:8px 12px 18px}
+  .instright{flex:1 1 38%;min-width:300px;max-width:640px;border-left:1px solid var(--line);
+             display:flex;flex-direction:column;background:#fcfcfd}
+
+  .step{border:1px solid var(--line);border-radius:4px;margin-bottom:6px;background:var(--panel)}
+  .step.done{border-color:#cfe9db;background:#fcfefd}
+  .sh{display:flex;align-items:center;gap:10px;padding:7px 10px}
+  .step .n{width:20px;height:20px;border-radius:50%;background:var(--line-soft);color:var(--muted);
+           font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+  .step.done .n{background:#e7f5ec;color:var(--ok)}
+  .step .tx{flex:1;min-width:0}
+  .step .tx b{display:block;font-size:12px;font-weight:600}
+  .step .tx span{font-size:11px;color:var(--muted);display:block;overflow:hidden;
+                 text-overflow:ellipsis;white-space:nowrap}
+  .sd{display:none;border-top:1px solid var(--line-soft);padding:7px 12px 9px 40px;background:#fbfcfd}
+  .step.open .sd{display:block}
+  .kv{display:flex;gap:10px;padding:3px 0;font-size:11.5px;line-height:1.6}
+  .kv em{flex:0 0 62px;font-style:normal;color:var(--faint);font-size:11px;padding-top:1px;white-space:nowrap}
+  .kv p{margin:0;color:var(--ink2);flex:1;min-width:0}
+  .kv ul{margin:0;padding-left:15px;color:var(--ink2);flex:1;min-width:0}
+  .kv li{margin:0}
+  .kv code{font:400 11px/1.5 "Cascadia Mono",Consolas,monospace;background:#eef2f7;
+           border-radius:3px;padding:0 4px;color:#33414d}
+  .sd .acts{display:flex;gap:6px;margin-top:7px;padding-left:72px}
+
+  .mrow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:11.5px}
+  .mrow b{flex:0 0 88px;font-weight:600}
+  .mrow span{flex:1;min-width:0;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .secth{display:flex;align-items:baseline;gap:8px;margin:16px 2px 8px;font-size:12px;font-weight:600}
+  .secth span{font-weight:400;font-size:11px;color:var(--faint)}
+
+  .logwrap{flex:1;min-height:120px;margin:10px 16px 12px;border:1px solid var(--line);border-radius:4px;
+           display:flex;flex-direction:column;overflow:hidden}
+  .loghead{height:28px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;
+           border-bottom:1px solid var(--line-soft);background:var(--chrome);font-size:11px;color:var(--muted)}
+  .instright .loghead{height:30px;border-bottom:1px solid var(--line)}
+  .instright pre{margin:0;padding:8px 10px;overflow:auto;flex:1;
+                 font:400 11px/1.55 "Cascadia Mono",Consolas,monospace;
+                 color:var(--ink2);white-space:pre-wrap;word-break:break-all}
+  pre{margin:0;padding:8px 10px;overflow:auto;flex:1;font:400 11px/1.55 "Cascadia Mono",Consolas,monospace;
+      color:var(--ink2);white-space:pre-wrap;word-break:break-all}
+
+
+  /* 窄窗口收敛：先隐藏次要按钮，再压缩列 */
+  @media (max-width: 1150px){ #btnExport{display:none} }
+  @media (max-width: 1050px){ #btnRebuild{display:none} }
+  @media (max-width: 960px){
+    .tools .b[data-move="-9999"]{display:none}
+    .filter{width:110px}
+    .right{min-width:300px;max-width:400px}
+  }
+  @media (max-width: 1600px){
+    .status .r span:nth-child(2){display:none}
+  }
+  @media (max-width: 1380px){
+    .status .r span:nth-child(3){display:none}
+    .instright{max-width:460px}
+  }
+  /* 列优先级：槽位 > 机内名 > 字节 > CRC > 原始文件 > 格式 > 网格 */
+  .tools{overflow:hidden}
+
+  /* 社区页 */
+  .labthumb{width:56px;height:36px;object-fit:cover;border-radius:3px;border:1px solid var(--line);
+            display:block;background:#eef1f5}
+  .labrow td{height:44px;vertical-align:middle}
+  .labfoot{height:34px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;
+           border-top:1px solid var(--line);font-size:11px;color:var(--muted);background:var(--panel)}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:3px;background:#eef2f7;color:#5b6672}
+  .tag.ok{background:#e7f5ec;color:var(--ok)}
+
+  /* 社区页（与 LUT 管理同构） */
+  .split{flex:1;display:flex;min-height:0}
+  .dim{color:var(--faint);font-size:11px;white-space:nowrap}
+  .filterbar{flex:none;border-bottom:1px solid var(--line);background:#fcfcfd;padding:7px 10px 3px;display:none}
+  .filterbar.on{display:block}
+  .rankrail{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .seg .s{height:24px;padding:0 10px;font-size:11.5px;display:inline-flex;align-items:center;cursor:pointer;background:#fff;color:var(--muted);border-right:1px solid var(--line);user-select:none}
+  .seg .s:last-child{border-right:none}
+  .seg .s.on{background:var(--accent-soft);color:#0a4a94;font-weight:600}
+  .blocks{flex:1;overflow:auto;min-height:0;background:#fff}
+  .blkh{display:flex;align-items:center;gap:10px;padding:14px 14px 4px;font-size:13px;font-weight:600}
+  .blkh .dim{font-weight:400;font-size:11px}
+  .hotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;padding:10px 14px}
+  .hotcard{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;cursor:default}
+  .hotcard .im{height:104px;background-size:cover;background-position:center;background-color:#eef1f5;position:relative}
+  .hotcard .im .no{position:absolute;left:6px;top:6px;background:rgba(20,23,28,.62);color:#fff;font-size:10px;padding:1px 6px;border-radius:3px}
+  .hotcard .tx{padding:7px 9px 9px}
+  .hotcard .t{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hotcard .m{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hotcard .st{font-size:11px;color:#0a4a94;font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stylegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:10px 14px 16px}
+  .stylecell{border:1px solid var(--line);border-radius:6px;padding:11px 4px;text-align:center;background:#fff;cursor:default}
+  .stylecell b{font-size:12.5px;font-weight:600}
+  .stylecell span{font-size:10.5px;color:var(--muted)}
+  .creators{flex:1;overflow:auto;min-height:0;background:#fff;padding:0 14px 16px}
+  .crrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px;background:#fff;cursor:default}
+  .crrow .rk{font-size:13px;font-weight:700;width:22px;text-align:center;color:var(--muted)}
+  .crrow .rk.top{color:#d94f2b}
+  .crrow b{font-size:13px}
+  .crrow .dim{margin-left:auto}
+  .frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+  .frow .fl{width:34px;flex:none;font-size:10.5px;color:var(--faint);font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid var(--line);
+        border-radius:11px;background:#fff;font-size:11px;color:var(--ink2);white-space:nowrap;cursor:default}
+  .chip.on{background:var(--accent-soft);border-color:#cfe0f7;color:#0a4a94;font-weight:600}
+  .chip .n{color:var(--faint);font-size:10.5px}
+  .chip.on .n{color:#4a7cb8}
+  th.rk,td.rk{width:28px;text-align:center;font-variant-numeric:tabular-nums;color:var(--faint)}
+  td.rk.top{color:#c9791a;font-weight:600}
+  .im48{width:52px;height:34px;border-radius:3px;background-size:cover;background-position:center;background-color:#e9edf2}
+  .labrow td{height:40px}
+  /* 样张对比 */
+  .cmp{position:relative;height:190px;margin:2px 0 8px;border-radius:4px;overflow:hidden;border:1px solid var(--line);
+       cursor:ew-resize;user-select:none;touch-action:none;background:#e9edf2}
+  .cmp .layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .cmp .after{clip-path:inset(0 0 0 50%)}
+  .cmp .bar{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.22)}
+  .cmp .knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26px;height:26px;
+             border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.32);display:flex;
+             align-items:center;justify-content:center;font-size:10px;color:#333}
+  .cmp .lb{position:absolute;bottom:6px;font-size:10px;background:rgba(0,0,0,.5);color:#fff;padding:1px 5px;border-radius:3px}
+  .cmp .lb.l{left:6px}.cmp .lb.r{right:6px}
+  .ov{font-size:11.5px;color:var(--ink2);line-height:1.65;margin-top:10px;white-space:pre-wrap}
+  .dt{font-size:13px;font-weight:600;margin:0 0 2px}
+  .dm{font-size:11px;color:var(--muted);margin-bottom:8px}
+
+  /* 发现区块 / 我的下载 / 搜索建议 / 设置 */
+  .blocks{border-bottom:1px solid var(--line)}
+  .blk{padding:8px 12px 6px;border-bottom:1px solid var(--line-soft)}
+  .blk:last-child{border-bottom:0}
+  .bh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .bh b{font-size:11.5px}
+  .chips-wrap{display:flex;flex-wrap:wrap;gap:5px}
+  .chips-wrap.hide{display:none}
+  .cr-row{display:flex;gap:8px;flex-wrap:wrap}
+  .cr{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;
+      padding:3px 8px;background:#fff;font-size:11.5px;cursor:default}
+  .cr:hover{border-color:#cfe0f7;background:var(--accent-soft)}
+  .cr .rk{width:auto;font-size:11px}
+  .mine{flex:1;overflow:auto;display:flex;flex-direction:column}
+  .dh{height:34px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--chrome)}
+  .dh b{font-size:11.5px}
+  .dl-list{padding:6px 10px}
+  .dl-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line-soft);font-size:11.5px}
+  .dl-row:hover{background:#f8fafc}
+  .dl-t{font-weight:600;min-width:150px}
+  .dl-p{color:var(--muted);font-size:11px;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sugwrap{position:relative}
+  .sugbox{position:absolute;right:0;top:28px;width:300px;background:#fff;border:1px solid var(--line);
+          border-radius:6px;box-shadow:0 8px 24px rgba(16,24,40,.14);display:none;z-index:40;overflow:hidden}
+  .sg{padding:6px 10px;font-size:11.5px;border-bottom:1px solid var(--line-soft);display:flex;gap:8px;align-items:baseline}
+  .sg:hover{background:var(--accent-soft)}
+  .mask{position:fixed;inset:0;background:rgba(20,24,30,.26);display:none;align-items:center;justify-content:center;z-index:60}
+  .mask.on{display:flex}
+  .setbox{width:380px;background:#fff;border-radius:8px;box-shadow:0 18px 44px rgba(0,0,0,.24);overflow:hidden}
+  .sh{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
+  .sh b{font-size:12.5px}
+  .sh .x{margin-left:auto;color:var(--faint);font-size:14px;cursor:default}
+  .srow{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line-soft);font-size:12px}
+  .srow select{height:26px;border:1px solid #d8dce3;border-radius:4px;font-size:12px;padding:0 6px}
+  .srow2{padding:10px 14px;font-size:11px;color:var(--faint);line-height:1.6}
+
+  /* 右键菜单 */
+  .ctxmenu{position:fixed;min-width:168px;background:#fff;border:1px solid var(--line);border-radius:6px;
+           box-shadow:0 10px 28px rgba(16,24,40,.16);padding:4px;display:none;z-index:80;font-size:12px}
+  .ctxmenu.on{display:block}
+  .ctxmenu .mi{padding:6px 10px;border-radius:4px;color:var(--ink2);display:flex;gap:10px;align-items:center}
+  .ctxmenu .mi:hover{background:var(--accent-soft);color:#0a4a94}
+  .ctxmenu .mi.dis{color:var(--faint);pointer-events:none}
+  .ctxmenu .mi .k{margin-left:auto;font-size:10.5px;color:var(--faint)}
+  .ctxmenu .sp{height:1px;background:var(--line-soft);margin:4px 2px}
+  body.nosel{-webkit-user-select:none;user-select:none}
+  body.nosel input,body.nosel textarea,body.nosel pre{-webkit-user-select:text;user-select:text}
+
+  /* 卡片墙：图在上，文字在下（块级，不用 flex，避免被压扁） */
+  .cards{flex:1;overflow:auto;padding:12px;display:none}
+  .cards.on{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;
+            align-content:start}
+  .cd{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;cursor:default}
+  .cd:hover{border-color:#cfe0f7}
+  .cd.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .cd .im{display:block;width:100%;height:128px;background-size:cover;background-position:center;
+          background-color:#eef1f5;position:relative}
+  .cd .im .no{position:absolute;left:6px;top:6px;background:rgba(20,23,28,.62);color:#fff;
+              font-size:10px;padding:1px 6px;border-radius:3px;font-variant-numeric:tabular-nums}
+  .cd .tx{display:block;padding:8px 10px 10px}
+  .cd .t{display:block;font-size:12.5px;font-weight:600;line-height:1.35;
+         white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cd .m{display:block;font-size:11px;color:var(--muted);margin-top:3px;
+         white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cd .d{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;color:var(--muted)}
+  .cd .d b{font-weight:400;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .cd .d .who{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56%}
+  .cd .dl{display:flex;align-items:center;justify-content:center;margin-top:8px;height:24px;
+          border-radius:4px;background:var(--accent-soft);color:#0a4a94;font-size:11px}
+
+  /* 状态栏 24 */
+  .status{height:24px;flex:none;display:flex;align-items:center;gap:16px;padding:0 10px;
+          background:var(--chrome);border-top:1px solid var(--line);font-size:11px;color:var(--muted);
+          white-space:nowrap;overflow:hidden}
+  .status .r{margin-left:auto;display:flex;gap:14px;color:var(--faint);flex:0 1 auto;min-width:0}
+  .status .hints{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(8px);
+         background:#14171c;color:#fff;font-size:12px;padding:7px 14px;border-radius:6px;opacity:0;
+         transition:opacity .16s ease,transform .16s ease;pointer-events:none;z-index:99}
+  .toast.on{opacity:.94;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+  <div class="top">
+    <span class="app">Luminol 助手</span>
+    <div class="tabs">
+      <span class="tab" data-tab="install">安装与维护</span>
+      <span class="tab on" data-tab="lut">LUT 管理</span>
+      <span class="tab" data-tab="lab">LUMIX 社区</span>
+    </div>
+    <span class="meta" id="meta">读取中…</span>
+  </div>
+
+  <!-- ── LUT 页：左表 + 右属性 ── -->
+  <div class="body" id="page-lut">
+    <div class="left">
+      <div class="tools">
+        <button class="b pri" id="btnImport">＋ 导入 LUT</button>
+        <span class="sep"></span>
+        <button class="b" data-move="-1">上移</button>
+        <button class="b" data-move="1">下移</button>
+        <button class="b" data-move="-9999">置顶</button>
+        <span class="sep"></span>
+        <button class="b" id="btnDelete">删除</button>
+        <span class="sep"></span>
+        <button class="b" id="btnRebuild">重建 S5L.TXT</button>
+        <button class="b" id="btnExport">导出对照表</button>
+        <span class="grow"></span>
+        <input class="filter" id="filter" placeholder="筛选">
+      </div>
+      <div class="tablewrap">
+        <table>
+          <colgroup>
+            <col style="width:48px"><col style="width:24px"><col>
+            <col><col style="width:60px"><col style="width:46px">
+            <col style="width:52px"><col style="width:78px"><col style="width:36px">
+          </colgroup>
+          <thead><tr>
+            <th>槽位</th><th></th><th>机内显示名</th><th>原始文件</th>
+            <th>格式</th><th>网格</th><th>格调</th><th style="text-align:right">字节</th><th style="text-align:center">CRC</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="rhead"><b>属性</b><span class="tag" id="rtag"></span>
+        <span class="grow"></span>
+        <button class="b ghost" id="btnRevert">还原</button>
+        <button class="b pri" id="btnSave" style="margin-left:6px">保存</button>
+      </div>
+      <div class="form" id="form">
+        <div class="blank">在左边选一个 LUT 查看并编辑属性</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 安装页 ── -->
+  <div class="page" id="page-install">
+    <div class="pagehead">
+      <div class="ph-row">
+        <div class="ph-tx">
+          <h1>安装与维护</h1>
+          <p>首次安装按 1 → 4 顺序做；之后只用维护区。每一步都写了前置条件、成功判据和失败处置，点「指引」展开。</p>
+        </div>
+        <div class="tgtbox">
+          <span class="lbl">目标卡</span>
+          <span class="val" id="tgtVal">—</span>
+          <button class="b ghost" id="tgtPick">更换</button>
+        </div>
+      </div>
+    </div>
+    <div class="instbody">
+      <div class="instleft">
+        <div id="steps"></div>
+      </div>
+      <div class="instright">
+        <div class="loghead">
+          <span id="logTitle">运行日志</span>
+          <span style="flex:1"></span>
+          <button class="b ghost" id="logCopy">复制日志</button>
+          <span id="logState" style="color:var(--faint);flex:0 0 auto">空闲</span>
+        </div>
+        <pre id="log"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LUMIX 社区页（左表 + 右属性，与 LUT 管理同构） ── -->
+  <div class="page" id="page-lab">
+    <div class="split">
+      <div class="left">
+        <div class="tools">
+          <button class="b on" data-view="discover">发现</button>
+          <button class="b" data-view="rank">排行</button>
+          <button class="b" data-view="mine">我的下载</button>
+          <span class="sep"></span>
+          <button class="b ghost" id="tgFilter">筛选 ▾</button>
+          <button class="b ghost" id="labSettings">设置</button>
+
+
+          <span class="sep"></span>
+          <button class="b pri" id="labSync">同步索引</button>
+          <span class="dim" id="labHint">未同步</span>
+          <span class="grow"></span>
+          <span class="sugwrap">
+            <input class="filter" id="labKw" placeholder="搜标题 / 作者 / 简介">
+            <div class="sugbox" id="labSug"></div>
+          </span>
+        </div>
+        <div class="filterbar" id="labFilter"></div>
+        <div class="rankrail" id="rankBoardRail" style="display:none"></div>
+        <div class="blocks" id="blocks"></div>
+        <div class="cards" id="labCards"></div>
+        <div class="tablewrap" id="labTableWrap">
+          <table>
+            <colgroup>
+              <col style="width:32px"><col style="width:54px"><col><col style="width:96px">
+              <col style="width:50px"><col style="width:66px"><col style="width:48px">
+              <col style="width:66px"><col style="width:52px">
+            </colgroup>
+            <thead><tr>
+              <th class="rk">#</th><th></th><th>标题</th><th>创作者</th><th>题材</th>
+              <th>格调</th><th>国家</th><th style="text-align:right">下载量</th><th>状态</th>
+            </tr></thead>
+            <tbody id="labRows"></tbody>
+          </table>
+          <div class="empty" id="labEmpty" style="display:none"></div>
+        </div>
+        <div class="creators" id="labCreators" style="display:none"></div>
+        <div class="mine" id="labMine" style="display:none"></div>
+      </div>
+
+      <div class="right" id="labDetailPane">
+        <div class="rhead"><b>详情</b><span class="tag" id="labTag"></span>
+          <span class="grow"></span>
+          <button class="b ghost" id="labAuthorBtn">作者主页</button>
+          <button class="b pri" id="labDownloadBtn" style="margin-left:6px">下载 .cube</button>
+        </div>
+        <div class="form" id="labForm">
+          <div class="blank">在左边选一条，查看样张与简介</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mask" id="setMask"><div class="setbox" id="setBox"></div></div>
+
+  <div class="status">
+    <span id="st1">—</span><span id="st2">—</span>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span></div>
+  </div>
+  <div class="ctxmenu" id="ctxmenu"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+const S = {
+  rows: [], sel: new Set(), anchor: 0, dir: "", drives: [], sources: [],
+  cur: null, tasks: 0, stepState: {}, open: new Set(), inst: {}, target: "",
+  dragFile: null,
+};
+
+function toast(msg, ms = 1800) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), ms);
+}
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+  const r = await fetch(path, opt);
+  const j = await r.json();
+  if (j.state) applyState(j.state);
+  return j;
+}
+
+function applyState(st) {
+  S.rows = st.rows || [];
+  S.dir = st.lut_dir || "";
+  S.drives = st.drives || [];
+  S.sources = st.sources || [];
+  S.inst = st.inst || {};
+  if (st.target) S.target = st.target;
+  S.drive = S.drives.find(d => d.type === 2)?.root || "";
+  const keep = new Set([...S.sel].filter(f => S.rows.some(r => r.file === f)));
+  S.sel = keep;
+  if (!S.cur || !S.rows.some(r => r.file === S.cur)) S.cur = S.rows.length ? S.rows[0].file : null;
+  const cur = S.rows.find(r => r.file === S.cur) || null;
+  $("#meta").textContent = (S.dir || "") + (S.rows.length ? " · " + S.rows.length + " 个 LUT" : "");
+  const tv = $("#tgtVal");
+  if (tv) tv.textContent = S.target || "未选择";
+  render();
+}
+
+/* ───────────── 列表 ───────────── */
+function visibleRows() {
+  const kw = ($("#filter").value || "").trim().toLowerCase();
+  if (!kw) return S.rows;
+  return S.rows.filter(r =>
+    (r.title || "").toLowerCase().includes(kw) ||
+    (r.orig || "").toLowerCase().includes(kw) ||
+    (r.src || "").toLowerCase().includes(kw) ||
+    (r.slot || "").includes(kw));
+}
+
+function gradient(seed) {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  const a = (h + 18) % 360, b = (h + 180) % 360;
+  return `linear-gradient(115deg,hsl(${a} 18% 22%),hsl(${a} 26% 46%) 38%,hsl(${(a+40)%360} 32% 68%) 64%,hsl(${b} 18% 26%))`;
+}
+
+/* LUT 缩略：有 Lab/松影 预览图就用图，否则退回渐变 */
+function lutThumb(r) {
+  const p = r.preview || "";
+  if (p) {
+    const url = p.startsWith("http") ? p : "https://lumix-base.jpn.panasonic.com" + p;
+    return `background-image:url('${url}');background-size:cover;background-position:center`;
+  }
+  return `background:${gradient(r.title || r.file)}`;
+}
+
+function render() {
+  const tb = $("#rows");
+  const list = visibleRows();
+  tb.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  for (const r of list) {
+    const tr = document.createElement("tr");
+    if (S.sel.has(r.file)) tr.classList.add("sel");
+    const t = r.title || (r.bad ? "〈无法解析〉" : "〈空〉");
+    tr.innerHTML =
+      `<td class="num">${r.slot}</td>
+       <td><span class="sw" style="${lutThumb(r)}"></span></td>
+       <td class="name">${esc(r.title || (r.bad ? "〈无法解析〉" : "〈空〉"))}</td>
+       <td class="muted">${esc(r.orig || "—")}</td>
+       <td class="muted">${esc(r.fmt || "—")}</td>
+       <td class="num">${r.grid ? r.grid + "³" : "?"}</td>
+       <td class="muted">${r.style ? esc(r.style) : '<span style="color:var(--faint)">未标注</span>'}</td>
+       <td class="right">${r.size.toLocaleString()}</td>
+       <td class="${r.crc ? "crc-ok" : "crc-bad"}">${r.crc ? "✓" : "✗"}</td>`;
+    tr.dataset.file = r.file;
+    tr.addEventListener("mousedown", (e) => onPick(e, r.file, list));
+    // 拖动排序
+    tr.draggable = true;
+    tr.addEventListener("dragstart", (e) => { S.dragFile = r.file; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", r.file); } catch (_) {} });
+    tr.addEventListener("dragend", () => { S.dragFile = null; document.querySelectorAll("#rows tr.dragover").forEach(x => x.classList.remove("dragover")); });
+    tr.addEventListener("dragover", (e) => { if (!S.dragFile) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; tr.classList.add("dragover"); });
+    tr.addEventListener("dragleave", () => tr.classList.remove("dragover"));
+    tr.addEventListener("drop", (e) => {
+      e.preventDefault(); tr.classList.remove("dragover");
+      const from = S.dragFile; if (!from || from === r.file) return;
+      const rc = tr.getBoundingClientRect();
+      reorderTo(from, r.file, e.clientY < rc.top + rc.height / 2);
+    });
+    frag.appendChild(tr);
+  }
+  tb.appendChild(frag);
+
+  const empty = $("#empty");
+  if (!list.length) {
+    empty.style.display = "block";
+    empty.textContent = S.dir
+      ? (S.rows.length ? "没有匹配的条目" : "这个目录里没有 .S5L 文件")
+      : "正在读取…";
+  } else empty.style.display = "none";
+
+  const one = S.rows.find(r => r.file === S.cur);
+  $("#st1").textContent = `${S.rows.length} 项`;
+  $("#st2").textContent = S.sel.size ? `已选 ${S.sel.size}` : "未选择";
+  renderForm(one);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function baseName(p) { return String(p || "").replace(/^.*[\\/]/, ""); }
+
+function onPick(e, file, list) {
+  const i = list.findIndex(r => r.file === file);
+  if (e.shiftKey) {
+    const [a, b] = [Math.min(S.anchor, i), Math.max(S.anchor, i)];
+    S.sel = new Set(list.slice(a, b + 1).map(r => r.file));
+  } else if (e.ctrlKey || e.metaKey) {
+    S.sel.has(file) ? S.sel.delete(file) : S.sel.add(file);
+    S.anchor = i;
+  } else {
+    S.sel = new Set([file]);
+    S.anchor = i;
+  }
+  S.cur = file;
+  render();
+}
+
+/* ───────────── 右侧表单 ───────────── */
+function renderForm(r) {
+  const box = $("#form");
+  $("#rtag").textContent = r ? r.file : "";
+  if (!r) {
+    box.innerHTML = `<div class="blank">在左边选一个 LUT 查看并编辑属性</div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div class="prev" style="${lutThumb(r)}"></div>
+    <div class="field">
+      <label>机内显示名（相机 LUT 菜单里的名字）</label>
+      <input id="f-title" value="${esc(r.title)}" maxlength="23">
+      <div class="hint">最多 23 个 UTF-8 字节，中文约 7 字。只改文件头，不改文件名。</div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>来源</label>
+        <input id="f-src" value="${esc(r.src)}" placeholder="如 富士官方Vlog版"></div>
+      <div class="field"><label>导入日期</label>
+        <input value="${esc(r.ts || "—")}" readonly></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>格式</label><input value="${esc(r.fmt || "—")}" readonly></div>
+      <div class="field"><label>网格</label><input value="${r.grid ? r.grid + "³" : "?"}" readonly></div>
+      <div class="field"><label>体积</label><input value="${r.size.toLocaleString()} B" readonly></div>
+    </div>
+    <div class="field">
+      <label>格调（这条 LUT 的制作基底）</label>
+      <input id="f-style" list="styleList" value="${esc(r.style)}" placeholder="如 VLOG / STD / LAND">
+      <datalist id="styleList">
+        <option>VLOG</option><option>STD</option><option>VIVID</option><option>NAT</option>
+        <option>FLAT</option><option>LAND</option><option>PORT</option><option>MONO</option>
+        <option>LMONO</option><option>CINE_D2</option><option>CINE_V2</option><option>HLG</option>
+        <option>LIKE709</option>
+      </datalist>
+      <div class="hint">从 LUMIX Lab 下载的会自动带真值（读 cube 里的 #LUMIXPHOTOSTYLE）；本地导入的源文件没有该标记时显示「未标注」。</div>
+    </div>
+    <div class="field">
+      <label>原始文件</label>
+      <input id="f-orig" value="${esc(r.orig)}" placeholder="来源文件名，如 Vlog_ACROS.cube">
+      <div class="hint">记录在 _MAP.TXT，相机不读它。</div>
+    </div>
+    <div class="divider"></div>
+    <div class="foot">槽位 ${r.slot} / ${String(S.rows.length).padStart(3, "0")} · CRC ${r.crc ? "通过" : "失败"}<br>
+      「保存」只写这一项的头部与 _MAP.TXT，不动文件名、不重算 CRC。</div>`;
+  $("#f-title").focus();
+  $("#f-title").select();
+}
+
+async function save() {
+  const r = S.rows.find(x => x.file === S.cur);
+  if (!r) return;
+  const title = ($("#f-title")?.value || "").trim();
+  const src = ($("#f-src")?.value || "").trim();
+  const orig = ($("#f-orig")?.value || "").trim();
+  const style = ($("#f-style")?.value || "").trim().toUpperCase();
+  if (!title) { toast("机内名不能为空"); return; }
+  if (title === r.title && src === r.src && orig === r.orig && style === (r.style || "")) {
+    toast("没有改动"); return;
+  }
+  const steps = [];
+  if (title !== r.title) steps.push(api("/api/lut/rename", { file: r.file, title }));
+  if (src !== r.src) steps.push(api("/api/lut/source", { file: r.file, src }));
+  if (orig !== r.orig) steps.push(api("/api/lut/orig", { file: r.file, orig }));
+  if (style !== (r.style || "")) steps.push(api("/api/lut/style", { file: r.file, style }));
+  const res = await Promise.all(steps);
+  const bad = res.find(x => !x.ok);
+  toast(bad ? ("保存失败：" + (bad.err || "")) : "已保存");
+}
+
+/* ───────────── 动作 ───────────── */
+async function move(delta) {
+  if (!S.sel.size) { toast("先选一个"); return; }
+  const files = [...S.sel];
+  const keep = new Set(files);
+  const r = await api("/api/lut/move", { files, delta });
+  if (!r.ok) { toast(r.err || "失败"); return; }
+  S.sel = keep; S.cur = files[0];
+  render();
+  toast("顺序已更新");
+}
+
+/* 拖动排序：把 fromFile 插到 toFile 前/后，提交完整新顺序 */
+async function reorderTo(fromFile, toFile, before) {
+  const order = S.rows.map(x => x.file).filter(f => f !== fromFile);
+  let idx = order.indexOf(toFile);
+  if (idx < 0) idx = order.length;
+  if (!before) idx += 1;
+  order.splice(idx, 0, fromFile);
+  const r = await api("/api/lut/reorder", { order });
+  if (!r.ok) { toast(r.err || "排序失败"); return; }
+  S.sel = new Set();
+  S.cur = String(order.indexOf(fromFile) + 1).padStart(3, "0") + ".S5L";
+  render();
+  toast("顺序已更新");
+}
+
+async function del() {
+  if (!S.sel.size) { toast("先选一个"); return; }
+  const files = [...S.sel];
+  if (!confirm(`删除 ${files.length} 个 LUT？\n\nS5L.TXT 会自动重建。`)) return;
+  const r = await api("/api/lut/delete", { files });
+  S.sel = new Set();
+  if (!r.ok) toast(r.err || "失败"); else toast("已删除");
+}
+
+async function importLut() {
+  toast("请在弹窗里选择 .cube / .vlt …", 4000);
+  const r = await api("/api/lut/import", {});
+  if (!r.ok) { toast(r.err || "未导入"); return; }
+  toast(`导入完成：成功 ${r.okn}，失败 ${r.fail}`);
+}
+
+/* ───────────── 安装页 ───────────── */
+const STEPS = [
+  {
+    id: "backup", n: 1, title: "备份相机 EEPROM", btn: "开始备份", pri: true,
+    desc: "读出机身唯一校准数据（eep_adj 只此一份），解锁和救砖都靠它",
+    pre: [
+      "相机用 USB 连电脑，进入 USB 服务模式，设备 ID 为 <code>04DA:2370</code>",
+      "Windows 端该设备要绑 <code>WinUSB</code> 驱动（用 Zadig 把 04DA:2370 换成 WinUSB）",
+      "磁盘留 ≥ 1 MB 空间",
+    ],
+    act: "读 512 KiB 实时 EEPROM 与 4 KiB eep_act，写到 <code>my_s5_eeprom_backup</code> 目录，并生成 SHA-256 清单。",
+    ok: "目录里出现 <code>eep_live_512k.bin</code>(512 KB)、<code>eep_adj_128k.bin</code>、<code>eep_fix_128k.bin</code>、<code>eep_ow_a/b_128k.bin</code>、<code>eep_act_4k.bin</code> 与 <code>eeprom_backup_manifest.json</code>。",
+    fail: "报「找不到设备」先查 USB 模式和驱动，别急着进下一步；备份不完整时第 3 步会被脚本直接拒绝。",
+    extra: [{ t: "打开备份目录", act: "reveal" }],
+  },
+  {
+    id: "stage", n: 2, title: "配 SD 卡", btn: "配置 SD 卡", pri: true,
+    desc: "写入底座固件 + 核心 + MODS 插件，全量回读校验",
+    pre: [
+      "SD 卡已插入并识别为可移动盘（右上角「目标卡」显示盘符）",
+      "卡为 FAT32；根目录<b>不能</b>有 <code>MC801e.upd</code>（脚本会拒绝，必须手动删）",
+      "需要 Node.js（构建链用 safe-updater 做 --strict 校验），本工具会自动把 node 目录补进 PATH",
+    ],
+    act: "先校验 UPD 头，再跑 safe-updater --strict；然后写 <code>S5___Vxx.BIN</code>（严格 8.3）、<code>S5_DK.BIN</code>、<code>MODS</code> 目录，每个文件都回读 SHA-256 比对。",
+    ok: "卡根目录有 <code>S5___Vxx.BIN</code>、<code>S5_DK.BIN</code>、<code>MODS\\LIST.TXT</code>，日志末尾 audit 全项 OK。",
+    fail: "出现 <code>REFUSED</code> 就按提示处理（危险文件 / 头不合法 / 8.3 命名 / arena 超预算），不要绕过校验硬拷。",
+  },
+  {
+    id: "unlock", n: 3, title: "解锁机身", btn: "开始解锁", pri: true,
+    desc: "纯内存操作，不改 NAND，断电即恢复",
+    pre: [
+      "第 1 步的清单存在且校验通过（脚本会重算 SHA-256 再比一次）",
+      "相机仍连 USB；机身固件必须是 <b>V2.90</b>（脚本核对 <code>0x863B0000</code> 版本字）",
+    ],
+    act: "改 2 个内存开关（<code>0x8631801A</code> / <code>0x8631801C</code>）和 7 个固件菜单灰化标志；不写 NAND；改之前的原始半字存进 <code>unlock_snapshot.json</code>。",
+    ok: "相机「固件更新」菜单不再灰；生成 <code>my_s5_eeprom_backup\\unlock_snapshot.json</code>。",
+    fail: "断电或重启就恢复原状，不会变砖；<code>--confirm</code> 令牌不对或清单不匹配会直接拒绝执行。",
+  },
+  {
+    id: "manual", n: 4, title: "相机刷入", btn: "看相机操作", pri: false,
+    desc: "这一步只能在相机上手动完成",
+    pre: ["卡已按第 2 步配好（卡根目录有 S5___Vxx.BIN）", "电量 ≥ 50%，更新中途绝对不能断电或拔卡"],
+    act: "卡插回相机 → MENU → 设置 → 其他 → 版本显示 → 固件更新 → 选卡根目录那个 <code>S5___Vxx.BIN</code> → 执行。",
+    ok: "更新完成自动重启；卡根目录出现 <code>S5_DK.LOG</code>，<code>MODS\\LIST.TXT</code> 里的插件按顺序生效。",
+    fail: "卡在更新中不要拔卡；真中断了用维护区的救砖卡（<code>MC801.upd</code>）走 Channel 4 恢复。",
+  },
+];
+
+const MAINT = [
+  { id: "rescue", title: "制作救砖卡", desc: "写官方 V2.90 的 Channel-4 恢复包" },
+  { id: "sync", title: "热更新 SD 卡", desc: "只换 S5_DK.BIN + MODS，不碰 DCIM/LUT" },
+  { id: "audit", title: "SD 卡体检", desc: "8.3 / CRC32 / LIST.TXT / arena 预算" },
+  { id: "restore", title: "还原机身 RAM", desc: "把原始半字写回，等于撤销解锁" },
+];
+
+function stepDone(id) {
+  if (S.stepState[id] === "done") return true;
+  if (id === "backup") return !!(S.inst && S.inst.backup_done);
+  if (id === "unlock") return !!(S.inst && S.inst.unlock_done);
+  return false;
+}
+
+function kv(label, html) {
+  return `<div class="kv"><em>${label}</em>${html}</div>`;
+}
+
+function renderSteps() {
+  const box = $("#steps");
+  box.innerHTML = "";
+  for (const s of STEPS) {
+    const done = stepDone(s.id);
+    const el = document.createElement("div");
+    el.className = "step" + (done ? " done" : "") + (S.open.has(s.id) ? " open" : "");
+    el.dataset.id = s.id;
+    el.innerHTML = `
+      <div class="sh">
+        <div class="n">${done ? "✓" : s.n}</div>
+        <div class="tx"><b>${s.title}</b><span>${s.desc}</span></div>
+        <button class="b ghost" data-guide="${s.id}">指引</button>
+        <button class="b ${s.pri ? "pri" : "ghost"}" data-run="${s.id}">${s.btn}</button>
+      </div>
+      <div class="sd">
+        ${kv("前置条件", `<ul>${s.pre.map(x => `<li>${x}</li>`).join("")}</ul>`)}
+        ${kv("做什么", `<p>${s.act}</p>`)}
+        ${kv("成功判据", `<p>${s.ok}</p>`)}
+        ${kv("失败处置", `<p>${s.fail}</p>`)}
+        ${s.extra ? `<div class="acts">${s.extra.map(x => `<button class="b ghost" data-extra="${x.act}">${x.t}</button>`).join("")}</div>` : ""}
+      </div>`;
+    box.appendChild(el);
+  }
+
+  const m = document.createElement("div");
+  m.className = "step" + (S.open.has("maint") ? " open" : "");
+  m.dataset.id = "maint";
+  m.innerHTML = `
+    <div class="sh">
+      <div class="n">·</div>
+      <div class="tx"><b>维护</b><span>刷完之后日常用的四项</span></div>
+      <button class="b ghost" data-guide="maint">指引</button>
+      ${MAINT.slice(0, 3).map(x => `<button class="b ghost" data-run="${x.id}">${x.title}</button>`).join("")}
+    </div>
+    <div class="sd">
+      ${MAINT.map(x => `<div class="mrow"><b>${x.title}</b><span>${x.desc}</span>${x.id === "restore" ? `<button class="b ghost" data-run="restore" style="height:22px;flex:0 0 auto">执行</button>` : ""}</div>`).join("")}
+      ${kv("注意", "<p>救砖卡需要 <code>luminol-build/firmware/S5___V29.bin</code>（官方 V2.90 原包）。热更新不重建 LIST.TXT，启用哪个插件仍以卡上 <code>MODS\\LIST.TXT</code> 为准。</p>")}
+    </div>`;
+  box.appendChild(m);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+}
+
+let pollTimer = null;
+
+async function runAction(id) {
+  if (id === "manual" || id === "maint") {
+    S.open.has(id) ? S.open.delete(id) : S.open.add(id);
+    renderSteps();
+    return;
+  }
+  if (id === "restore") {
+    if (!confirm("把 unlock_snapshot.json 里的原始半字写回机身 RAM？\n\n等于撤销解锁，相机需要重新解锁才能刷自定义固件。")) return;
+  }
+  if (["stage", "sync", "audit", "rescue"].includes(id) && !S.target) {
+    toast("先点右上角「更换」选好 SD 卡盘符");
+    return;
+  }
+  $("#log").textContent = "";
+  $("#logState").textContent = "启动中…";
+  const r = await api("/api/run", { action: id, target: S.target || "" });
+  if (!r.ok) {
+    $("#logState").textContent = "未启动";
+    $("#log").textContent = r.err || "启动失败";
+    toast(r.err || "启动失败");
+    return;
+  }
+  $("#logState").textContent = "运行中…";
+  pollTask(r.id, 0);
+}
+
+function pollTask(id, since) {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => {
+    const r = await api(`/api/runlog?id=${id}&since=${since}`);
+    if (r.title) $("#logTitle").textContent = r.title;
+    if (r.lines && r.lines.length) {
+      const el = $("#log");
+      el.textContent += r.lines.join("\n") + "\n";
+      el.scrollTop = el.scrollHeight;
+    }
+    if (!r.done) return pollTask(id, r.next);
+    $("#logState").textContent = (r.rc === 0 ? "完成" : "结束（" + r.rc + "）");
+    if (r.rc === 0) {
+      const act = $("#steps").dataset.running;
+      if (act && STEPS.some(s => s.id === act)) {
+        S.stepState[act] = "done";
+      }
+      const st = await api("/api/state");
+      if (st && st.rows) applyState(st);
+      renderSteps();
+    }
+  }, 350);
+}
+
+/* ───────────── 事件绑定 ───────────── */
+function showTab(k) {
+  if (!["lut", "install", "lab"].includes(k)) k = "lut";
+  $$(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === k));
+  for (const [key, sel] of [["lut", "#page-lut"], ["install", "#page-install"], ["lab", "#page-lab"]]) {
+    const el = $(sel);
+    el.classList.toggle("on", k === key);
+    el.style.display = (k === key) ? "flex" : "none";
+    el.style.visibility = (k === key) ? "visible" : "hidden";
+  }
+  if (k === "install") { renderSteps(); }
+  if (k === "lab") labEnter();
+}
+
+$$(".tab").forEach(t => t.addEventListener("click", () => {
+  location.hash = t.dataset.tab;
+  showTab(t.dataset.tab);
+}));
+window.addEventListener("hashchange", () => showTab((location.hash || "").replace("#", "")));
+
+$("#btnSave").addEventListener("click", save);
+$("#btnRevert").addEventListener("click", () => render());
+$("#btnDelete").addEventListener("click", del);
+$("#btnImport").addEventListener("click", importLut);
+$$("[data-move]").forEach(b => b.addEventListener("click", () => move(parseInt(b.dataset.move, 10))));
+$("#btnRebuild").addEventListener("click", async () => {
+  const r = await api("/api/lut/rebuild", {});
+  toast(r.ok ? `S5L.TXT 已重建（${r.n} 行）` : (r.err || "失败"));
+});
+$("#btnExport").addEventListener("click", async () => {
+  const r = await api("/api/lut/export", {});
+  toast(r.ok ? "已导出 _EXPORT.TXT" : (r.err || "失败"));
+});
+$("#filter").addEventListener("input", render);
+
+$("#steps").addEventListener("click", (e) => {
+  const run = e.target.closest("button[data-run]");
+  if (run) {
+    $("#steps").dataset.running = run.dataset.run;
+    runAction(run.dataset.run);
+    return;
+  }
+  const g = e.target.closest("button[data-guide]");
+  if (g) {
+    const id = g.dataset.guide;
+    S.open.has(id) ? S.open.delete(id) : S.open.add(id);
+    renderSteps();
+    return;
+  }
+  const x = e.target.closest("button[data-extra]");
+  if (x && x.dataset.extra === "reveal") revealDir();
+});
+
+async function revealDir() {
+  const p = (S.inst && S.inst.backup_dir) || "";
+  if (!p) { toast("还没有备份目录"); return; }
+  const r = await api("/api/reveal", { path: p });
+  if (!r.ok) toast(r.err || "无法打开");
+}
+
+$("#tgtPick").addEventListener("click", async () => {
+  const r = await api("/api/target/pick", {});
+  if (r.ok && r.target) toast("目标卡：" + r.target);
+  else if (!r.ok) toast("没有选择");
+});
+
+$("#logCopy").addEventListener("click", async () => {
+  const ok = await copyText($("#log").textContent || "");
+  toast(ok ? "日志已复制" : "复制失败");
+});
+
+
+document.addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === "s") {          // 永远拦掉浏览器「保存网页」
+    e.preventDefault();
+    if ($("#setMask").classList.contains("on")) { saveSettings(); return; }
+    if (document.querySelector('.tab.on[data-tab="lut"]')) { save(); return; }
+    toast("这个页面没有要保存的内容");
+    return;
+  }
+  if (mod && e.key.toLowerCase() === "p") { e.preventDefault(); return; }
+  if (e.target.tagName === "INPUT") {
+    if (e.key === "Enter") {
+      if ($("#setMask").classList.contains("on")) saveSettings(); else save();
+    }
+    return;
+  }
+  if (e.key === "Delete") { e.preventDefault(); del(); }
+  if (e.key === "F2") { e.preventDefault(); $("#f-title")?.focus(); $("#f-title")?.select(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+    e.preventDefault(); S.sel = new Set(visibleRows().map(r => r.file)); render();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
+  if (e.key === "ArrowUp" && e.altKey) { e.preventDefault(); move(-1); }
+  if (e.key === "ArrowDown" && e.altKey) { e.preventDefault(); move(1); }
+});
+
+
+/* ───────────── LUMIX 社区（索引 + 左表右属性 + 发现/排行/我的下载） ───────────── */
+const LAB_HOST = "https://lumix-base.jpn.panasonic.com";
+const V = { mode: "list", view: "discover", sel: null, rows: [], total: 0,
+            genre: "", style: "", country: "", creator: "", kw: "", sort: "downloads", src: "",
+            facets: null, syncing: false, hist: [], settings: {}, search: null,
+            rankBoard: "lut", discoverGenre: "", stylesExpanded: true };
+
+const labImg = p => (p ? (p.startsWith("http") ? p : LAB_HOST + p) : "");
+const gLabel = g => (g === "movie" ? "视频" : g === "still" ? "照片" : (g || "—"));
+
+/* ── 搜索历史（本地） ── */
+function histLoad() {
+  try { V.hist = JSON.parse(localStorage.getItem("wb_lab_hist") || "[]"); } catch (_) { V.hist = []; }
+}
+function histPush(kw) {
+  kw = (kw || "").trim();
+  if (!kw) return;
+  V.hist = [kw, ...V.hist.filter(x => x !== kw)].slice(0, 10);
+  localStorage.setItem("wb_lab_hist", JSON.stringify(V.hist));
+}
+function histClear() { V.hist = []; localStorage.removeItem("wb_lab_hist"); }
+
+/* ── 筛选条 ── */
+function chipRow(label, items, cur, key) {
+  let h = `<div class="frow"><span class="fl">${label}</span>`;
+  if (key !== "country") {
+    h += `<span class="chip ${cur === "" ? "on" : ""}" data-f="${key}" data-v="">全部</span>`;
+  }
+  for (const it of items) {
+    const nm = key === "genre" ? gLabel(it.name) : it.name;
+    const on = (cur || "").split(",").includes(it.name);
+    h += `<span class="chip ${on ? "on" : ""}" data-f="${key}" data-v="${it.name}">${nm} <span class="n">${it.n}</span></span>`;
+  }
+  return h + "</div>";
+}
+
+function renderFilterBar() {
+  const f = V.facets, box = $("#labFilter");
+  if (!f) { box.innerHTML = `<div class="frow"><span class="fl">筛选</span><span class="dim">索引为空，先「同步索引」</span></div>`; return; }
+  let h = `<div class="frow"><span class="fl">来源</span>
+    <span class="chip ${V.src === "" ? "on" : ""}" data-f="src" data-v="">全部</span>
+    <span class="chip ${V.src === "lab" ? "on" : ""}" data-f="src" data-v="lab">LUMIX Lab</span>
+    <span class="chip ${V.src === "sy" ? "on" : ""}" data-f="src" data-v="sy">松影俱乐部</span>
+    <span class="chip ${V.src && V.src.startsWith("sy:") ? "on" : ""}" data-f="src" data-v="sy:人像">松影·人像</span>
+    <span class="chip" data-f="src" data-v="sy:户外">松影·户外</span>
+    <span class="chip" data-f="src" data-v="sy:室内">松影·室内</span>
+    <span class="chip" data-f="src" data-v="sy:25周年专属">松影·25周年</span>
+  </div>`;
+  h += chipRow("题材", f.genres || [], V.genre, "genre");
+  h += chipRow("格调", f.styles || [], V.style, "style");
+  h += chipRow("国家", f.countries || [], V.country, "country");
+  h += `<div class="frow"><span class="fl">排序</span>
+    <span class="chip ${V.sort === "downloads" ? "on" : ""}" data-f="sort" data-v="downloads">下载量</span>
+    <span class="chip ${V.sort === "name" ? "on" : ""}" data-f="sort" data-v="name">名称</span>
+    <span class="chip ${V.sort === "new" ? "on" : ""}" data-f="sort" data-v="new">最新</span>
+    <span class="grow"></span>
+    <span class="dim" id="sumLine">${sumText()}</span>
+    <span class="chip" data-f="clear" data-v="">清空条件</span></div>`;
+  if (V.creator) {
+    const nm = (V.rows[0] && V.rows[0].creator_name) || V.creator;
+    h += `<div class="frow"><span class="fl">作者</span>
+      <span class="chip on" data-f="creator" data-v="__clear">只看 ${esc(nm)} ×</span></div>`;
+  }
+  box.innerHTML = h;
+}
+
+function sumText() {
+  const parts = [];
+  if (V.genre) parts.push("题材 " + gLabel(V.genre));
+  if (V.style) parts.push("格调 " + V.style);
+  if (V.country) parts.push("国家 " + V.country.split(",").filter(Boolean).join("/"));
+  if (V.kw) parts.push(`关键词「${V.kw}」`);
+  return `命中 ${V.total} 枚` + (parts.length ? "（" + parts.join(" · ") + "）" : " · 按下载量");
+}
+
+/* ── 发现页（落地页：题材分段 + 热门推荐 + 格调宫格，与原项目 buildDiscover 一致）── */
+async function renderBlocks() {
+  const box = $("#blocks");
+  if (V.view !== "discover") { box.innerHTML = ""; box.style.display = "none"; return; }
+  box.style.display = "block";
+  const g = (V.facets && V.facets.genres) || [];
+  const total = (V.facets && V.facets.total) || 0;
+  const movieN = (g.find(x => x.name === "movie") || {}).n || 0;
+  const stillN = (g.find(x => x.name === "still") || {}).n || 0;
+  const seg = (v, label) => `<span class="s ${V.discoverGenre === v ? "on" : ""}" data-dg="${v}">${label}</span>`;
+  box.innerHTML = `
+    <div class="blkh">题材
+      <span class="seg" id="dSeg">${seg("", "全部 " + total)}${seg("movie", "视频 " + movieN)}${seg("still", "照片 " + stillN)}</span></div>
+    <div class="blkh">热门推荐<span class="grow"></span><span class="dim">按下载量</span></div>
+    <div class="hotgrid" id="hotGrid"><span class="dim">加载中…</span></div>
+    <div class="blkh">格调分类<span class="grow"></span><button class="b ghost" id="tgStyles">收起</button></div>
+    <div class="stylegrid" id="styleGrid"><span class="dim">加载中…</span></div>`;
+  box.querySelectorAll("#dSeg [data-dg]").forEach(el => el.addEventListener("click", () => {
+    V.discoverGenre = el.dataset.dg; renderHot();
+  }));
+  $("#tgStyles").addEventListener("click", () => { V.stylesExpanded = !V.stylesExpanded; renderStyleGrid(); });
+  renderHot();
+  renderStyleGrid();
+}
+
+async function renderHot() {
+  const box = $("#hotGrid");
+  if (!box) return;
+  const genre = V.discoverGenre || "";
+  const r = await api("/api/lab/ranking", { genre, limit: genre ? 40 : 8 });
+  const rows = r.rows || [];
+  if (!rows.length) { box.innerHTML = '<span class="dim">还没有数据，先「同步索引」</span>'; return; }
+  box.innerHTML = rows.map((x, i) => `
+    <div class="hotcard" data-i="${i}">
+      <div class="im" style="background-image:url('${labImg(x.thumb)}')"><span class="no">↓${(x.downloads || 0).toLocaleString()}</span></div>
+      <div class="tx">
+        <div class="t">${esc(x.title || x.code)}</div>
+        <div class="m">${esc(x.creator_name || "—")} · ${esc(gLabel(x.genre))}</div>
+        <div class="st">格调 ${esc(x.style || "未标注")}</div>
+      </div>
+    </div>`).join("");
+  box.querySelectorAll(".hotcard").forEach(el => el.addEventListener("click", () => renderDetail(rows[+el.dataset.i])));
+}
+
+async function renderStyleGrid() {
+  const box = $("#styleGrid");
+  if (!box) return;
+  const r = await api("/api/lab/style_stats", {});
+  const m = r.rows || {};
+  const entries = Object.entries(m).filter(([k]) => k !== "?");
+  const shown = V.stylesExpanded ? entries : entries.slice(0, 6);
+  const tg = $("#tgStyles"); if (tg) tg.textContent = V.stylesExpanded ? "收起" : "展开";
+  if (!shown.length) { box.innerHTML = '<span class="dim">还没补格调，先「同步索引」</span>'; return; }
+  box.innerHTML = shown.map(([k, v]) => `
+    <div class="stylecell" data-s="${esc(k)}"><b>${esc(k)}</b><div><span>${v[0]} 枚 · ↓${(v[1] || 0).toLocaleString()}</span></div></div>`).join("");
+  box.querySelectorAll(".stylecell").forEach(el => el.addEventListener("click", () => {
+    V.style = el.dataset.s; V.view = "rank"; V.rankBoard = "lut";
+    syncViewButtons(); loadRank();
+  }));
+}
+
+/* ── 排行页（LUT 榜 / 作者榜，与原项目 buildRank + loadRank 一致）── */
+function renderRankBoard() {
+  const box = $("#rankBoardRail");
+  if (!box) return;
+  box.innerHTML = `
+    <span class="seg"><span class="s ${V.rankBoard === "lut" ? "on" : ""}" data-rb="lut">LUT 榜</span>
+      <span class="s ${V.rankBoard === "creator" ? "on" : ""}" data-rb="creator">作者榜</span></span>
+    <span class="grow"></span><span class="dim" id="rankSum"></span>`;
+  box.querySelectorAll("[data-rb]").forEach(el => el.addEventListener("click", () => {
+    V.rankBoard = el.dataset.rb; syncViewButtons();
+  }));
+}
+
+async function loadRank() {
+  await labFacets();
+  if (V.rankBoard === "creator") {
+    const r = await api("/api/lab/creators", { genres: V.genre, styles: V.style, countries: V.country, limit: 50 });
+    const rows = r.rows || [];
+    const box = $("#labCreators");
+    box.innerHTML = rows.length
+      ? rows.map((c, i) => `<div class="crrow" data-c="${esc(c.code)}"><span class="rk ${i < 3 ? "top" : ""}">${i + 1}</span><b>${esc(c.name)}</b><span class="dim">${c.count} 枚 · ↓${(c.downloads || 0).toLocaleString()}</span></div>`).join("")
+      : '<span class="dim">还没有数据</span>';
+    box.querySelectorAll(".crrow").forEach(el => el.addEventListener("click", () => {
+      V.creator = el.dataset.c; V.rankBoard = "lut"; syncViewButtons();
+    }));
+    const sum = $("#rankSum"); if (sum) sum.textContent = `${rows.length} 位作者`;
+  } else {
+    V.sort = "downloads";                  // 排行固定按下载量
+    await labQuery();
+    const sum = $("#rankSum"); if (sum) sum.textContent = `命中 ${V.total}`;
+  }
+}
+
+/* ── 表格 ── */
+function labInstalled(r) {
+  const t = (r.title || "").trim();
+  return !!t && S.rows.some(x => (x.orig || "").replace(/\.[^.]+$/, "") === t);
+}
+
+function renderCards() {
+  const box = $("#labCards");
+  box.innerHTML = "";
+  box.style.display = "grid";
+  box.style.gridTemplateColumns = "repeat(auto-fill,minmax(212px,1fr))";
+  box.style.gap = "14px";
+  box.style.padding = "12px";
+  box.style.overflow = "auto";
+  box.style.alignContent = "start";
+  box.style.flex = "1";
+  box.style.minHeight = "0";
+
+  V.rows.forEach((r, i) => {
+    const on = V.sel === r.code;
+    const meta = [r.style || "未标注", gLabel(r.genre)].join(" · ");
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:#fff;border:1px solid " + (on ? "var(--accent)" : "var(--line)") +
+      ";border-radius:6px;overflow:hidden;cursor:default;display:block";
+    const im = document.createElement("div");
+    im.style.cssText = "height:132px;width:100%;background-image:url('" + labImg(r.thumb) +
+      "');background-size:cover;background-position:center;background-color:#eef1f5;position:relative";
+    const no = document.createElement("span");
+    no.textContent = i + 1;
+    no.style.cssText = "position:absolute;left:6px;top:6px;background:rgba(20,23,28,.62);color:#fff;" +
+      "font-size:10px;padding:1px 6px;border-radius:3px";
+    im.appendChild(no);
+
+    const tx = document.createElement("div");
+    tx.style.cssText = "padding:8px 10px 10px;display:block";
+    const t = document.createElement("div");
+    t.textContent = r.title || r.code;
+    t.style.cssText = "font-size:12.5px;font-weight:600;line-height:1.35;white-space:nowrap;" +
+      "overflow:hidden;text-overflow:ellipsis;color:var(--ink)";
+    const m = document.createElement("div");
+    m.textContent = meta;
+    m.style.cssText = "font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;" +
+      "overflow:hidden;text-overflow:ellipsis";
+    const d = document.createElement("div");
+    d.style.cssText = "display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;color:var(--muted)";
+    d.innerHTML = `<span>↓</span><b style="font-weight:400;color:var(--ink2)">` +
+      `${(r.downloads || 0).toLocaleString()}</b>` +
+      `<span style="margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56%">` +
+      `${esc(r.creator_name || "")}</span>`;
+    const dl = document.createElement("div");
+    dl.textContent = labInstalled(r) ? "已装 · 查看" : "查看 / 下载";
+    dl.style.cssText = "margin-top:8px;height:24px;border-radius:4px;background:var(--accent-soft);" +
+      "color:#0a4a94;font-size:11px;display:flex;align-items:center;justify-content:center";
+
+    tx.append(t, m, d, dl);
+    card.append(im, tx);
+    card.addEventListener("click", () => { V.sel = r.code; renderCards(); renderDetail(r); });
+    box.appendChild(card);
+  });
+
+  const e = $("#labEmpty");
+  e.style.display = V.rows.length ? "none" : "block";
+  if (!V.rows.length) e.textContent = V.syncing ? "正在同步索引…" : "没有结果，先同步索引或放宽筛选";
+  $("#labHint").textContent = V.syncing ? "同步中…" : sumText();
+  const st1 = $("#st1"); if (st1) st1.textContent = `${V.total} 项`;
+  const st2 = $("#st2"); if (st2) st2.textContent = V.sel ? "已选 1" : "未选择";
+  renderFilterBar();
+}
+
+function renderLab() {
+  const cards = (V.mode === "grid") && V.view !== "mine";
+  const _c = $("#labCards"); if (_c) _c.style.display = "none";
+  const tb = $("#labRows");
+  tb.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  V.rows.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    tr.className = "labrow" + (V.sel === r.code ? " sel" : "");
+    const done = labInstalled(r);
+    tr.innerHTML =
+      `<td class="rk ${i < 3 && V.sort === "downloads" ? "top" : ""}">${i + 1}</td>
+       <td><div class="im48" style="background-image:url('${labImg(r.thumb)}')"></div></td>
+       <td class="name">${esc(r.title || r.code)}</td>
+       <td class="muted">${esc(r.kind === "sy" ? (r.src || "") + " · " + (r.creator_name || "") : (r.creator_name || "—"))}</td>
+       <td class="muted">${gLabel(r.genre)}</td>
+       <td class="muted">${esc(r.style || "—")}</td>
+       <td class="muted">${esc(r.country || "—")}</td>
+       <td class="right">${r.downloads ? r.downloads.toLocaleString() : "—"}</td>
+       <td class="muted">${done ? "已装" : "未装"}</td>`;
+    tr.dataset.code = r.code;
+    tr.addEventListener("click", () => { V.sel = r.code; renderLab(); renderDetail(r); });
+    frag.appendChild(tr);
+  });
+  tb.appendChild(frag);
+  const e = $("#labEmpty");
+  e.style.display = V.rows.length ? "none" : "block";
+  if (!V.rows.length) e.textContent = V.syncing ? "正在同步索引…" : "没有结果，先同步索引或放宽筛选";
+  $("#labHint").textContent = V.syncing ? "同步中…" : sumText();
+  const s1 = $("#st1"); if (s1) s1.textContent = `${V.total} 项`;
+  const s2 = $("#st2"); if (s2) s2.textContent = V.sel ? "已选 1" : "未选择";
+  renderFilterBar();
+}
+
+/* ── 详情（三种对比态） ── */
+function renderDetail(r) {
+  $("#labTag").textContent = r.code || "";
+  const before = r.thumb_before ? labImg(r.thumb_before) : "";
+  const after = labImg(r.thumb);
+  const noBefore = !before;
+  const chips = [gLabel(r.genre), r.style, r.country].filter(Boolean)
+    .map(t => `<span class="chip on">${esc(t)}</span>`).join(" ");
+  $("#labForm").innerHTML = `
+    <div class="cmp" id="cmp" data-state="${noBefore ? "only" : "ok"}">
+      ${before ? `<img class="layer" src="${before}" alt="">` : ""}
+      <img class="layer after" id="after" src="${after}" alt="" style="${noBefore ? "clip-path:inset(0)" : ""}">
+      ${noBefore ? "" : `<div class="bar" id="bar"></div><div class="knob" id="knob">⇔</div>`}
+      <span class="lb l">${noBefore ? "效果" : "原图"}</span>
+      ${noBefore ? "" : '<span class="lb r">效果</span>'}
+    </div>
+    <div class="hint" style="margin:0 0 10px">${noBefore
+      ? "官方未提供该 LUT 的原图，只显示效果图"
+      : "拖动把手对比「原图 / LUT 效果」，样张由官方提供"}</div>
+    <div class="dt">${esc(r.title || r.code)}</div>
+    <div class="dm">${esc(r.creator_name || "—")} · ↓ ${(r.downloads || 0).toLocaleString()}</div>
+    <div style="display:flex;gap:6px;margin-bottom:10px">${chips}</div>
+    <div class="ov">${esc(r.overview || "（官方未提供简介）")}</div>`;
+  if (!noBefore) bindCompare();
+  $("#labDownloadBtn").disabled = false;
+  $("#labAuthorBtn").disabled = !r.creator_code;
+}
+
+let _drag = false;
+function bindCompare() {
+  const cmp = $("#cmp"), after = $("#after"), bar = $("#bar"), knob = $("#knob");
+  if (!cmp || !after) return;
+  const set = px => {
+    const rc = cmp.getBoundingClientRect();
+    const p = Math.max(0, Math.min(100, ((px - rc.left) / rc.width) * 100));
+    after.style.clipPath = `inset(0 0 0 ${p}%)`;
+    if (bar) bar.style.left = p + "%";
+    if (knob) knob.style.left = p + "%";
+  };
+  cmp.addEventListener("pointerdown", e => { _drag = true; cmp.setPointerCapture(e.pointerId); set(e.clientX); });
+  cmp.addEventListener("pointermove", e => { if (_drag) set(e.clientX); });
+  cmp.addEventListener("pointerup", e => { _drag = false; try { cmp.releasePointerCapture(e.pointerId); } catch (_) {} });
+}
+
+/* ── 查询 ── */
+async function labQuery() {
+  await labFacets();                       // 分面计数跟着当前筛选一起刷新
+  const r = await api("/api/lab/query", {
+    genres: V.genre, styles: V.style, countries: V.country, creator: V.creator,
+    kw: V.kw, sort: V.sort, src: V.src, limit: 400,
+  });
+  if (!r.ok) { toast(r.err || "查询失败"); return; }
+  V.rows = r.rows || [];
+  V.total = r.total || 0;
+  if (V.sel && !V.rows.some(x => x.code === V.sel)) V.sel = null;
+  renderLab();
+  if (!V.sel && V.rows.length) { V.sel = V.rows[0].code; renderLab(); renderDetail(V.rows[0]); }
+}
+
+async function labFacets() {
+  const r = await api("/api/lab/facets", { genres: V.genre, styles: V.style, countries: V.country, creator: V.creator });
+  if (r.ok) V.facets = { genres: r.genres, styles: r.styles, countries: r.countries, total: r.total };
+}
+
+/* ── 视图切换 ── */
+function syncViewButtons() {
+  document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === V.view));
+  const isD = V.view === "discover", isR = V.view === "rank", isM = V.view === "mine";
+  const showCreators = isR && V.rankBoard === "creator";
+  $("#blocks").style.display = isD ? "block" : "none";
+  $("#rankBoardRail").style.display = isR ? "flex" : "none";
+  $("#labCreators").style.display = showCreators ? "block" : "none";
+  $("#labTableWrap").style.display = (isR && !showCreators) ? "block" : "none";
+  $("#labMine").style.display = isM ? "block" : "none";
+  $("#labDetailPane").style.display = isM ? "none" : "flex";
+  // 筛选条只在排行用
+  $("#tgFilter").style.display = isR ? "" : "none";
+  if (isR) { $("#labFilter").classList.add("on"); $("#tgFilter").classList.add("on"); }
+  else { $("#labFilter").classList.remove("on"); $("#tgFilter").classList.remove("on"); }
+  if (isM) loadDownloads();
+  if (isD) renderBlocks();
+  if (isR) { renderRankBoard(); loadRank(); }
+}
+
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
+  V.view = b.dataset.view;
+  syncViewButtons();
+}));
+
+/* ── 我的下载 ── */
+async function loadDownloads() {
+  const r = await api("/api/lab/downloads", {});
+  const box = $("#labMine");
+  const rows = r.rows || [];
+  const fmtBytes = b => (b || 0) >= 1024 ? (b / 1024).toFixed(1) + " KB" : (b || 0) + " B";
+  const fmtTime = t => t ? new Date(t).toLocaleString("zh-CN", { hour12: false }) : "";
+  box.innerHTML = `
+    <div class="dh"><b>我的下载</b><span class="dim">${rows.length} 条 · 存到 Downloads\\LUMIX_LUT</span>
+      <span class="grow"></span><button class="b ghost" id="dlOpenDir">打开文件夹</button></div>
+    ${rows.length ? "" : '<div class="empty" style="display:block">还没有下载记录</div>'}
+    <div class="dl-list">${rows.map((x, i) => `
+      <div class="dl-row">
+        <div class="dl-t">${esc(x.title || x.cube_name || x.code)}</div>
+        <div class="dl-p">${esc(x.display_path)}</div>
+        <div class="dim">${esc(x.creator_name || "")}${x.creator_name ? " · " : ""}${fmtBytes(x.bytes)} · ${fmtTime(x.saved_at)}</div>
+        <span class="grow"></span>
+        <button class="b ghost" data-dlopen="${i}">定位文件</button>
+        <button class="b ghost" data-dlcopy="${i}">复制路径</button>
+        <button class="b ghost" data-dlrm="${i}">删除记录</button>
+      </div>`).join("")}</div>`;
+  box.querySelectorAll("[data-dlopen]").forEach(b => b.addEventListener("click", async () => {
+    const res = await api("/api/lab/dlexplore", { path: rows[+b.dataset.dlopen].display_path });
+    if (!res.ok) toast(res.err || "文件不存在");
+  }));
+  box.querySelectorAll("[data-dlcopy]").forEach(b => b.addEventListener("click", async () => {
+    const res = await api("/api/lab/dlcopy", { path: rows[+b.dataset.dlcopy].display_path });
+    toast(res.ok ? "路径已复制" : (res.err || "复制失败"));
+  }));
+  box.querySelectorAll("[data-dlrm]").forEach(b => b.addEventListener("click", async () => {
+    await api("/api/lab/dlremove", { code: rows[+b.dataset.dlrm].code, remove_file: false });
+    loadDownloads();
+  }));
+  const od = $("#dlOpenDir");
+  if (od) od.addEventListener("click", () => api("/api/lab/dlopen", { path: "" }));
+}
+
+/* ── 搜索：建议 / 历史 / 热词 ── */
+function renderSug(d) {
+  const box = $("#labSug");
+  if (!d.length) { box.style.display = "none"; return; }
+  box.innerHTML = d.map(x => `<div class="sg" data-code="${x.code}"><b>${esc(x.title)}</b>
+    <span class="dim">${esc(x.creator || "")}</span></div>`).join("");
+  box.style.display = "block";
+  box.querySelectorAll(".sg").forEach(el => el.addEventListener("click", () => {
+    const r = V.rows.find(x => x.code === el.dataset.code);
+    if (r) { V.sel = r.code; renderLab(); renderDetail(r); }
+    box.style.display = "none";
+  }));
+}
+
+let _kwT = null;
+$("#labKw").addEventListener("input", e => {
+  const kw = e.target.value.trim();
+  clearTimeout(_kwT);
+  if (!kw) { $("#labSug").style.display = "none"; V.kw = ""; if (V.view === "rank") loadRank(); return; }
+  _kwT = setTimeout(async () => {
+    const r = await api("/api/lab/suggest", { kw });
+    renderSug(r.rows || []);
+  }, 200);
+});
+$("#labKw").addEventListener("keydown", async e => {
+  if (e.key !== "Enter") return;
+  const kw = e.target.value.trim();
+  histPush(kw);
+  V.kw = kw;
+  $("#labSug").style.display = "none";
+  V.view = "rank"; V.rankBoard = "lut"; syncViewButtons();
+});
+
+/* ── 同步 ── */
+async function labSync() {
+  if (V.syncing) return;
+  V.syncing = true;
+  $("#labHint").textContent = "同步中…";
+  const r = await api("/api/lab/sync", {});
+  toast(r.msg || "开始同步");
+  const tick = async () => {
+    const st = await api("/api/lab/syncstate", {});
+    V.syncing = !!st.running;
+    $("#labHint").textContent = st.running
+      ? `${st.msg || "同步中"} ${st.done}/${st.total}` : (st.msg || "已同步");
+    if (st.running) { setTimeout(tick, 1200); return; }
+    await labFacets();
+    if (V.view === "rank") loadRank();
+    else if (V.view === "discover") renderBlocks();
+  };
+  tick();
+}
+
+async function labEnter() {
+  histLoad();
+  const st = await api("/api/lab/syncstate", {});
+  V.syncing = !!st.running;
+  await labFacets();
+  syncViewButtons();
+  if (!V.facets || !V.facets.total) labSync();
+}
+
+/* ── 设置 ── */
+async function openSettings() {
+  const r = await api("/api/settings", {});
+  const s = r.settings || {};
+  const opt = (v, t) => `<option value="${v}" ${s.auto_update === v ? "selected" : ""}>${t}</option>`;
+  $("#setBox").innerHTML = `
+    <div class="sh"><b>设置</b><span class="grow"></span><span class="x" id="setX">✕</span></div>
+    <div class="srow"><label>自动更新本地库</label>
+      <select id="setAuto">${opt("open", "每次打开")}${opt("1d", "每 1 天")}${opt("3d", "每 3 天")}${opt("5d", "每 5 天")}${opt("1w", "每 1 周")}${opt("manual", "手动")}</select></div>
+    <div class="srow"><label>把官方样张缓存到本地</label>
+      <input type="checkbox" id="setCache" ${s.cache_samples ? "checked" : ""}></div>
+    <div class="srow2">样张缓存依赖官方图片地址，只缓存当前库里有的条目。</div>
+    <div class="divider"></div>
+    <div class="srow"><label>本地库</label><span class="dim">${r.count} 条 · 已补格调 ${r.enriched} · 上次同步 ${r.last_sync_text}</span></div>
+    <div class="srow"><label>待补格调</label><span class="dim">${r.pending_enrich} 条</span></div>
+    <div class="srow"><label>样张缓存占用</label><span class="dim">${(r.disk_bytes / 1048576).toFixed(1)} MB</span></div>`;
+  $("#setMask").classList.add("on");
+  $("#setX").addEventListener("click", () => $("#setMask").classList.remove("on"));
+  $("#setAuto").addEventListener("change", () => saveSettings());
+  $("#setCache").addEventListener("change", () => saveSettings());
+}
+
+async function saveSettings() {
+  const auto = $("#setAuto") ? $("#setAuto").value : "off";
+  const cache = $("#setCache") ? $("#setCache").checked : false;
+  await api("/api/settings", { auto_update: auto, cache_samples: cache });
+  toast("设置已保存");
+}
+
+const _mg = $("#modeGrid"), _ml = $("#modeList");
+if (_mg) _mg.addEventListener("click", () => { V.mode = "grid"; renderLab(); });
+if (_ml) _ml.addEventListener("click", () => { V.mode = "list"; renderLab(); });
+$("#labSync").addEventListener("click", labSync);
+$("#labSettings").addEventListener("click", openSettings);
+$("#setMask").addEventListener("click", e => { if (e.target.id === "setMask") e.target.classList.remove("on"); });
+$("#tgFilter").addEventListener("click", () => {
+  const f = $("#labFilter");
+  f.classList.toggle("on");
+  $("#tgFilter").classList.toggle("on", f.classList.contains("on"));
+});
+document.querySelectorAll("[data-sort]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-sort]").forEach(x => x.classList.toggle("on", x === b));
+  V.sort = b.dataset.sort;
+  labQuery();
+}));
+$("#labFilter").addEventListener("click", e => {
+  const c = e.target.closest(".chip");
+  if (!c) return;
+  const k = c.dataset.f, v = c.dataset.v;
+  if (k === "clear") { V.genre = V.style = V.country = V.creator = V.kw = ""; $("#labKw").value = ""; }
+  else if (k === "creator") V.creator = "";
+  else if (k === "sort") V.sort = v || "downloads";
+  else if (k === "country") {
+    const set = new Set((V.country || "").split(",").filter(Boolean));
+    set.has(v) ? set.delete(v) : set.add(v);
+    V.country = [...set].join(",");
+  } else {
+    V[k] = (V[k] === v) ? "" : v;
+  }
+  if (V.view === "rank") loadRank(); else labQuery();
+});
+$("#labDownloadBtn").addEventListener("click", async e => {
+  const r = V.rows.find(x => x.code === V.sel);
+  if (!r) return;
+  if (r.kind === "sy") {                       // 松影条目：抓当前 zip 再入库
+    const btn = e.currentTarget;
+    btn.disabled = true; btn.textContent = "下载中…";
+    try {
+      const res = await api("/api/sy/download", { cat: r.cat, preview: r.preview, title: r.title });
+      if (res.ok) { toast(`已保存 ${res.saved.length} 个文件，装库 ${res.baked.length} 枚`); labQuery(); }
+      else toast(res.err || "下载失败");
+    } catch (err) { toast("下载失败：" + err.message); }
+    btn.disabled = false; btn.textContent = "下载 .cube";
+    return;
+  }
+  const btn = e.currentTarget;
+  btn.disabled = true; btn.textContent = "下载中…";
+  try {
+    const res = await api("/api/lab/download", { code: r.code, creator_name: r.creator_name || "", creator_code: r.creator_code || "" });
+    if (res.ok) { toast(`已装 ${res.info.slot} · ${res.info.title}（格调 ${res.info.style || "未标注"}）`); renderLab(); }
+    else toast(res.err || "下载失败");
+  } catch (err) { toast("下载失败：" + err.message); }
+  btn.disabled = false; btn.textContent = "下载 .cube";
+});
+$("#labAuthorBtn").addEventListener("click", () => {
+  const r = V.rows.find(x => x.code === V.sel);
+  if (!r || !r.creator_code) return;
+  V.creator = r.creator_code; V.view = "rank"; V.rankBoard = "lut";
+  syncViewButtons();
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest("#labKw") && !e.target.closest("#labSug")) $("#labSug").style.display = "none";
+});
+
+
+/* ── 右键菜单（伪装成桌面软件） ── */
+const CTX = { el: null, target: null };
+
+function ctxShow(x, y, items) {
+  const m = $("#ctxmenu");
+  m.innerHTML = items.map((it, i) => it === "-"
+    ? '<div class="sp"></div>'
+    : `<div class="mi ${it.dis ? "dis" : ""}" data-i="${i}">${it.label}${it.key ? `<span class="k">${it.key}</span>` : ""}</div>`
+  ).join("");
+  m.classList.add("on");
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(x, innerWidth - r.width - 8) + "px";
+  m.style.top = Math.min(y, innerHeight - r.height - 8) + "px";
+  m.querySelectorAll(".mi").forEach(el => el.addEventListener("click", () => {
+    const it = items[+el.dataset.i];
+    ctxHide();
+    if (it && it.run && !it.dis) it.run();
+  }));
+}
+
+function ctxHide() { $("#ctxmenu").classList.remove("on"); }
+
+window.addEventListener("contextmenu", e => {
+  e.preventDefault();
+  const row = e.target.closest("tr.labrow, tr.sel-tb");
+  if (row && row.dataset.code) {
+    const r = V.rows.find(x => x.code === row.dataset.code);
+    if (r) {
+      V.sel = r.code; renderLab(); renderDetail(r);
+      ctxShow(e.clientX, e.clientY, [
+        { label: "下载并装入", run: () => $("#labDownloadBtn").click(), dis: r.kind === "sy" },
+        { label: "看该作者的全部", run: () => $("#labAuthorBtn").click(), dis: !r.creator_code },
+        "-",
+        { label: "复制标题", run: () => { navigator.clipboard?.writeText(r.title || ""); toast("已复制"); } },
+        { label: "复制编号", run: () => { navigator.clipboard?.writeText(r.code || ""); toast("已复制"); } },
+      ]);
+      return;
+    }
+  }
+  const tr = e.target.closest("#rows tr");
+  if (tr) {
+    const r = S.rows.find(x => x.file === tr.dataset.file);
+    if (r) {
+      ctxShow(e.clientX, e.clientY, [
+        { label: "改名", key: "F2", run: () => { S.sel = new Set([r.file]); S.cur = r.file; render(); $("#f-title")?.focus(); } },
+        "-",
+        { label: "置顶", run: () => { S.sel = new Set([r.file]); move(-9999); } },
+        { label: "上移", key: "Alt+↑", run: () => { S.sel = new Set([r.file]); move(-1); } },
+        { label: "下移", key: "Alt+↓", run: () => { S.sel = new Set([r.file]); move(1); } },
+        "-",
+        { label: "删除", key: "Del", run: () => { S.sel = new Set([r.file]); del(); } },
+        { label: "在资源管理器中打开", run: () => api("/api/lab/dlopen", { path: S.dir + "\\" + r.file }) },
+      ]);
+      return;
+    }
+  }
+  ctxShow(e.clientX, e.clientY, [
+    { label: "刷新", key: "F5", run: () => location.reload() },
+    { label: "同步社区索引", run: () => labSync() },
+  ]);
+});
+
+window.addEventListener("click", ctxHide);
+window.addEventListener("blur", ctxHide);
+document.addEventListener("scroll", ctxHide, true);
+
+/* 启动 */
+document.addEventListener("DOMContentLoaded", () => document.body.classList.add("nosel"));
+
+(function initTab() {
+  const q = (location.search + location.hash).toLowerCase();
+  if (!/tab=lab|#lab/.test(q)) return;
+  const t = document.querySelector('.tab[data-tab="lab"]');
+  if (t) setTimeout(() => t.click(), 50);
+})();
+
+(async () => {
+  try {
+    const st = await api("/api/state");
+    if (st && st.rows) {
+      applyState(st);                                     // ← 关键：把状态交给渲染
+    } else {
+      $("#meta").textContent = "后端未返回数据";
+    }
+  } catch (err) {
+    $("#meta").textContent = "连接后端失败：" + err.message;
+  }
+  renderSteps();
+  showTab((location.hash || "").replace("#", "") || "lut");
+
+  // 心跳 + 关窗信标：窗口一关后端就退出，不留孤儿进程
+  setInterval(() => fetch("/api/ping").catch(() => {}), 20000);
+  window.addEventListener("pagehide", () => {
+    try { navigator.sendBeacon("/api/bye"); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

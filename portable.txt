@@ -1,0 +1,4 @@
+Portable mode marker.
+When this file exists next to LUMIX LUT.exe, all data (catalog / settings /
+sample cache) is stored in the "cache" folder next to the exe instead of
+%LOCALAPPDATA%\LuminolAssistant\cache.

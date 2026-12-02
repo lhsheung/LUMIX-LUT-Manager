@@ -1,0 +1,611 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""LUMIX Lab 社区目录的本地库 —— 忠实移植 MangDao/LumixLutSearch 的
+Db / LutSql / DlSql / Store / Syncer。
+
+关键事实（照搬原项目，改动前先复核）：
+  * 服务端无全文检索、不支持排序、filter 不返回格调 → 检索/排序/格调全在本地做。
+  * 只有 detail（community/lut）返回 photo_style 与 overview、path_original。
+  * filter 不带 genre_code 时返回条目【没有 genre 字段】→ 必须按 movie/still 各翻一遍。
+  * 分面计数要「应用其它维度、不应用本维度自己」，否则互斥格调会显示错误条数。
+
+表结构与原项目 catalog.db 完全一致（lut + dl 两张表，字段/索引同名）。
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import sqlite3
+import sys
+import threading
+import time
+from pathlib import Path
+
+
+def _cache_dir() -> Path:
+    """持久缓存目录：
+    · 便携版：exe 同目录下有 portable.txt → 数据放 exe 旁边（可整体带走）；
+    · 安装版：放 %LOCALAPPDATA%\\LuminolAssistant\\cache（关程序不丢）；
+    · 开发态：项目 cache/。
+    """
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        if (exe_dir / "portable.txt").is_file():
+            base = exe_dir / "cache"
+        else:
+            base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "LuminolAssistant" / "cache"
+    else:
+        base = Path(__file__).resolve().parent / "cache"
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+CACHE_DIR = _cache_dir()
+DB_FILE = CACHE_DIR / "catalog.db"
+
+# lut 表列（与 LutSql.COLS 同序）
+COLS = ("code,title,creator_code,creator_name,genre_code,photo_style,"
+        "country_code,downloads,overview,thumb_path,enriched,"
+        "thumb_before,thumb_after")
+
+SORT_DOWNLOADS = 0
+SORT_TITLE = 1
+
+FACET_GENRE = "genre"
+FACET_STYLE = "style"
+FACET_COUNTRY = "country"
+
+_lock = threading.Lock()
+
+
+def _connect() -> sqlite3.Connection:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(str(DB_FILE), timeout=30)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def init_db() -> None:
+    with _lock:
+        con = _connect()
+        try:
+            con.executescript("""
+                CREATE TABLE IF NOT EXISTS lut (
+                    code TEXT PRIMARY KEY,
+                    title TEXT,
+                    creator_code TEXT,
+                    creator_name TEXT,
+                    genre_code TEXT,
+                    photo_style TEXT,
+                    country_code TEXT,
+                    downloads INTEGER DEFAULT 0,
+                    overview TEXT,
+                    thumb_path TEXT,
+                    thumb_before TEXT,
+                    thumb_after TEXT,
+                    enriched INTEGER DEFAULT 0);
+                CREATE INDEX IF NOT EXISTS ix_dl ON lut(downloads DESC);
+                CREATE INDEX IF NOT EXISTS ix_style ON lut(photo_style);
+                CREATE TABLE IF NOT EXISTS dl (
+                    code TEXT PRIMARY KEY,
+                    cube_name TEXT,
+                    bytes INTEGER DEFAULT 0,
+                    uri TEXT,
+                    display_path TEXT,
+                    saved_at INTEGER DEFAULT 0,
+                    title TEXT,
+                    creator_name TEXT);
+                CREATE INDEX IF NOT EXISTS ix_dl_time ON dl(saved_at DESC);
+            """)
+            con.commit()
+        finally:
+            con.close()
+
+
+# ────────────────────────────── 数据模型
+class Filter:
+    def __init__(self):
+        self.keyword = ""
+        self.genres: list[str] = []
+        self.styles: list[str] = []
+        self.countries: list[str] = []
+        self.creator = ""
+        self.enrichedOnly = False
+        self.sort = SORT_DOWNLOADS
+        self.limit = 500
+
+    def isEmpty(self) -> bool:
+        return (not self.genres and not self.styles and not self.countries
+                and not self.creator and not self.keyword.strip())
+
+    def activeCount(self) -> int:
+        return len(self.genres) + len(self.styles) + len(self.countries)
+
+
+class Creator:
+    def __init__(self, code="", name="", count=0, downloads=0):
+        self.code = code
+        self.name = name
+        self.count = count
+        self.downloads = downloads
+
+
+class Grouped:
+    def __init__(self):
+        self.byName: list[dict] = []
+        self.byDesc: list[dict] = []
+
+    def total(self) -> int:
+        return len(self.byName) + len(self.byDesc)
+
+
+class Dl:
+    def __init__(self, code="", cube_name="", bytes_=0, uri="", display_path="",
+                 saved_at=0, title="", creator_name=""):
+        self.code = code
+        self.cubeName = cube_name
+        self.bytes = bytes_
+        self.uri = uri
+        self.displayPath = display_path
+        self.savedAt = saved_at
+        self.title = title
+        self.creatorName = creator_name
+
+
+def _row_to_lut(r) -> dict:
+    d = dict(r) if r is not None else {}
+    thumb_after = d.get("thumb_after") or ""
+    if not thumb_after:
+        thumb_after = d.get("thumb_path") or ""
+    return {
+        "code": d.get("code") or "",
+        "title": d.get("title") or "",
+        "creator_code": d.get("creator_code") or "",
+        "creator_name": d.get("creator_name") or "",
+        "genre": d.get("genre_code") or "",
+        "style": d.get("photo_style") or "",
+        "country": d.get("country_code") or "",
+        "downloads": d.get("downloads") or 0,
+        "overview": d.get("overview") or "",
+        "thumb": thumb_after,
+        "thumb_before": d.get("thumb_before") or "",
+        "enriched": bool(d.get("enriched")),
+    }
+
+
+def _in(w: list[str], p: list[str], col: str, vals: list[str], upper: bool) -> None:
+    if not vals:
+        return
+    w.append(f" AND {col} IN ({','.join('?' * len(vals))})")
+    p.extend(v.upper() if upper else v for v in vals)
+
+
+def _where(f: Filter, w: list[str], p: list[str]) -> None:
+    _in(w, p, "genre_code", f.genres, False)
+    _in(w, p, "UPPER(photo_style)", f.styles, True)
+    _in(w, p, "country_code", f.countries, True)
+    if f.creator:
+        w.append(" AND creator_code=?")
+        p.append(f.creator)
+    if f.enrichedOnly:
+        w.append(" AND enriched=1")
+
+
+def _order_by(f: Filter, has_keyword: bool) -> str:
+    tie = "title COLLATE NOCASE ASC" if f.sort == SORT_TITLE else "downloads DESC"
+    return (" ORDER BY rank ASC, " + tie) if has_keyword else (" ORDER BY " + tie)
+
+
+# ────────────────────────────── 读（照搬 LutSql）
+def query(f: Filter) -> list[dict]:
+    w = [" WHERE 1=1"]
+    fp: list[str] = []
+    _where(f, w, fp)
+    kw = f.keyword.strip()
+    with _lock:
+        con = _connect()
+        try:
+            if not kw:
+                sql = "SELECT " + COLS + " FROM lut" + "".join(w) + \
+                      _order_by(f, False) + " LIMIT ?"
+                args = fp + [f.limit]
+            else:
+                pre = kw + "%"
+                con_ = "%" + kw + "%"
+                args = [pre, pre, con_, con_, con_] + fp + [con_, con_, con_, con_, f.limit]
+                sql = ("SELECT " + COLS + ", CASE"
+                       " WHEN title LIKE ? THEN 0"
+                       " WHEN creator_name LIKE ? THEN 1"
+                       " WHEN title LIKE ? THEN 2"
+                       " WHEN creator_name LIKE ? THEN 3"
+                       " WHEN code LIKE ? THEN 4"
+                       " ELSE 5 END AS rank"
+                       " FROM lut" + "".join(w)
+                       + " AND (title LIKE ? OR creator_name LIKE ?"
+                       "      OR code LIKE ? OR overview LIKE ?)"
+                       + _order_by(f, True) + " LIMIT ?")
+            rows = con.execute(sql, args).fetchall()
+            return [_row_to_lut(r) for r in rows]
+        finally:
+            con.close()
+
+
+def count_prefix(kw: str) -> int:
+    kw = (kw or "").strip()
+    if not kw:
+        return 0
+    pre = kw + "%"
+    with _lock:
+        con = _connect()
+        try:
+            r = con.execute(
+                "SELECT COUNT(*) FROM lut WHERE title LIKE ? OR creator_name LIKE ?",
+                (pre, pre)).fetchone()
+            return r[0] if r else 0
+        finally:
+            con.close()
+
+
+def suggest(q: str, limit: int = 8) -> list[dict]:
+    q = (q or "").strip()
+    if not q:
+        return []
+    prefix = q + "%"
+    contains = "%" + q + "%"
+    sql = ("SELECT " + COLS + ", CASE "
+           "   WHEN title LIKE ? THEN 0 "
+           "   WHEN creator_name LIKE ? THEN 1 "
+           "   ELSE 2 END AS rank"
+           " FROM lut"
+           " WHERE title LIKE ? OR creator_name LIKE ?"
+           " ORDER BY rank ASC, downloads DESC LIMIT ?")
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(sql, (prefix, prefix, contains, contains, limit)).fetchall()
+            return [_row_to_lut(r) for r in rows]
+        finally:
+            con.close()
+
+
+def count() -> int:
+    with _lock:
+        con = _connect()
+        try:
+            return con.execute("SELECT COUNT(*) FROM lut").fetchone()[0]
+        finally:
+            con.close()
+
+
+def enriched_count() -> int:
+    with _lock:
+        con = _connect()
+        try:
+            return con.execute("SELECT COUNT(*) FROM lut WHERE enriched=1").fetchone()[0]
+        finally:
+            con.close()
+
+
+def all_codes() -> list[str]:
+    with _lock:
+        con = _connect()
+        try:
+            return [r[0] for r in con.execute(
+                "SELECT code FROM lut ORDER BY downloads DESC").fetchall()]
+        finally:
+            con.close()
+
+
+def pending_enrich(max_: int) -> list[str]:
+    with _lock:
+        con = _connect()
+        try:
+            return [r[0] for r in con.execute(
+                "SELECT code FROM lut WHERE enriched=0 OR length(COALESCE(thumb_before,''))=0"
+                " ORDER BY downloads DESC LIMIT " + str(max(1, int(max_)))).fetchall()]
+        finally:
+            con.close()
+
+
+def pending_enrich_count() -> int:
+    with _lock:
+        con = _connect()
+        try:
+            return con.execute(
+                "SELECT COUNT(*) FROM lut WHERE enriched=0 OR length(COALESCE(thumb_before,''))=0"
+            ).fetchone()[0]
+        finally:
+            con.close()
+
+
+def style_stats() -> dict[str, list[int]]:
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(
+                "SELECT COALESCE(UPPER(photo_style),'?'), COUNT(*), COALESCE(SUM(downloads),0)"
+                " FROM lut WHERE enriched=1 GROUP BY 1 ORDER BY 2 DESC").fetchall()
+            return {r[0]: [r[1], r[2]] for r in rows}
+        finally:
+            con.close()
+
+
+def country_counts() -> list[list[str]]:
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(
+                "SELECT country_code, COUNT(*) FROM lut"
+                " WHERE length(COALESCE(country_code,''))>0 GROUP BY 1 ORDER BY 2 DESC"
+            ).fetchall()
+            return [[r[0], str(r[1])] for r in rows]
+        finally:
+            con.close()
+
+
+def ranking(limit: int, genre: str) -> list[dict]:
+    f = Filter()
+    if genre:
+        f.genres.append(genre)
+    return ranking_by(limit, f)
+
+
+def ranking_by(limit: int, f: Filter) -> list[dict]:
+    w = [" WHERE 1=1"]
+    args: list[str] = []
+    _where(f, w, args)
+    sql = ("SELECT " + COLS + " FROM lut" + "".join(w) +
+           " ORDER BY downloads DESC LIMIT " + str(max(1, int(limit))))
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(sql, args).fetchall()
+            return [_row_to_lut(r) for r in rows]
+        finally:
+            con.close()
+
+
+def by_code(code: str) -> dict | None:
+    if not code:
+        return None
+    with _lock:
+        con = _connect()
+        try:
+            r = con.execute("SELECT " + COLS + " FROM lut WHERE code=? LIMIT 1",
+                            (code,)).fetchone()
+            return _row_to_lut(r) if r else None
+        finally:
+            con.close()
+
+
+def top_creators(limit: int, min_count: int, f: Filter) -> list[Creator]:
+    w = [" WHERE length(COALESCE(creator_code,''))>0"]
+    args: list[str] = []
+    _where(f, w, args)
+    sql = ("SELECT creator_code, MAX(creator_name), COUNT(*), SUM(downloads)"
+           " FROM lut" + "".join(w)
+           + " GROUP BY creator_code HAVING COUNT(*)>=" + str(max(0, int(min_count)))
+           + " ORDER BY SUM(downloads) DESC LIMIT " + str(max(1, int(limit))))
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(sql, args).fetchall()
+            return [Creator(r[0] or "", r[1] or "", r[2] or 0, r[3] or 0) for r in rows]
+        finally:
+            con.close()
+
+
+def count_genre(genre: str) -> int:
+    with _lock:
+        con = _connect()
+        try:
+            return con.execute("SELECT COUNT(*) FROM lut WHERE genre_code=?",
+                               (genre,)).fetchone()[0]
+        finally:
+            con.close()
+
+
+def facet_counts(f: Filter, dim: str) -> dict[str, int]:
+    w = [" WHERE 1=1"]
+    p: list[str] = []
+    if dim != FACET_GENRE:
+        _in(w, p, "genre_code", f.genres, False)
+    if dim != FACET_STYLE:
+        _in(w, p, "UPPER(photo_style)", f.styles, True)
+    if dim != FACET_COUNTRY:
+        _in(w, p, "country_code", f.countries, True)
+    if f.enrichedOnly:
+        w.append(" AND enriched=1")
+    col = {"genre": "genre_code", "style": "UPPER(photo_style)", "country": "country_code"}[dim]
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute("SELECT " + col + ", COUNT(*) FROM lut" +
+                               "".join(w) + " GROUP BY 1", p).fetchall()
+            return {r[0]: r[1] for r in rows if r[0]}
+        finally:
+            con.close()
+
+
+def search_grouped(f: Filter, limit_per_group: int = 15) -> Grouped:
+    g = Grouped()
+    kw = f.keyword.strip()
+    if not kw:
+        return g
+    pre = kw + "%"
+    con_ = "%" + kw + "%"
+    w = [" WHERE 1=1"]
+    fp: list[str] = []
+    _where(f, w, fp)
+
+    args_a = [pre, pre, con_, con_, con_] + fp + [con_, con_, con_, limit_per_group]
+    sql_a = ("SELECT " + COLS + ", CASE"
+             " WHEN title LIKE ? THEN 0"
+             " WHEN creator_name LIKE ? THEN 1"
+             " WHEN title LIKE ? THEN 2"
+             " WHEN creator_name LIKE ? THEN 3"
+             " WHEN code LIKE ? THEN 4"
+             " ELSE 5 END AS rank"
+             " FROM lut" + "".join(w)
+             + " AND (title LIKE ? OR creator_name LIKE ? OR code LIKE ?)"
+             + " ORDER BY rank ASC, downloads DESC LIMIT ?")
+
+    args_b = fp + [con_, con_, con_, con_, limit_per_group]
+    sql_b = ("SELECT " + COLS + " FROM lut" + "".join(w)
+             + " AND overview LIKE ?"
+             + " AND NOT (title LIKE ? OR creator_name LIKE ? OR code LIKE ?)"
+             + " ORDER BY downloads DESC LIMIT ?")
+
+    with _lock:
+        con = _connect()
+        try:
+            g.byName = [_row_to_lut(r) for r in con.execute(sql_a, args_a).fetchall()]
+            g.byDesc = [_row_to_lut(r) for r in con.execute(sql_b, args_b).fetchall()]
+        finally:
+            con.close()
+    return g
+
+
+# ────────────────────────────── 写（照搬 Store）
+def upsert_list(items: list[dict]) -> None:
+    if not items:
+        return
+    sql = ("INSERT INTO lut (code,title,creator_code,creator_name,"
+           "genre_code,country_code,downloads,thumb_path,thumb_before,thumb_after,enriched)"
+           " VALUES (?,?,?,?,?,?,?,?,?,?,0)"
+           " ON CONFLICT(code) DO UPDATE SET"
+           " title=excluded.title,"
+           " creator_code=excluded.creator_code,"
+           " creator_name=excluded.creator_name,"
+           " genre_code=COALESCE(excluded.genre_code, lut.genre_code),"
+           " country_code=COALESCE(excluded.country_code, lut.country_code),"
+           " downloads=MAX(excluded.downloads, lut.downloads),"
+           " thumb_path=excluded.thumb_path,"
+           " thumb_after=excluded.thumb_after,"
+           " thumb_before=COALESCE(NULLIF(excluded.thumb_before,''), lut.thumb_before)")
+    rows = []
+    for it in items:
+        thumb_after = it.get("thumb_after") or it.get("thumb") or ""
+        rows.append((it.get("code", ""), it.get("title", ""),
+                     it.get("creator_code", ""), it.get("creator_name", ""),
+                     it.get("genre") or None, it.get("country") or None,
+                     int(it.get("downloads") or 0), it.get("thumb") or "",
+                     it.get("thumb_before") or None, thumb_after or None))
+    with _lock:
+        con = _connect()
+        try:
+            con.executemany(sql, rows)
+            con.commit()
+        finally:
+            con.close()
+
+
+def upsert_detail(it: dict) -> None:
+    sets = []
+    args: list = []
+    for col, key in (("photo_style", "style"), ("overview", "overview")):
+        sets.append(f"{col}=?")
+        args.append(it.get(key) or "")
+    sets.append("enriched=1")
+    if it.get("title"):
+        sets.append("title=?")
+        args.append(it["title"])
+    if int(it.get("downloads") or 0) > 0:
+        sets.append("downloads=?")
+        args.append(int(it["downloads"]))
+    if it.get("thumb_before"):
+        sets.append("thumb_before=?")
+        args.append(it["thumb_before"])
+    if it.get("thumb_after") or it.get("thumb"):
+        sets.append("thumb_after=?")
+        args.append(it.get("thumb_after") or it.get("thumb"))
+    args.append(it.get("code", ""))
+    with _lock:
+        con = _connect()
+        try:
+            con.execute("UPDATE lut SET " + ",".join(sets) + " WHERE code=?", args)
+            con.commit()
+        finally:
+            con.close()
+
+
+# ────────────────────────────── 下载记录（照搬 DlSql）
+def record_download(l: dict, cube_name: str, bytes_: int, uri: str, display_path: str) -> None:
+    with _lock:
+        con = _connect()
+        try:
+            con.execute(
+                "INSERT OR REPLACE INTO dl"
+                " (code,cube_name,bytes,uri,display_path,saved_at,title,creator_name)"
+                " VALUES (?,?,?,?,?,?,?,?)",
+                (l.get("code", ""), cube_name, int(bytes_), uri or "",
+                 display_path or "", int(time.time() * 1000),
+                 l.get("title", ""), l.get("creator_name", "")))
+            con.commit()
+        finally:
+            con.close()
+
+
+def list_downloads() -> list[Dl]:
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(
+                "SELECT code,cube_name,bytes,uri,display_path,saved_at,title,creator_name"
+                " FROM dl ORDER BY saved_at DESC").fetchall()
+            return [Dl(r[0] or "", r[1] or "", r[2] or 0, r[3] or "", r[4] or "",
+                       r[5] or 0, r[6] or "", r[7] or "") for r in rows]
+        finally:
+            con.close()
+
+
+def remove_download(code: str) -> None:
+    with _lock:
+        con = _connect()
+        try:
+            con.execute("DELETE FROM dl WHERE code=?", (code,))
+            con.commit()
+        finally:
+            con.close()
+
+
+def clear_downloads() -> None:
+    with _lock:
+        con = _connect()
+        try:
+            con.execute("DELETE FROM dl")
+            con.commit()
+        finally:
+            con.close()
+
+
+def dl_count() -> int:
+    with _lock:
+        con = _connect()
+        try:
+            return con.execute("SELECT COUNT(*) FROM dl").fetchone()[0]
+        finally:
+            con.close()
+
+
+def _seed_from_bundle() -> None:
+    """首次运行时，若用户缓存目录还没有（或只有一个空）catalog.db，就从打包种子库复制。"""
+    mei = getattr(sys, "_MEIPASS", "")
+    if not mei:
+        return
+    seed = Path(mei) / "cache" / "catalog.db"
+    if not seed.is_file():
+        return
+    try:
+        need = (not DB_FILE.exists()) or DB_FILE.stat().st_size < 4096
+    except OSError:
+        need = True
+    if need:
+        try:
+            shutil.copy(str(seed), str(DB_FILE))
+        except OSError:
+            pass
+
+
+_seed_from_bundle()
+init_db()

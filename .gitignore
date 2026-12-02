@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+
+# App runtime data (not source)
+cache/
+.profile/
+
+# Build outputs
+build/
+dist/
+stage_*/
+_build*/
+*.log
+*.exe
+*.zip
+*.7z
+
+# Local
+*.bak
