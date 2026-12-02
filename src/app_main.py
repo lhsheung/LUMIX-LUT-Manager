@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Luminol 助手 · 单文件入口（开发态 + PyInstaller 打包都用它）。
+"""LUMIX LUT Manager · 单文件入口（开发态 + PyInstaller 打包都用它）。
 
 架构：
   本地后端（127.0.0.1，纯标准库 ThreadingHTTPServer）
@@ -10,14 +10,36 @@
 """
 from __future__ import annotations
 
+import ctypes
 import os
 import runpy
+import shutil
 import sys
+import tempfile
 import threading
 from pathlib import Path
 
 APP_TITLE = "LUMIX LUT Manager"
 FIXED_PORT = 4577          # 先试它；被占用就退回随机端口（允许开多个实例也不炸）
+_ERROR_ALREADY_EXISTS = 183
+_mutex_handle = None       # 保活：命名互斥体句柄，GC 掉就失效
+
+def _acquire_single_instance() -> bool:
+    """命名互斥体：进程退出自动释放（含崩溃），不留死锁。True=首个实例。"""
+    global _mutex_handle
+    try:
+        k32 = ctypes.windll.kernel32
+        _mutex_handle = k32.CreateMutexW(None, False, "Global\\LUMIX_LUT_Manager_SingleInstance")
+        return k32.GetLastError() != _ERROR_ALREADY_EXISTS
+    except Exception:
+        return True
+
+
+def _info(msg: str) -> None:
+    try:
+        ctypes.windll.user32.MessageBoxW(None, msg, APP_TITLE, 0x40)
+    except Exception:
+        pass
 
 
 def here() -> Path:
@@ -46,13 +68,44 @@ def run_bake(argv: list[str]) -> int:
     return 0
 
 
+def _pid_alive(pid: int) -> bool:
+    try:
+        k32 = ctypes.windll.kernel32
+        h = k32.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        k32.CloseHandle(h)
+        return True
+    except Exception:
+        return True                                # 不确定就当活着，不乱删
+
+
 def _storage_dir() -> Path:
+    """WebView2 用户数据目录按进程唯一，避免上一次异常退出残留锁把这次顶掉。"""
     root = Path(os.environ.get("LOCALAPPDATA") or str(here())) / "LuminolAssistant"
-    d = root / "webview2"
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return Path(tempfile.mkdtemp(prefix="lumix-wv-"))
+    # 清理死进程遗留的 webview2_<pid>，以及旧版共享的 webview2
+    try:
+        for d in root.glob("webview2*"):
+            if d.name == "webview2":
+                shutil.rmtree(d, ignore_errors=True)
+                continue
+            try:
+                pid = int(d.name.rsplit("_", 1)[1])
+            except (IndexError, ValueError):
+                continue
+            if not _pid_alive(pid):
+                shutil.rmtree(d, ignore_errors=True)
+    except OSError:
+        pass
+    d = root / f"webview2_{os.getpid()}"
     try:
         d.mkdir(parents=True, exist_ok=True)
     except OSError:
-        d = here()
+        d = Path(tempfile.mkdtemp(prefix="lumix-wv-"))
     return d
 
 
@@ -80,6 +133,10 @@ def _fatal(msg: str) -> None:
 def main() -> int:
     if "--bake" in sys.argv:
         return run_bake(sys.argv[sys.argv.index("--bake") + 1:])
+
+    if not _acquire_single_instance():
+        _info("LUMIX LUT Manager 已经在运行。")
+        return 0
 
     try:
         port = _start_server(FIXED_PORT)

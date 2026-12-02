@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Luminol 助手 · Web 后端（纯标准库，无第三方依赖）
+"""LUMIX LUT Manager · Web 后端（纯标准库，无第三方依赖）
 
 - 本地 HTTP 服务，只监听 127.0.0.1
 - 前端界面由 Edge / WebView2 以「应用窗口」方式打开，视觉就是设计稿本身

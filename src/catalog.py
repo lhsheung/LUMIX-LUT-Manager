@@ -23,17 +23,9 @@ from pathlib import Path
 
 
 def _cache_dir() -> Path:
-    """持久缓存目录：
-    · 便携版：exe 同目录下有 portable.txt → 数据放 exe 旁边（可整体带走）；
-    · 安装版：放 %LOCALAPPDATA%\\LuminolAssistant\\cache（关程序不丢）；
-    · 开发态：项目 cache/。
-    """
+    """持久缓存目录：安装版放 %LOCALAPPDATA%\\LuminolAssistant\\cache；开发态放项目 cache/。"""
     if getattr(sys, "frozen", False):
-        exe_dir = Path(sys.executable).resolve().parent
-        if (exe_dir / "portable.txt").is_file():
-            base = exe_dir / "cache"
-        else:
-            base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "LuminolAssistant" / "cache"
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "LuminolAssistant" / "cache"
     else:
         base = Path(__file__).resolve().parent / "cache"
     base.mkdir(parents=True, exist_ok=True)
