@@ -2,6 +2,8 @@
 
 > 版本：**v1.10** ｜ 仓库：<https://github.com/lhsheung/LUMIX-LUT-Manager> ｜ 非官方，与 Panasonic 无关联。
 
+> **下载 / Download：** [v1.10 安装版 (setup.exe)](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe) ｜ [全部版本 / All releases](https://github.com/lhsheung/LUMIX-LUT-Manager/releases)
+
 **语言 / Language：** [简体中文](#简体中文) ｜ [繁體中文](#繁體中文) ｜ [粵語](#粵語) ｜ [English](#english) ｜ [日本語](#日本語)
 
 ---
@@ -44,7 +46,7 @@
 
 ### 安装
 
-下载 `LUMIX-LUT-Manager-<version>-setup.exe`，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -116,7 +118,7 @@ MIT，见 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 `LUMIX-LUT-Manager-<version>-setup.exe`，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -188,7 +190,7 @@ MIT，見 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 `LUMIX-LUT-Manager-<version>-setup.exe`，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -260,7 +262,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download `LUMIX-LUT-Manager-<version>-setup.exe` and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -332,7 +334,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-`LUMIX-LUT-Manager-<version>-setup.exe` をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 
