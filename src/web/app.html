@@ -197,6 +197,8 @@
 
 
   /* 窄窗口收敛：先隐藏次要按钮，再压缩列 */
+  @media (max-width: 1350px){ #btnRenameAuto{display:none} }
+  @media (max-width: 1250px){ #btnSyncMeta{display:none} }
   @media (max-width: 1150px){ #btnExport{display:none} }
   @media (max-width: 1050px){ #btnRebuild{display:none} }
   @media (max-width: 960px){
@@ -265,6 +267,10 @@
   .filterbar{flex:none;border-bottom:1px solid var(--line);background:#fcfcfd;padding:7px 10px 3px;display:none}
   .filterbar.on{display:block}
   .rankrail{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
+  .mseg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-left:4px}
+  .mseg .mi{width:28px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;background:#fff;color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:0}
+  .mseg .mi + .mi{border-left:1px solid var(--line)}
+  .mseg .mi.on{background:var(--accent-soft);color:#0a4a94}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
   .seg .s{height:24px;padding:0 10px;font-size:11.5px;display:inline-flex;align-items:center;cursor:pointer;background:#fff;color:var(--muted);border-right:1px solid var(--line);user-select:none}
   .seg .s:last-child{border-right:none}
@@ -481,6 +487,8 @@
         <span class="sep"></span>
         <button class="b" id="btnRebuild">重建 S5L.TXT</button>
         <button class="b" id="btnExport">导出对照表</button>
+        <button class="b" id="btnSyncMeta">同步社区信息</button>
+        <button class="b" id="btnRenameAuto">一键改名</button>
         <span class="grow"></span>
         <input class="filter" id="filter" placeholder="筛选">
       </div>
@@ -742,7 +750,7 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.0.4</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.10</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
   <div class="toast" id="toast"></div>
@@ -926,7 +934,6 @@ function renderForm(r) {
       ${noAny ? "" : `<span class="lb l">${noBefore ? "效果" : "原图"}</span>`}
       ${(noAny || noBefore) ? "" : '<span class="lb r">效果</span>'}
     </div>
-    ${(noBefore && !noAny) ? '<div class="hint" style="margin:0 0 8px">暂无原图，仅显示效果图</div>' : ""}
     <div class="field">
       <label>机内显示名</label>
       <input id="f-title" value="${esc(r.title)}" maxlength="23">
@@ -1365,6 +1372,39 @@ $("#btnExport").addEventListener("click", async () => {
   const r = await api("/api/lut/export", {});
   toast(r.ok ? "已导出 _EXPORT.TXT" : (r.err || "失败"));
 });
+$("#btnSyncMeta").addEventListener("click", async (e) => {
+  const b = e.currentTarget;
+  b.disabled = true; b.textContent = "同步中…";
+  try {
+    const r = await api("/api/lut/syncmeta", {});
+    if (!r.ok) { toast(r.err || "同步失败", 3600); return; }
+    if (r.state) applyState(r.state);
+    toast(r.matched
+      ? `已对齐 ${r.matched} 条，更新 ${r.updated} 条${r.unmatched ? `，${r.unmatched} 条社区无此 LUT` : ""}`
+      : "没有条目能在社区索引中找到", 4000);
+  } catch (err) {
+    toast("同步失败：" + err.message, 3600);
+  } finally {
+    b.disabled = false; b.textContent = "同步社区信息";
+  }
+});
+$("#btnRenameAuto").addEventListener("click", async (e) => {
+  const b = e.currentTarget;
+  b.disabled = true; b.textContent = "改名中…";
+  try {
+    const r = await api("/api/lut/renameauto", {});
+    if (!r.ok) { toast(r.err || "改名失败", 3600); return; }
+    if (r.state) applyState(r.state);
+    if (!r.matched) { toast("没有条目能在社区索引中找到", 3600); return; }
+    toast(r.renamed
+      ? `已改名 ${r.renamed} 条（共 ${r.matched} 条可识别）`
+      : `${r.matched} 条可识别，机内名已是标准格式`, 4000);
+  } catch (err) {
+    toast("改名失败：" + err.message, 3600);
+  } finally {
+    b.disabled = false; b.textContent = "一键改名";
+  }
+});
 $("#filter").addEventListener("input", render);
 
 $("#steps").addEventListener("click", (e) => {
@@ -1488,7 +1528,7 @@ const LAB_HOST = "https://lumix-base.jpn.panasonic.com";
 const V = { mode: "list", view: "discover", sel: null, selItem: null, rows: [], total: 0,
             genre: "", style: "", country: "", creator: "", kw: "", sort: "downloads", src: "",
             facets: null, syncing: false, hist: [], settings: {}, search: null,
-            rankBoard: "lut", discoverGenre: "", stylesExpanded: true };
+            rankBoard: "lut", discoverGenre: "", stylesExpanded: true, randomOpen: true };
 
 const labImg = p => (p ? (p.startsWith("http") ? p : LAB_HOST + p) : "");
 const gLabel = g => (g === "movie" ? "视频" : g === "still" ? "照片" : (g || "—"));
@@ -1573,14 +1613,58 @@ async function renderBlocks() {
       <span class="seg" id="dSeg">${seg("", "全部 " + total)}${seg("movie", "视频 " + movieN)}${seg("still", "照片 " + stillN)}</span></div>
     <div class="blkh">热门推荐<span class="grow"></span><span class="dim">按下载量</span></div>
     <div class="hotgrid" id="hotGrid"><span class="dim">加载中…</span></div>
+    <div class="blkh">随机探索<span class="grow"></span>
+      <button class="b ghost" id="rndRefresh">换一批</button>
+      <button class="b ghost" id="tgRandom">${V.randomOpen ? "收起" : "展开"}</button></div>
+    <div class="hotgrid" id="randomGrid" style="${V.randomOpen ? "" : "display:none"}"></div>
     <div class="blkh">格调分类<span class="grow"></span><button class="b ghost" id="tgStyles">收起</button></div>
     <div class="stylegrid" id="styleGrid"><span class="dim">加载中…</span></div>`;
   box.querySelectorAll("#dSeg [data-dg]").forEach(el => el.addEventListener("click", () => {
     V.discoverGenre = el.dataset.dg; renderHot();
   }));
   $("#tgStyles").addEventListener("click", () => { V.stylesExpanded = !V.stylesExpanded; renderStyleGrid(); });
+  $("#rndRefresh").addEventListener("click", () => renderRandom(true));
+  $("#tgRandom").addEventListener("click", () => {
+    V.randomOpen = !V.randomOpen;
+    $("#tgRandom").textContent = V.randomOpen ? "收起" : "展开";
+    $("#randomGrid").style.display = V.randomOpen ? "" : "none";
+    if (V.randomOpen && !$("#randomGrid").children.length) renderRandom();
+  });
   renderHot();
+  renderRandom();
   renderStyleGrid();
+}
+
+/* ── 通用 LUT 卡片（热门推荐 / 随机探索 / 排行方格 共用同一套 UI）── */
+function lutCardHtml(x, i) {
+  return `
+    <div class="hotcard" data-i="${i}">
+      <div class="im" style="background-image:url('${labImg(x.thumb)}')"><span class="no">↓${(x.downloads || 0).toLocaleString()}</span></div>
+      <div class="tx">
+        <div class="t">${esc(x.title || x.code)}</div>
+        <div class="m">${esc(x.creator_name || "—")} · ${esc(gLabel(x.genre))}</div>
+        <div class="st">格调 ${esc(x.style || "未标注")}</div>
+      </div>
+    </div>`;
+}
+function bindLutCards(box, rows) {
+  box.querySelectorAll(".hotcard").forEach(el => el.addEventListener("click", () => {
+    const x = rows[+el.dataset.i];
+    V.sel = x.code; V.selItem = x; renderDetail(x);
+  }));
+}
+
+/* 随机探索：从仓库随机取一批，UI 与热门推荐完全一致 */
+async function renderRandom(force) {
+  const box = $("#randomGrid");
+  if (!box) return;
+  if (!force && box.dataset.loaded === "1") return;
+  const r = await api("/api/lab/random", { n: 8 });
+  const rows = r.rows || [];
+  if (!rows.length) { box.innerHTML = '<span class="dim">还没有数据，先「同步索引」</span>'; return; }
+  box.dataset.loaded = "1";
+  box.innerHTML = rows.map((x, i) => lutCardHtml(x, i)).join("");
+  bindLutCards(box, rows);
 }
 
 async function renderHot() {
@@ -1590,19 +1674,8 @@ async function renderHot() {
   const r = await api("/api/lab/ranking", { genre, limit: genre ? 40 : 8 });
   const rows = r.rows || [];
   if (!rows.length) { box.innerHTML = '<span class="dim">还没有数据，先「同步索引」</span>'; return; }
-  box.innerHTML = rows.map((x, i) => `
-    <div class="hotcard" data-i="${i}">
-      <div class="im" style="background-image:url('${labImg(x.thumb)}')"><span class="no">↓${(x.downloads || 0).toLocaleString()}</span></div>
-      <div class="tx">
-        <div class="t">${esc(x.title || x.code)}</div>
-        <div class="m">${esc(x.creator_name || "—")} · ${esc(gLabel(x.genre))}</div>
-        <div class="st">格调 ${esc(x.style || "未标注")}</div>
-      </div>
-    </div>`).join("");
-  box.querySelectorAll(".hotcard").forEach(el => el.addEventListener("click", () => {
-    const r = rows[+el.dataset.i];
-    V.sel = r.code; V.selItem = r; renderDetail(r);
-  }));
+  box.innerHTML = rows.map((x, i) => lutCardHtml(x, i)).join("");
+  bindLutCards(box, rows);
 }
 
 async function renderStyleGrid() {
@@ -1626,12 +1699,22 @@ async function renderStyleGrid() {
 function renderRankBoard() {
   const box = $("#rankBoardRail");
   if (!box) return;
+  const isCreator = V.rankBoard === "creator";
   box.innerHTML = `
     <span class="seg"><span class="s ${V.rankBoard === "lut" ? "on" : ""}" data-rb="lut">LUT 榜</span>
       <span class="s ${V.rankBoard === "creator" ? "on" : ""}" data-rb="creator">作者榜</span></span>
-    <span class="grow"></span><span class="dim" id="rankSum"></span>`;
+    <span class="grow"></span><span class="dim" id="rankSum"></span>
+    ${isCreator ? "" : `<span class="mseg" id="modeSeg">
+      <button class="mi ${V.mode !== "grid" ? "on" : ""}" data-md="list" title="列表">☰</button>
+      <button class="mi ${V.mode === "grid" ? "on" : ""}" data-md="grid" title="方格">⊞</button></span>`}`;
   box.querySelectorAll("[data-rb]").forEach(el => el.addEventListener("click", () => {
     V.rankBoard = el.dataset.rb; syncViewButtons();
+  }));
+  box.querySelectorAll("[data-md]").forEach(el => el.addEventListener("click", () => {
+    V.mode = el.dataset.md;
+    renderRankBoard();
+    renderLab();
+    syncViewButtons();
   }));
 }
 
@@ -1662,59 +1745,13 @@ function labInstalled(r) {
 }
 
 function renderCards() {
+  // 与热门推荐共用同一容器 class（.hotgrid），保证渲染行为完全一致
   const box = $("#labCards");
   box.innerHTML = "";
-  box.style.display = "grid";
-  box.style.gridTemplateColumns = "repeat(auto-fill,minmax(212px,1fr))";
-  box.style.gap = "14px";
-  box.style.padding = "12px";
-  box.style.overflow = "auto";
-  box.style.alignContent = "start";
-  box.style.flex = "1";
-  box.style.minHeight = "0";
-
-  V.rows.forEach((r, i) => {
-    const on = V.sel === r.code;
-    const meta = [r.style || "未标注", gLabel(r.genre)].join(" · ");
-    const card = document.createElement("div");
-    card.style.cssText =
-      "background:#fff;border:1px solid " + (on ? "var(--accent)" : "var(--line)") +
-      ";border-radius:6px;overflow:hidden;cursor:default;display:block";
-    const im = document.createElement("div");
-    im.style.cssText = "height:132px;width:100%;background-image:url('" + labImg(r.thumb) +
-      "');background-size:cover;background-position:center;background-color:#eef1f5;position:relative";
-    const no = document.createElement("span");
-    no.textContent = i + 1;
-    no.style.cssText = "position:absolute;left:6px;top:6px;background:rgba(20,23,28,.62);color:#fff;" +
-      "font-size:10px;padding:1px 6px;border-radius:3px";
-    im.appendChild(no);
-
-    const tx = document.createElement("div");
-    tx.style.cssText = "padding:8px 10px 10px;display:block";
-    const t = document.createElement("div");
-    t.textContent = r.title || r.code;
-    t.style.cssText = "font-size:12.5px;font-weight:600;line-height:1.35;white-space:nowrap;" +
-      "overflow:hidden;text-overflow:ellipsis;color:var(--ink)";
-    const m = document.createElement("div");
-    m.textContent = meta;
-    m.style.cssText = "font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;" +
-      "overflow:hidden;text-overflow:ellipsis";
-    const d = document.createElement("div");
-    d.style.cssText = "display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;color:var(--muted)";
-    d.innerHTML = `<span>↓</span><b style="font-weight:400;color:var(--ink2)">` +
-      `${(r.downloads || 0).toLocaleString()}</b>` +
-      `<span style="margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56%">` +
-      `${esc(r.creator_name || "")}</span>`;
-    const dl = document.createElement("div");
-    dl.textContent = labInstalled(r) ? "已装 · 查看" : "查看 / 下载";
-    dl.style.cssText = "margin-top:8px;height:24px;border-radius:4px;background:var(--accent-soft);" +
-      "color:#0a4a94;font-size:11px;display:flex;align-items:center;justify-content:center";
-
-    tx.append(t, m, d, dl);
-    card.append(im, tx);
-    card.addEventListener("click", () => { V.sel = r.code; V.selItem = r; renderCards(); renderDetail(r); });
-    box.appendChild(card);
-  });
+  box.classList.add("hotgrid");
+  box.style.cssText = "display:grid;overflow:auto;grid-auto-rows:max-content";
+  box.innerHTML = V.rows.map((r, i) => lutCardHtml(r, i)).join("");
+  bindLutCards(box, V.rows);
 
   const e = $("#labEmpty");
   e.style.display = V.rows.length ? "none" : "block";
@@ -1726,10 +1763,28 @@ function renderCards() {
 }
 
 function renderLab() {
-  const cards = (V.mode === "grid") && V.view !== "mine";
-  const _c = $("#labCards"); if (_c) _c.style.display = "none";
+  // 排行页可选「列表 / 方格」；我的下载与发现页不受影响
+  const useCards = (V.mode === "grid") && V.view === "rank" && V.rankBoard === "lut";
+  const _c = $("#labCards");
+  const _tw = $("#labTableWrap");
+  if (useCards) {
+    if (_tw) _tw.style.display = "none";
+    if (_c) { _c.style.display = "grid"; renderCards(); }
+  } else {
+    if (_c) { _c.style.display = "none"; _c.innerHTML = ""; }
+    if (_tw) _tw.style.display = "block";
+  }
   const tb = $("#labRows");
   tb.innerHTML = "";
+  if (useCards) {                       // 方格模式下不渲染表格行
+    const e0 = $("#labEmpty");
+    e0.style.display = "none";
+    $("#labHint").textContent = V.syncing ? "同步中…" : sumText();
+    const s1 = $("#st1"); if (s1) s1.textContent = `${V.total} 项`;
+    const s2 = $("#st2"); if (s2) s2.textContent = V.sel ? "已选 1" : "未选择";
+    renderFilterBar();
+    return;
+  }
   const frag = document.createDocumentFragment();
   V.rows.forEach((r, i) => {
     const tr = document.createElement("tr");
@@ -1780,7 +1835,6 @@ function renderDetail(r) {
       ${noAny ? "" : `<span class="lb l">${noBefore ? "效果" : "原图"}</span>`}
       ${(noAny || noBefore) ? "" : '<span class="lb r">效果</span>'}
     </div>
-    ${(noBefore && !noAny) ? '<div class="hint" style="margin:0 0 10px">官方未提供原图</div>' : ""}
     <div class="dt">${esc(r.title || r.code)}</div>
     <div class="dm">${esc(r.creator_name || "—")} · ↓ ${(r.downloads || 0).toLocaleString()}</div>
     <div style="display:flex;gap:6px;margin-bottom:10px">${chips}</div>
@@ -1813,7 +1867,8 @@ async function labQuery() {
   await labFacets();                       // 分面计数跟着当前筛选一起刷新
   const r = await api("/api/lab/query", {
     genres: V.genre, styles: V.style, countries: V.country, creator: V.creator,
-    kw: V.kw, sort: V.sort, src: V.src, limit: 400,
+    kw: V.kw, sort: V.sort, src: V.src,
+    limit: V.view === "rank" ? 5000 : 400,   // 排行（尤其方格）要能看到全部
   });
   if (!r.ok) { toast(r.err || "查询失败"); return; }
   V.rows = r.rows || [];
@@ -1833,16 +1888,20 @@ function syncViewButtons() {
   document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === V.view));
   const isD = V.view === "discover", isR = V.view === "rank", isM = V.view === "mine";
   const showCreators = isR && V.rankBoard === "creator";
+  const isGrid = isR && !showCreators && V.mode === "grid";
   $("#blocks").style.display = isD ? "block" : "none";
   $("#rankBoardRail").style.display = isR ? "flex" : "none";
   $("#labCreators").style.display = showCreators ? "block" : "none";
-  $("#labTableWrap").style.display = (isR && !showCreators) ? "block" : "none";
+  $("#labTableWrap").style.display = (isR && !showCreators && !isGrid) ? "block" : "none";
+  { const _c = $("#labCards"); if (_c) _c.style.display = isGrid ? "grid" : "none"; }
   $("#labMine").style.display = isM ? "block" : "none";
   $("#labDetailPane").style.display = isM ? "none" : "flex";
-  // 筛选条只在排行用
+  // 筛选条只在排行用；默认展开，但用户可以折叠，切视图后保持他上次的状态
   $("#tgFilter").style.display = isR ? "" : "none";
-  if (isR) { $("#labFilter").classList.add("on"); $("#tgFilter").classList.add("on"); }
-  else { $("#labFilter").classList.remove("on"); $("#tgFilter").classList.remove("on"); }
+  const filterOpen = isR && V.filterOpen !== false;
+  $("#labFilter").classList.toggle("on", filterOpen);
+  $("#tgFilter").classList.toggle("on", filterOpen);
+  $("#tgFilter").textContent = filterOpen ? "筛选 ▴" : "筛选 ▾";
   if (isM) loadDownloads();
   if (isD) renderBlocks();
   if (isR) { renderRankBoard(); loadRank(); }
@@ -2175,9 +2234,10 @@ $("#labSync").addEventListener("click", labSync);
 $("#labSettings").addEventListener("click", () => showTab("settings"));
 $("#setMask").addEventListener("click", e => { if (e.target.id === "setMask") e.target.classList.remove("on"); });
 $("#tgFilter").addEventListener("click", () => {
-  const f = $("#labFilter");
-  f.classList.toggle("on");
-  $("#tgFilter").classList.toggle("on", f.classList.contains("on"));
+  V.filterOpen = !$("#labFilter").classList.contains("on");
+  $("#labFilter").classList.toggle("on", V.filterOpen);
+  $("#tgFilter").classList.toggle("on", V.filterOpen);
+  $("#tgFilter").textContent = V.filterOpen ? "筛选 ▴" : "筛选 ▾";
 });
 document.querySelectorAll("[data-sort]").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("[data-sort]").forEach(x => x.classList.toggle("on", x === b));
@@ -2368,5 +2428,19 @@ document.addEventListener("DOMContentLoaded", () => document.body.classList.add(
   });
 })();
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 </body>
 </html>

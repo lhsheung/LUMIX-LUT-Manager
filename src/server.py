@@ -70,7 +70,7 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.0.4"
+APP_VER = "1.10"
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
 GENRE_LABEL = {"movie": "视频", "still": "照片"}
 GH_OWNER = "lhsheung"
@@ -180,6 +180,177 @@ def s5l_write_title(p: Path, title: str) -> None:
 def _fit_title(s: str) -> str:
     """把机内显示名裁到 S5L 头标题位以内（UTF-8 安全，不劈断多字节字符）。"""
     return s.encode("utf-8")[:S5L_TITLE_LEN - 1].decode("utf-8", "ignore")
+
+
+# 编码器写进 cube 头的通用占位标题：所有这类导出都叫同一个名字，不能拿来当机内名
+_PLACEHOLDER_TITLE = re.compile(
+    r"generated\s+by|created\s+by|da\s*vinci|resolve|untitled|no\s*title|^\s*lut\s*$", re.I)
+
+
+def _clean_cube_title(t: str) -> str:
+    s = (t or "").strip()
+    if not s or _PLACEHOLDER_TITLE.search(s):
+        return ""
+    return s
+
+
+def _unique_title(d: Path, title: str, exclude: str = "") -> str:
+    """同一 LUT 目录内机内名唯一；撞名时追加 -2/-3…（仍限制在标题位字节内）。
+
+    exclude：改名时排除自身文件名，否则会算成「名字被自己占用」而反复跳号。
+    """
+    used = set()
+    for p in d.glob("*.S5L"):
+        if exclude and p.name == exclude:
+            continue
+        try:
+            used.add((s5l_read(p)["title"] or "").strip())
+        except Exception:
+            pass
+    if title not in used:
+        return title
+    n = 2
+    while True:
+        suffix = f"-{n}"
+        room = S5L_TITLE_LEN - 1 - len(suffix.encode("utf-8"))
+        cand = title.encode("utf-8")[:room].decode("utf-8", "ignore") + suffix
+        if cand not in used:
+            return cand
+        n += 1
+
+
+# ────────────────────────────── 本机 LUT ↔ 社区条目对齐
+# 本机机内名只有两种形态：社区标题，或 `格调-标题`；且都被 _fit_title 截到 23 字节。
+# 所以索引键一律用「截断后的大写名」，否则被截断的老条目永远匹配不上。
+_idx_cache = {"ts": 0.0, "by_title": {}, "by_code": {}}
+_IDX_TTL = 300.0
+
+
+def _community_index() -> dict:
+    now = time.time()
+    if _idx_cache["by_title"] and now - _idx_cache["ts"] < _IDX_TTL:
+        return _idx_cache
+    by_title: dict[str, dict] = {}
+    by_code: dict[str, dict] = {}
+    for it in catalog.all_lite():
+        by_code[it["code"]] = it
+        t = (it["title"] or "").strip()
+        if not t:
+            continue
+        st = (it["style"] or "").strip()
+        for key in {t, f"{st}-{t}" if st else t}:
+            by_title.setdefault(_fit_title(key).upper(), it)
+    _idx_cache.update({"ts": now, "by_title": by_title, "by_code": by_code})
+    return _idx_cache
+
+
+def _match_community(title: str, style: str, code: str, idx: dict) -> dict | None:
+    """按 社区编号 → 完整机内名 → 去掉格调前缀 的顺序匹配社区条目。"""
+    if code:
+        hit = idx["by_code"].get(code)
+        if hit:
+            return hit
+    t = (title or "").strip().upper()
+    if not t:
+        return None
+    hit = idx["by_title"].get(t)
+    if hit:
+        return hit
+    st = (style or "").strip().upper()
+    if st and t.startswith(st + "-"):
+        hit = idx["by_title"].get(t[len(st) + 1:])
+        if hit:
+            return hit
+    return None
+
+
+def lut_sync_meta() -> dict:
+    """批量把社区能对上的信息（编号 / 格调 / 预览图）写回 _MAP.TXT。"""
+    d = lut_dir()
+    if not d.is_dir():
+        return {"ok": False, "err": f"LUT 目录不存在：{d}"}
+    idx = _community_index()
+    m = map_read(d)
+    files = sorted(d.glob("*.S5L"))
+    matched = updated = 0
+    for p in files:
+        rec = m.setdefault(p.name, {"orig": "", "fmt": "S5L", "grid": "", "src": "",
+                                    "ts": "", "style": "", "preview": "",
+                                    "preview_before": "", "code": ""})
+        try:
+            title = (s5l_read(p)["title"] or "").strip()
+        except Exception:
+            title = ""
+        cine = _match_community(title, rec.get("style", ""), rec.get("code", ""), idx)
+        if not cine:
+            continue
+        matched += 1
+        changed = False
+        for k in ("code", "style", "preview", "preview_before"):
+            v = cine.get({"code": "code", "style": "style",
+                          "preview": "thumb", "preview_before": "thumb_before"}[k], "")
+            if v and rec.get(k) != v:
+                rec[k] = v
+                changed = True
+        if changed:
+            updated += 1
+    if updated:
+        map_write(d, m)
+    return {"ok": True, "total": len(files), "matched": matched,
+            "updated": updated, "unmatched": len(files) - matched}
+
+
+def lut_rename_auto() -> dict:
+    """把能对上社区的条目，机内显示名统一改成 `格调-社区标题`；撞名自动加序号。
+
+    只改 S5L 头里的标题（0x10 起 24 字节，CRC 覆盖区从 0x40 开始，不受影响），
+    不动文件内容与文件名。
+    """
+    d = lut_dir()
+    if not d.is_dir():
+        return {"ok": False, "err": f"LUT 目录不存在：{d}"}
+    idx = _community_index()
+    m = map_read(d)
+    files = sorted(d.glob("*.S5L"))
+    matched = 0
+    plan: list[tuple[Path, dict, str, str, dict]] = []
+    for p in files:
+        rec = m.get(p.name, {})
+        try:
+            cur = (s5l_read(p)["title"] or "").strip()
+        except Exception:
+            continue
+        cine = _match_community(cur, rec.get("style", ""), rec.get("code", ""), idx)
+        if not cine:
+            continue
+        matched += 1
+        st = (cine.get("style") or "").strip()
+        t = (cine.get("title") or "").strip()
+        if not t:
+            continue
+        want = _fit_title(f"{st}-{t}" if st else t)
+        if want and want != cur:
+            plan.append((p, rec, cur, want, cine))
+
+    changed = []
+    for p, rec, cur, want, cine in plan:
+        new = _unique_title(d, want, exclude=p.name)  # 排除自身，后改的自动避让
+        if new == cur:                   # 避让后正好等于原名，无需再写
+            continue
+        try:
+            s5l_write_title(p, new)
+        except Exception:
+            continue
+        # 改名同时把格调/编号落到映射表，下次不必再猜
+        for k, src in (("style", "style"), ("code", "code")):
+            v = (cine.get(src) or "").strip()
+            if v:
+                rec[k] = v
+        changed.append({"file": p.name, "from": cur, "to": new})
+    if changed:
+        map_write(d, m)
+    return {"ok": True, "total": len(files), "matched": matched,
+            "renamed": len(changed), "items": changed[:30]}
 
 
 def map_read(d: Path) -> dict:
@@ -467,20 +638,11 @@ def lut_rows() -> list[dict]:
             bad = True
         preview = rec.get("preview", "")
         preview_before = rec.get("preview_before", "")
-        # 与社区索引对齐：本机条目缺预览图时，按 code（新数据）或标题（旧数据）实时反查补全。
-        # 只在缺图时查一次库，正常条目零额外开销。
-        if not preview or not preview_before:
-            cine = None
-            code = rec.get("code", "")
-            if code:
-                cine = catalog.by_code(code)
-            if not cine:
-                title = (info.get("title") or "").strip()
-                style = (rec.get("style") or "").strip()
-                for cand in ([title] + ([title[len(style) + 1:]] if style and title.startswith(style + "-") else [])):
-                    cine = catalog.by_title(cand)
-                    if cine:
-                        break
+        # 与社区索引对齐：缺编号/格调/预览图时回查一次（按编号 → 完整名 → 去格调前缀）。
+        if not preview or not preview_before or not rec.get("style") or not rec.get("code"):
+            cine = _match_community((info.get("title") or "").strip(),
+                                    rec.get("style", ""), rec.get("code", ""),
+                                    _community_index())
             if cine:
                 preview = preview or cine.get("thumb", "")
                 preview_before = preview_before or cine.get("thumb_before", "")
@@ -685,7 +847,11 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
     style = cine.get("style") or meta["style"]
     preview = cine.get("thumb", "")
     preview_before = cine.get("thumb_before", "")
-    base = meta["title"] or Path(name).stem
+    # 机内名优先用社区标题；cube 头里的 TITLE 常是编码器写的占位名
+    # （DaVinci 导出一律是 "Generated by Resolve"，直接拿来当名字会全部撞车）
+    base = ((cine.get("title") or "").strip()
+            or _clean_cube_title(meta["title"])
+            or Path(name).stem)
     title = _fit_title(f"{style}-{base}" if style else base)
 
     # 忠实行为（原项目 Downloader.fetchAndSave + DlSql.recordDownload）：
@@ -695,13 +861,13 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
     out_cube.write_bytes(cube)
     X.record_download({"code": code, "cube_name": name, "bytes": len(cube),
                        "display_path": str(out_cube),
-                       "title": meta["title"] or Path(name).stem,
+                       "title": base,
                        "creator_name": creator_name})
 
     if (mode or X.settings().get("download_mode") or "") == "folder":
         # 「只存下载文件夹」模式：落盘即完成，不动相机槽位、不做转换
         return {"folder_only": True, "file": name, "path": str(out_cube),
-                "title": meta["title"] or Path(name).stem, "style": style}
+                "title": base, "style": style}
 
     tmp = d / "__lab_tmp.cube"
     tmp.write_bytes(cube)
@@ -710,6 +876,7 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
     while slot in used:
         slot += 1
     dst = d / f"{slot:03d}.S5L"
+    title = _unique_title(d, title)      # 同目录内不允许重名
     bake = REPO / "tools" / "bake_s5l.py"
     try:
         cp = _run(_tool_py(bake) + ["--input", str(tmp), "--out", str(dst),
@@ -759,11 +926,12 @@ def _sy_download(a: dict) -> dict:
         meta = cube_meta(raw)
         grid = 17 if meta["grid"] <= 17 else 33
         style = meta["style"]
-        base = meta["title"] or Path(name).stem
+        base = _clean_cube_title(meta["title"]) or Path(name).stem
         title = _fit_title(f"{style}-{base}" if style else base)
         while slot in used:
             slot += 1
         dst = d / f"{slot:03d}.S5L"
+        title = _unique_title(d, title)
         tmp = d / "__sy_tmp_lut"
         tmp.write_bytes(raw)
         bake = REPO / "tools" / "bake_s5l.py"
@@ -1241,7 +1409,8 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception:
                         pass
                     cp = _run(_tool_py(bake) + ["--input", str(sp), "--out", str(dst),
-                                                "--size", str(grid), "--title", sp.stem[:20]])
+                                                "--size", str(grid),
+                                                "--title", _unique_title(d, _fit_title(sp.stem))])
                     if cp.returncode == 0 and dst.is_file():
                         m[dst.name] = {"orig": sp.name, "fmt": ext.upper(), "grid": str(grid),
                                        "src": sp.parent.name,
@@ -1265,6 +1434,22 @@ class Handler(BaseHTTPRequestHandler):
                 m[f] = rec
                 map_write(d, m)
                 return self._json({"ok": True, "state": state_payload()})
+
+            if u.path == "/api/lut/syncmeta":
+                # 批量对齐社区：能匹配到社区条目的，补上编号 / 格调 / 预览图
+                _idx_cache["ts"] = 0.0        # 强制重建索引，拿到最新同步的目录
+                res = lut_sync_meta()
+                if res.get("ok"):
+                    res["state"] = state_payload()
+                return self._json(res)
+
+            if u.path == "/api/lut/renameauto":
+                # 批量改名：能对上社区的，机内名统一为「格调-社区标题」
+                _idx_cache["ts"] = 0.0
+                res = lut_rename_auto()
+                if res.get("ok"):
+                    res["state"] = state_payload()
+                return self._json(res)
 
             if u.path == "/api/sy/list":
                 return self._json({"ok": True, "rows": X.songying_list(a.get("cat", "25周年专属"))})
@@ -1445,6 +1630,10 @@ class Handler(BaseHTTPRequestHandler):
                 f = _mk_filter(a)
                 rows = catalog.ranking_by(int(a.get("limit", 200)), f)
                 return self._json({"ok": True, "rows": rows})
+
+            if u.path == "/api/lab/random":
+                return self._json({"ok": True,
+                                   "rows": catalog.random_rows(int(a.get("n", 8)))})
 
             if u.path == "/api/lab/creators":
                 f = _mk_filter(a)

@@ -413,6 +413,34 @@ def by_title(title: str) -> dict | None:
             con.close()
 
 
+def all_lite() -> list[dict]:
+    """一次取全库轻量字段（编号/标题/格调/预览图），供本机 LUT 与社区条目批量对齐。"""
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(
+                "SELECT code,title,photo_style,"
+                "COALESCE(NULLIF(thumb_after,''),thumb_path,''),thumb_before,downloads "
+                "FROM lut ORDER BY downloads DESC").fetchall()
+        finally:
+            con.close()
+    return [{"code": r[0], "title": r[1] or "", "style": r[2] or "",
+             "thumb": r[3] or "", "thumb_before": r[4] or "",
+             "downloads": r[5] or 0} for r in rows]
+
+
+def random_rows(n: int = 8) -> list[dict]:
+    """随机取若干条（发现页「随机探索」用）。"""
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute("SELECT " + COLS + " FROM lut ORDER BY RANDOM() LIMIT ?",
+                               (max(1, int(n)),)).fetchall()
+            return [_row_to_lut(r) for r in rows]
+        finally:
+            con.close()
+
+
 def top_creators(limit: int, min_count: int, f: Filter) -> list[Creator]:
     w = [" WHERE length(COALESCE(creator_code,''))>0"]
     args: list[str] = []
