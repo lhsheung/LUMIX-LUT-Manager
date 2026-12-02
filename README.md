@@ -2,14 +2,6 @@
 
 > 版本：**v1.10** ｜ 仓库：<https://github.com/lhsheung/LUMIX-LUT-Manager> ｜ 非官方，与 Panasonic 无关联。
 
-### v1.10 更新内容
-
-- **发现页新增「随机探索」**：位于「热门推荐」与「格调分类」之间，随机展示仓库中的 LUT，支持收起 / 展开与「换一批」刷新。
-- **排行页新增列表 / 方格切换**：顶部图标按钮一键切换，方格视图沿用热门推荐同款卡片并展示全部条目。
-- **排行页筛选可折叠**：筛选条支持收起 / 展开，切换视图后保持上次状态。
-- **LUT 管理新增「同步社区信息」**：批量把本地 LUT 与社区条目对齐，补全格调、效果图、原图与社区编号。
-- **LUT 管理新增「一键改名」**：能匹配到社区的条目统一改为「格调 - 社区标题」，重名自动追加序号。
-
 **语言 / Language：** [简体中文](#简体中文) ｜ [繁體中文](#繁體中文) ｜ [粵語](#粵語) ｜ [English](#english) ｜ [日本語](#日本語)
 
 ---
@@ -19,6 +11,14 @@
 面向松下 LUMIX 相机的 **LUT 管理工具**。它基于 [Luminol](https://github.com/LumiMod/Luminol) 等第三方扩展固件所开放的能力，把 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 社区的官方 LUT 资源接入本地，完成「浏览 → 筛选 → 下载 → 烘焙成机内 S5L → 装机」的闭环。
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
+
+### v1.10 更新内容
+
+- **发现页新增「随机探索」**：位于「热门推荐」与「格调分类」之间，随机展示仓库中的 LUT，支持收起 / 展开与「换一批」刷新。
+- **排行页新增列表 / 方格切换**：顶部图标按钮一键切换，方格视图沿用热门推荐同款卡片并展示全部条目。
+- **排行页筛选可折叠**：筛选条支持收起 / 展开，切换视图后保持上次状态。
+- **LUT 管理新增「同步社区信息」**：批量把本地 LUT 与社区条目对齐，补全格调、效果图、原图与社区编号。
+- **LUT 管理新增「一键改名」**：能匹配到社区的条目统一改为「格调 - 社区标题」，重名自动追加序号。
 
 ### 功能
 
@@ -85,6 +85,14 @@ MIT，见 [LICENSE](LICENSE)。
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
+### v1.10 更新內容
+
+- **發現頁新增「隨機探索」**：位於「熱門推薦」與「格調分類」之間，隨機展示倉庫中的 LUT，支援收起 / 展開與「換一批」重新整理。
+- **排行頁新增列表 / 方格切換**：頂端圖示按鈕一鍵切換，方格檢視沿用熱門推薦同款卡片並展示全部條目。
+- **排行頁篩選可折疊**：篩選列支援收起 / 展開，切換檢視後保持上次狀態。
+- **LUT 管理新增「同步社群資訊」**：批次把本機 LUT 與社群條目對齊，補全格調、效果圖、原圖與社群編號。
+- **LUT 管理新增「一鍵改名」**：能對應到社群的條目統一改為「格調 - 社群標題」，重名自動加上序號。
+
 ### 功能
 
 - **LUMIX 社群**
@@ -148,6 +156,14 @@ MIT，見 [LICENSE](LICENSE)。
 呢個係一套專為 Panasonic LUMIX 相機而設嘅 **LUT 管理工具**。佢建基於 [Luminol](https://github.com/LumiMod/Luminol) 等第三方擴展固件開放嘅能力，將 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 社群嘅官方 LUT 資源駁入本機，打通「瀏覽 → 篩選 → 下載 → 烘焙成機內 S5L → 裝機」嘅完整流程。
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
+
+### v1.10 更新內容
+
+- **發現頁加咗「隨機探索」**：擺喺「熱門推薦」同「格調分類」中間，隨機展示倉庫嘅 LUT，可以收起 / 展開同「換一批」刷新。
+- **排行頁加咗列表 / 方格切換**：頂部圖示掣一撳就切，方格用返熱門推薦同款卡，展示晒全部項目。
+- **排行頁篩選可以折叠**：篩選欄可以收起 / 展開，切咗視圖再返嚟都保持上次狀態。
+- **LUT 管理加咗「同步社群資訊」**：一次過將本機 LUT 同社群條目對齊，補返格調、效果圖、原圖同社群編號。
+- **LUT 管理加咗「一鍵改名」**：對得到社群嘅條目統一改成「格調 - 社群標題」，撞名自動加序號。
 
 ### 功能
 
@@ -213,6 +229,14 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
+### What's New in v1.10
+
+- **Random Discovery on the Discover page**: a new section between "Trending" and "Style Categories" that shows random LUTs from the local repository, with collapse/expand and a "Shuffle" button.
+- **List / Grid toggle on the Ranking page**: switch with one click using the icon buttons at the top; the grid uses the same cards as Trending and shows every entry.
+- **Collapsible filters on the Ranking page**: the filter bar can be collapsed/expanded and remembers your choice across view switches.
+- **"Sync Community Info" in LUT Manager**: batch-align local LUTs with community entries, filling in style, preview, before-image and community code.
+- **"Auto Rename" in LUT Manager**: entries matched to the community are renamed to "Style - Community Title", with automatic numbering for duplicates.
+
 ### Features
 
 - **LUMIX Community**
@@ -276,6 +300,14 @@ This project is for personal learning only. It accesses data through public APIs
 Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](https://github.com/LumiMod/Luminol) などのサードパーティ製カスタムファームウェアが開放する機能を基盤に、[LUMIX Lab](https://lumix-base.jpn.panasonic.com/) コミュニティの公式 LUT リソースをローカルに取り込み、「閲覧 → 絞り込み → ダウンロード → カメラ内 S5L へ書き出し → 導入」までを一気通貫で行えます。
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
+
+### v1.10 更新内容
+
+- **「検出」ページに「ランダム探索」を追加**：「人気おすすめ」と「スタイル分類」の間に配置し、ローカルリポジトリからランダムに LUT を表示。折りたたみ / 展開と「再シャッフル」に対応。
+- **「ランキング」ページにリスト / グリッド切替を追加**：上部のアイコンボタンでワンクリック切替。グリッドは人気おすすめと同じカードを使い、全件を表示します。
+- **「ランキング」ページのフィルターを折りたたみ可能に**：フィルターバーを折りたたみ / 展開でき、表示切替後も前回の状態を保持します。
+- **「LUT 管理」に「コミュニティ情報を同期」を追加**：ローカル LUT とコミュニティの項目を一括で照合し、スタイル・プレビュー・元画像・コミュニティ番号を補完します。
+- **「LUT 管理」に「自動リネーム」を追加**：コミュニティと照合できた項目を「スタイル - コミュニティ名」に統一し、重複名には自動で連番を付けます。
 
 ### 機能
 
