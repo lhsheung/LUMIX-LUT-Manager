@@ -18,3 +18,11 @@ _build*/
 
 # Local
 *.bak
+
+# 本机开发/发布工具，不入仓
+installer.iss
+payload/
+publish_release.py
+release_v102.py
+reupload.py
+PROJECT-STATUS.md
