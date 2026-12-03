@@ -1,7 +1,7 @@
 <p align="center">
   <a href="#简体中文">简体中文</a> ·
   <a href="#繁體中文">繁體中文</a> ·
-  <a href="#粵語">粵語</a> ·
+  <a href="#中文粤语">中文（粤语）</a> ·
   <a href="#english">English</a> ·
   <a href="#日本語">日本語</a>
 </p>
@@ -184,7 +184,7 @@ MIT，見 [LICENSE](LICENSE)。
 
 ---
 
-## 粵語
+## 中文（粤语）
 
 呢個係一套專為 Panasonic LUMIX 相機而設嘅 **LUT 管理工具**。佢建基於 [Luminol](https://github.com/LumiMod/Luminol) 等第三方擴展固件開放嘅能力，將 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 社群嘅官方 LUT 資源駁入本機，打通「瀏覽 → 篩選 → 下載 → 烘焙成機內 S5L → 裝機」嘅完整流程。
 
