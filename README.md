@@ -34,14 +34,9 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.3.0 更新内容
+### v1.4.0 更新内容
 
-- **LUT 收藏**：详情面板、列表星标、右键菜单均可收藏，侧栏「收藏」集中查看。
-- **看该作者**：作者榜或详情面板一键列出该作者全部作品，筛选条显示作者头像。
-- **作者榜头像**：作者榜显示社区头像。
-- **发现页「最近更新」**：按收录时间展示最新入仓的 LUT。
-- **排行默认方格**：进入排行页即为方格视图，可切回列表。
-- **安装到 SD 卡**：详情、我的下载、右键菜单一键写入相机卡
+- **优化选格调自动改名**：在属性面板选定或输入格调后，机内显示名自动改为「格调-名字」；多选时可一次统一设置。
 
 ### 功能
 
@@ -70,7 +65,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -111,14 +106,9 @@ MIT，见 [LICENSE](LICENSE)。
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.3.0 更新內容
+### v1.4.0 更新內容
 
-- **LUT 收藏**：詳情面板、列表星標、右鍵選單均可收藏，側欄「收藏」集中查看。
-- **看該作者**：作者榜或詳情面板一鍵列出該作者全部作品，篩選列顯示作者頭像。
-- **作者榜頭像**：作者榜顯示社群頭像。
-- **發現頁「最近更新」**：依收錄時間展示最新入庫的 LUT。
-- **排行預設方格**：進入排行頁即為方格檢視，可切回列表。
-- **安裝到 SD 卡**：詳情、我的下載、右鍵選單一鍵寫入相機卡；本機有 S5L 直接複製，只有 .cube 時現場轉換。
+- **最佳化選格調自動改名**：在屬性面板選定或輸入格調後，機內顯示名自動改為「格調-名字」；多選時可一次統一設定。
 
 ### 功能
 
@@ -146,7 +136,7 @@ MIT，见 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -187,14 +177,9 @@ MIT，見 [LICENSE](LICENSE)。
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.3.0 更新內容
+### v1.4.0 更新內容
 
-- **LUT 收藏**：詳情面板、列表星標、右鍵選單都收藏得，側欄「收藏」集中睇。
-- **睇嗰個作者**：作者榜或者詳情面板一撳就列出佢全部作品，篩選欄有作者頭像。
-- **作者榜頭像**：作者榜顯示社群頭像。
-- **發現頁「最近更新」**：按收錄時間展示最新入倉嘅 LUT。
-- **排行預設方格**：入排行頁直接係方格，可以切返列表。
-- **安裝到 SD 卡**：詳情、我的下載、右鍵選單一撳就寫入相機卡；本機有 S5L 直接複製，淨係得 .cube 就即場轉。
+- **優化揀格調自動改名**：喺屬性面板揀或者輸入格調之後，機內顯示名會自動變成「格調-名字」；多選可以一次過統一設。
 
 ### 功能
 
@@ -222,7 +207,7 @@ MIT，見 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -263,14 +248,9 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.3.0
+### What's New in v1.4.0
 
-- **Favorites**: star LUTs from the detail panel, list rows or the context menu, and review them in the Favorites view.
-- **View this creator**: list everything a creator published, with their avatar shown in the filter bar.
-- **Creator avatars**: the creator board now shows community avatars.
-- **Recently added**: a section on Discover ordered by when each LUT was first indexed.
-- **Grid by default on Ranking**: opens in grid view; switch back to list anytime.
-- **Install to SD card**: install from the detail panel, My Downloads or the context menu. Existing S5L files are copied; a .cube is converted on the spot.
+- **Improved auto-rename on style change**: picking or typing a style in the properties panel renames the in-camera title to "style - name" right away; multi-selection applies it in one go.
 
 ### Features
 
@@ -298,7 +278,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -339,14 +319,9 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.3.0 更新内容
+### v1.4.0 更新内容
 
-- **LUT お気に入り**：詳細パネル・一覧の星・右クリックメニューから登録でき、「お気に入り」でまとめて確認できます。
-- **この作者を見る**：作者ランキングや詳細パネルから、その作者の全作品を一覧表示。フィルターバーに作者アイコンが表示されます。
-- **作者ランキングのアイコン**：各作者のコミュニティアイコンを表示します。
-- **「最近追加」**：登録日時の新しい順に表示するセクションを「検出」に追加しました。
-- **ランキングはグリッドが既定**：グリッド表示で開き、いつでもリストに切り替えられます。
-- **SD カードへインストール**：詳細パネル・マイダウンロード・右クリックメニューから書き込み可能。S5L があればコピー、.cube のみならその場で変換します。
+- **スタイル選択時の自動改名を改善**：プロパティパネルでスタイルを選ぶ／入力すると、カメラ内表示名が「スタイル-名前」に自動で変わります。複数選択なら一括設定できます。
 
 ### 機能
 
@@ -374,7 +349,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 

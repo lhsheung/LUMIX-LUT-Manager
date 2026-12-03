@@ -19,6 +19,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -70,7 +71,7 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.3.0"
+APP_VER = "1.4.0"
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
 GENRE_LABEL = {"movie": "视频", "still": "照片"}
 GH_OWNER = "lhsheung"
@@ -320,11 +321,108 @@ def lut_sync_meta() -> dict:
             "updated": updated, "unmatched": len(files) - matched}
 
 
-def lut_rename_auto() -> dict:
-    """把能对上社区的条目，机内显示名统一改成 `格调-社区标题`；撞名自动加序号。
+# 松下 LUMIX 机内 Photo Style 缩写 → 显示名（社区接口只给缩写）
+STYLE_NAMES = {
+    "STD": "标准 Standard",
+    "VIVD": "鲜艳 Vivid",
+    "NAT": "自然 Natural",
+    "FLAT": "平直 Flat",
+    "LAND": "风景 Landscape",
+    "PORT": "人像 Portrait",
+    "MONO": "单色 Monochrome",
+    "LMONO": "L.单色 L.Monochrome",
+    "LMONOD": "L.单色 D",
+    "LMONOS": "L.单色 S",
+    "LEICAMONO": "徕卡单色 Leica Monochrome",
+    "CNED2": "电影 D2 Cinelike D2",
+    "CNEV2": "电影 V2 Cinelike V2",
+    "CINEV": "电影 V Cinelike V",
+    "709L": "Like 709",
+    "VLOG": "V-Log",
+    "LCLASN": "L.经典 负片",
+    "REALTIMELUT": "实时 LUT",
+    "MYSTYLE": "我的照片格调",
+}
 
-    只改 S5L 头里的标题（0x10 起 24 字节，CRC 覆盖区从 0x40 开始，不受影响），
-    不动文件内容与文件名。
+
+def style_options() -> list[dict]:
+    """格调候选：社区库里真实出现过的值（附中文名与数量），再补内置清单。"""
+    seen: dict[str, int] = {}
+    try:
+        for code, n in catalog.style_counts():
+            seen[(code or "").strip().upper()] = n
+    except Exception:
+        pass
+    out = [{"code": c, "name": STYLE_NAMES.get(c, ""), "n": seen.get(c, 0)} for c in seen]
+    out.sort(key=lambda x: (-x["n"], x["code"]))
+    for c, nm in STYLE_NAMES.items():
+        if c not in seen:
+            out.append({"code": c, "name": nm, "n": 0})
+    return out
+
+
+def apply_style(files: list[str], style: str, rename: bool = True) -> dict:
+    """设置格调；rename=True 时顺手把机内显示名改成「格调-名字」。"""
+    d = lut_dir()
+    if not d.is_dir():
+        return {"ok": False, "err": f"LUT 目录不存在：{d}"}
+    st = (style or "").strip().upper()
+    m = map_read(d)
+    changed = renamed = 0
+    for f in files:
+        if not (d / f).is_file():
+            continue
+        rec = m.get(f, {"orig": "", "fmt": "", "grid": "", "src": "", "ts": ""})
+        old = (rec.get("style") or "").strip().upper()
+        if old != st:
+            rec["style"] = st
+            m[f] = rec
+            changed += 1
+        if not rename:
+            continue
+        p = d / f
+        try:
+            cur = (s5l_read(p)["title"] or "").strip()
+        except Exception:
+            continue
+        # 清空格调时，机内名恢复成原始文件名；有格调则去掉旧前缀保留名字
+        if not st:
+            base = _clean_cube_title(Path(rec.get("orig") or "").stem) or \
+                _clean_cube_title(_strip_style_prefix(cur)) or cur
+        else:
+            base = _clean_cube_title(_strip_style_prefix(cur)) or cur
+        if not base:
+            continue
+        want = _fit_title(f"{st}-{base}" if st else base)
+        new = _unique_title(d, want, exclude=f)
+        if new and new != cur:
+            try:
+                s5l_write_title(p, new)
+                renamed += 1
+            except Exception:
+                pass
+    if changed or renamed:
+        map_write(d, m)
+    return {"ok": True, "changed": changed, "renamed": renamed}
+
+
+def _strip_style_prefix(name: str) -> str:
+    """去掉机内名前面的格调前缀，如 `VLOG-Summer-V` → `Summer-V`。"""
+    s = (name or "").strip()
+    if "-" in s:
+        head, tail = s.split("-", 1)
+        if tail and 1 <= len(head) <= 8 and head.upper() == head \
+                and head.replace("_", "").isalnum():
+            return tail.strip()
+    return s
+
+
+def lut_rename_auto() -> dict:
+    """把机内显示名统一成 `格调-名字`。
+
+    格调优先用本机记录（用户在属性面板自己设的），其次社区条目 —— 这样社区里
+    没有的 LUT 也能靠用户自定义的格调生成规范机内名。
+    只改 S5L 头里的标题（0x10 起 24 字节，CRC 覆盖区从 0x40 开始，不受影响）。
     """
     d = lut_dir()
     if not d.is_dir():
@@ -341,16 +439,21 @@ def lut_rename_auto() -> dict:
         except Exception:
             continue
         cine = _match_community(cur, rec.get("style", ""), rec.get("code", ""), idx)
-        if not cine:
+        if cine:
+            matched += 1
+        # 格调：本机设定优先（用户可以在属性面板给社区没有的 LUT 指定格调）
+        st = (rec.get("style") or (cine or {}).get("style") or "").strip()
+        # 基础名：社区标题 → 当前名（去掉旧格调前缀，保留用户手改的）→ 原始文件名
+        base = ((cine or {}).get("title") or "").strip()
+        if not base:
+            base = _clean_cube_title(_strip_style_prefix(cur)) or ""
+        if not base:
+            base = _clean_cube_title(Path(rec.get("orig") or "").stem) or ""
+        if not base:
             continue
-        matched += 1
-        st = (cine.get("style") or "").strip()
-        t = (cine.get("title") or "").strip()
-        if not t:
-            continue
-        want = _fit_title(f"{st}-{t}" if st else t)
+        want = _fit_title(f"{st}-{base}" if st else base)
         if want and want != cur:
-            plan.append((p, rec, cur, want, cine))
+            plan.append((p, rec, cur, want, cine or {}))
 
     changed = []
     for p, rec, cur, want, cine in plan:
@@ -361,8 +464,10 @@ def lut_rename_auto() -> dict:
             s5l_write_title(p, new)
         except Exception:
             continue
-        # 改名同时把格调/编号落到映射表，下次不必再猜
+        # 改名同时把格调/编号落到映射表（社区有就用社区的，没有保留本机设定）
         for k, src in (("style", "style"), ("code", "code")):
+            if (rec.get(k) or "").strip():
+                continue
             v = (cine.get(src) or "").strip()
             if v:
                 rec[k] = v
@@ -468,6 +573,101 @@ def check_update() -> dict:
         "published": rel.get("published_at") or "",
         "url": rel.get("html_url") or GH_URL, "assets": assets,
     }
+
+
+# ────────────────────────────── 应用内更新
+_UPD = {"running": False, "received": 0, "total": 0,
+        "done": False, "path": "", "err": "", "version": ""}
+UPD_NAME = "LUMIX-LUT-Manager-setup.exe"
+
+
+def update_setup_url() -> tuple[str, str]:
+    """从最新 release 里取安装包下载地址（优先固定名附件）。"""
+    rel = {}
+    try:
+        req = urllib.request.Request(f"{GH_API}/releases/latest",
+                                     headers={"Accept": "application/vnd.github+json",
+                                              "User-Agent": "LUMIX-LUT-Manager"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            rel = json.loads(r.read().decode("utf-8"))
+    except Exception as exc:
+        return "", f"取版本信息失败：{type(exc).__name__}: {exc}"
+    assets = rel.get("assets") or []
+    pick = next((a for a in assets if a.get("name") == UPD_NAME), None) or \
+        next((a for a in assets if str(a.get("name", "")).lower().endswith("-setup.exe")), None)
+    if not pick:
+        return "", "这个版本没有提供安装包"
+    return pick.get("browser_download_url", ""), ""
+
+
+def _update_download_worker(url: str, dst: Path) -> None:
+    global _UPD
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "LUMIX-LUT-Manager"})
+        with urllib.request.urlopen(req, timeout=60) as r, open(dst, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            _UPD["total"] = total
+            got = 0
+            while True:
+                chunk = r.read(262144)
+                if not chunk:
+                    break
+                f.write(chunk)
+                got += len(chunk)
+                _UPD["received"] = got
+        _UPD.update({"running": False, "done": True, "path": str(dst), "err": ""})
+    except Exception as exc:
+        _UPD.update({"running": False, "done": False,
+                     "err": f"下载失败：{type(exc).__name__}: {exc}"})
+
+
+def update_download() -> dict:
+    """开始后台下载安装包（重复调用返回当前进度）。"""
+    if _UPD["running"]:
+        return {"ok": True, "started": False}
+    url, err = update_setup_url()
+    if err:
+        return {"ok": False, "err": err}
+    dst = Path(tempfile.gettempdir()) / "LUMIX-LUT-Manager-update.exe"
+    try:
+        if dst.is_file():
+            dst.unlink()
+    except OSError:
+        pass
+    _UPD.update({"running": True, "received": 0, "total": 0,
+                 "done": False, "path": "", "err": ""})
+    threading.Thread(target=_update_download_worker, args=(url, dst), daemon=True).start()
+    return {"ok": True, "started": True}
+
+
+def update_progress() -> dict:
+    d = dict(_UPD)
+    d["ok"] = True
+    if d["total"]:
+        d["percent"] = int(d["received"] * 100 / d["total"])
+    else:
+        d["percent"] = 0
+    return d
+
+
+def update_apply() -> dict:
+    """当前程序退出后，由中转脚本运行安装器完成覆盖更新并重启。"""
+    exe = _UPD.get("path") or ""
+    if not exe or not Path(exe).is_file():
+        return {"ok": False, "err": "安装包还没下载完成"}
+    bat = Path(tempfile.gettempdir()) / "lumix_apply_update.cmd"
+    bat.write_text(
+        "@echo off\r\n"
+        "timeout /t 4 /nobreak >nul\r\n"
+        f'start "" "{exe}"\r\n'
+        'del "%~f0" >nul 2>nul\r\n',
+        encoding="mbcs", errors="replace")
+    subprocess.Popen(["cmd", "/c", str(bat)],
+                     creationflags=0x08000000,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # 给前端 0.4 秒把提示画完，然后直接退出进程（安装器随后覆盖并启动新版）
+    threading.Timer(0.4, lambda: os._exit(0)).start()
+    return {"ok": True, "restart": True}
 
 
 def _paths_payload() -> dict:
@@ -1536,14 +1736,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "okn": ok, "fail": fail, "log": log,
                                    "state": state_payload()})
 
+            if u.path == "/api/lut/styles":
+                return self._json({"ok": True, "rows": style_options()})
+
             if u.path == "/api/lut/style":
-                m = map_read(d)
-                f = a["file"]
-                rec = m.get(f, {"orig": "", "fmt": "", "grid": "", "src": "", "ts": ""})
-                rec["style"] = (a.get("style") or "").strip().upper()
-                m[f] = rec
-                map_write(d, m)
-                return self._json({"ok": True, "state": state_payload()})
+                f = a.get("file") or ""
+                if not f:
+                    return self._json({"ok": False, "err": "缺少文件名"})
+                r = apply_style([f], a.get("style") or "", bool(a.get("rename")))
+                r["state"] = state_payload()
+                return self._json(r)
+
+            if u.path == "/api/lut/style_bulk":
+                # 多选统一设置格调（属性面板里直接改，不再单独按钮）
+                files = [str(x) for x in (a.get("files") or []) if str(x).strip()]
+                if not files:
+                    return self._json({"ok": False, "err": "没有选中任何条目"})
+                r = apply_style(files, a.get("style") or "", bool(a.get("rename")))
+                r["state"] = state_payload()
+                return self._json(r)
 
             if u.path == "/api/lut/syncmeta":
                 # 批量对齐社区：能匹配到社区条目的，补上编号 / 格调 / 预览图
@@ -1663,6 +1874,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": True})
                 except Exception as exc:
                     return self._json({"ok": False, "err": str(exc)}, 500)
+
+            if u.path == "/api/update/download":
+                return self._json(update_download())
+
+            if u.path == "/api/update/progress":
+                return self._json(update_progress())
+
+            if u.path == "/api/update/apply":
+                return self._json(update_apply())
 
             if u.path == "/api/update/check":
                 return self._json(check_update())

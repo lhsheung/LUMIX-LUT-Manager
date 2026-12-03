@@ -443,6 +443,20 @@ def all_lite() -> list[dict]:
              "downloads": r[5] or 0} for r in rows]
 
 
+def style_counts() -> list[tuple[str, int]]:
+    """社区库里出现过的格调及数量（按数量倒序）。"""
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(
+                "SELECT photo_style, COUNT(*) FROM lut"
+                " WHERE length(COALESCE(photo_style,''))>0"
+                " GROUP BY photo_style ORDER BY COUNT(*) DESC").fetchall()
+            return [(r[0], r[1]) for r in rows]
+        finally:
+            con.close()
+
+
 def recent_rows(n: int = 8) -> list[dict]:
     """最近更新（发现页「最近更新」用）。
 

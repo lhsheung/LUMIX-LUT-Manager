@@ -31,13 +31,46 @@ _MUTEX_NAME = ("Global\\LUMIX_LUT_Manager_SingleInstance"
 if _IS_DEBUG_BUILD:
     FIXED_PORT = 4578
 
+def _has_app_window() -> bool:
+    """是否已经存在一个真正可见的 LUMIX LUT Manager 窗口。"""
+    try:
+        u32 = ctypes.windll.user32
+        found = []
+
+        def _cb(hwnd, _):
+            if not u32.IsWindowVisible(hwnd):
+                return True
+            n = u32.GetWindowTextLengthW(hwnd)
+            if not n:
+                return True
+            buf = ctypes.create_unicode_buffer(n + 1)
+            u32.GetWindowTextW(hwnd, buf, n + 1)
+            if buf.value.strip() == APP_TITLE:
+                found.append(hwnd)
+            return True
+
+        u32.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p,
+                                           ctypes.c_void_p)(_cb), 0)
+        return bool(found)
+    except Exception:
+        return False
+
+
 def _acquire_single_instance() -> bool:
-    """命名互斥体：进程退出自动释放（含崩溃），不留死锁。True=首个实例。"""
+    """命名互斥体：进程退出自动释放。True=可以启动。
+
+    互斥体还在、但系统里找不到本程序的窗口 —— 说明是上次没退干净的僵尸进程，
+    这时不能再说「已经在运行」（用户会看不到窗口也开不了新的），直接放行。
+    """
     global _mutex_handle
     try:
         k32 = ctypes.windll.kernel32
         _mutex_handle = k32.CreateMutexW(None, False, _MUTEX_NAME)
-        return k32.GetLastError() != _ERROR_ALREADY_EXISTS
+        if k32.GetLastError() != _ERROR_ALREADY_EXISTS:
+            return True                      # 首个实例
+        if _has_app_window():
+            return False                     # 真的有一个在跑
+        return True                          # 僵尸残留，继续启动
     except Exception:
         return True
 
@@ -229,13 +262,27 @@ def main() -> int:
                                     min_size=(920, 600))
 
         def _remember_size():
-            """关窗时记住尺寸，下次按上次的大小打开。"""
-            if _cfg is None:
-                return
+            """关窗时记住尺寸，然后彻底退出进程。
+
+            只靠 webview.start() 返回并不保险：WebView2 / 后台线程偶尔会拖住
+            解释器，进程留在后台占着单实例互斥体，下次启动就提示「已在运行」却
+            看不到窗口。所以这里存完尺寸后主动结束进程。
+            """
             try:
-                _cfg.save_settings(win_w=int(win.width), win_h=int(win.height))
+                if _cfg is not None:
+                    _cfg.save_settings(win_w=int(win.width), win_h=int(win.height))
             except Exception:
                 pass
+
+            def _bye():
+                import time as _t
+                _t.sleep(0.35)               # 留一点时间让 WebView2 收尾
+                try:
+                    os._exit(0)
+                except Exception:
+                    pass
+
+            threading.Thread(target=_bye, daemon=True).start()
 
         try:
             win.events.closed += _remember_size

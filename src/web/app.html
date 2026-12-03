@@ -134,6 +134,18 @@
   .row2{display:flex;gap:8px}
   .row2 .field{flex:1;min-width:0}
   .row3{display:flex;gap:8px}
+  .row4{display:flex;gap:14px;flex-wrap:wrap}
+  /* 属性面板：高频字段做视觉强调，次要元数据压成一行小字沉底 */
+  .field-main label{font-size:11.5px;color:var(--ink2);font-weight:600}
+  .field-main input{height:32px;font-size:13px}
+  .lb-hint{font-weight:400;color:var(--faint);margin-left:4px}
+  .meta-line{font-size:11px;color:var(--muted);line-height:1.9}
+  .meta-line b{font-weight:500;color:var(--ink2)}
+  .updbar{height:6px;background:#e9edf3;border-radius:3px;margin:8px 0 4px;overflow:hidden}
+  .updfill{height:100%;width:0;background:var(--accent);transition:width .25s ease}
+  .hide{display:none !important}
+  .bulk-hint{font-size:12px;line-height:1.7;color:var(--ink2);background:var(--accent-soft);
+             border-radius:5px;padding:8px 10px;margin-bottom:10px}
   .row3 .field{flex:1;min-width:0}
   .divider{height:1px;background:var(--line);margin:14px 0 0}
   .foot{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.6}
@@ -221,7 +233,7 @@
   /* 社区页 */
   .labthumb{width:56px;height:36px;object-fit:cover;border-radius:3px;border:1px solid var(--line);
             display:block;background:#eef1f5}
-  .labrow td{height:44px;vertical-align:middle}
+  .labrow td{height:38px;vertical-align:middle}
   .labfoot{height:34px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;
            border-top:1px solid var(--line);font-size:11px;color:var(--muted);background:var(--panel)}
   .tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:3px;background:#eef2f7;color:#5b6672}
@@ -315,7 +327,7 @@
   th.rk,td.rk{width:28px;text-align:center;font-variant-numeric:tabular-nums;color:var(--faint)}
   td.rk.top{color:#c9791a;font-weight:600}
   .im48{width:52px;height:34px;border-radius:3px;background-size:cover;background-position:center;background-color:#e9edf2}
-  .labrow td{height:40px}
+  .labrow td{height:33px}
   /* 样张对比 */
   .cmp{position:relative;height:190px;margin:2px 0 8px;border-radius:4px;overflow:hidden;border:1px solid var(--line);
        cursor:ew-resize;user-select:none;touch-action:none;background:#e9edf2}
@@ -497,7 +509,7 @@
         <button class="b" id="btnRebuild">重建 S5L.TXT</button>
         <button class="b" id="btnExport">导出对照表</button>
         <button class="b" id="btnSyncMeta">同步社区信息</button>
-        <button class="b" id="btnRenameAuto">一键改名</button>
+        <button class="b" id="btnRenameAuto" title="按「格调-名字」统一机内显示名；格调优先用你在属性里设的值">一键改名</button>
         <span class="grow"></span>
         <input class="filter" id="filter" placeholder="筛选">
       </div>
@@ -626,7 +638,6 @@
           <span class="grow"></span>
           <button class="b ghost" id="labAuthorBtn">看该作者</button>
           <button class="b ghost" id="labFavBtn" title="收藏 / 取消收藏">☆ 收藏</button>
-          <button class="b ghost" id="labInstallBtn" title="把这条 LUT 装进 SD 卡">安装到 SD 卡</button>
           <button class="b pri" id="labDownloadBtn" style="margin-left:6px">下载 .cube</button>
         </div>
         <div class="form" id="labForm">
@@ -658,6 +669,7 @@
           <div class="str">
             <span class="tag" id="updTag">未检查</span>
             <button class="b" id="btnCheckUpd">检查更新</button>
+            <button class="b pri hide" id="btnUpdateNow">立即更新</button>
             <span class="dim" id="updWhen"></span>
           </div>
         </div>
@@ -668,6 +680,9 @@
             <button class="b ghost" id="btnGhRel">最新 Release</button>
             <button class="b ghost" id="btnGhIssue">反馈问题</button>
           </div>
+        </div>
+        <div class="updbar hide" id="updBar">
+          <div class="updfill" id="updFill"></div>
         </div>
         <div class="unote" id="updNote" style="display:none"></div>
       </section>
@@ -761,7 +776,7 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.3.0</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.4.0</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
   <div class="toast" id="toast"></div>
@@ -774,7 +789,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const S = {
   rows: [], sel: new Set(), anchor: 0, dir: "", drives: [], sources: [],
   cur: null, tasks: 0, stepState: {}, open: new Set(), inst: {}, target: "",
-  dragFile: null,
+  dragFile: null, styles: [],
 };
 
 function toast(msg, ms = 1800) {
@@ -926,7 +941,29 @@ function onPick(e, file, list) {
 /* ───────────── 右侧表单 ───────────── */
 function renderForm(r) {
   const box = $("#form");
-  $("#rtag").textContent = r ? r.file : "";
+  const selN = S.sel.size;
+  $("#rtag").textContent = selN > 1 ? `${selN} 项` : (r ? r.file : "");
+
+  // 多选：面板直接变成「统一设置格调」，改完立刻应用到全部选中项
+  if (selN > 1) {
+    box.innerHTML = `
+      <div class="bulk-hint">已选 <b>${selN}</b> 条 · 在这里设置格调会同时应用到全部选中项</div>
+      <div class="field field-main">
+        <label>格调 <span class="lb-hint">选定后自动改写机内显示名</span></label>
+        <select id="f-style"></select>
+        <input id="f-style-custom" class="hide" placeholder="输入自定义格调，回车确认" maxlength="12">
+      </div>
+      <div class="field">
+        <label>当前格调</label>
+        <div class="dim" style="font-size:12px;line-height:1.9">${bulkStyleSummary()}</div>
+      </div>
+      <div class="divider"></div>
+      <div class="foot">按 Ctrl / Shift 可继续增减选择</div>`;
+    fillStyleOptions();
+    bindStyleChange(true);
+    return;
+  }
+
   if (!r) {
     box.innerHTML = `<div class="blank">请在左侧列表中选择一条 LUT，以查看并编辑其属性</div>`;
     return;
@@ -945,38 +982,131 @@ function renderForm(r) {
       ${noAny ? "" : `<span class="lb l">${noBefore ? "效果" : "原图"}</span>`}
       ${(noAny || noBefore) ? "" : '<span class="lb r">效果</span>'}
     </div>
-    <div class="field">
+    <div class="field field-main">
       <label>机内显示名</label>
       <input id="f-title" value="${esc(r.title)}" maxlength="23">
     </div>
-    <div class="row2">
-      <div class="field"><label>来源</label>
-        <input id="f-src" value="${esc(r.src)}" placeholder="如 富士官方Vlog版"></div>
-      <div class="field"><label>导入日期</label>
-        <input value="${esc(r.ts || "—")}" readonly></div>
-    </div>
-    <div class="row3">
-      <div class="field"><label>格式</label><input value="${esc(r.fmt || "—")}" readonly></div>
-      <div class="field"><label>网格</label><input value="${r.grid ? r.grid + "³" : "?"}" readonly></div>
-      <div class="field"><label>体积</label><input value="${r.size.toLocaleString()} B" readonly></div>
+    <div class="field field-main">
+      <label>格调 <span class="lb-hint">选定后自动改写机内显示名</span></label>
+      <select id="f-style"></select>
+      <input id="f-style-custom" class="hide" placeholder="输入自定义格调，回车确认" maxlength="12">
     </div>
     <div class="field">
-      <label>格调</label>
-      <select id="f-style"></select>
+      <label>来源</label>
+      <input id="f-src" value="${esc(r.src)}" placeholder="如 富士官方Vlog版">
     </div>
     <div class="field">
       <label>原始文件</label>
       <input id="f-orig" value="${esc(r.orig)}" placeholder="来源文件名，如 Vlog_ACROS.cube">
     </div>
     <div class="divider"></div>
+    <div class="row4 meta-line">
+      <span>导入 <b>${esc(r.ts || "—")}</b></span>
+      <span>格式 <b>${esc(r.fmt || "—")}</b></span>
+      <span>网格 <b>${r.grid ? r.grid + "³" : "?"}</b></span>
+      <span>体积 <b>${r.size.toLocaleString()} B</b></span>
+    </div>
+    <div class="divider"></div>
     <div class="foot">槽位 ${r.slot} / ${String(S.rows.length).padStart(3, "0")} · CRC ${r.crc ? "通过" : "失败"}</div>`;
-  // 格调下拉：本机库出现过的格调 + 当前值；空 = 未标注
-  const _styles = [...new Set(S.rows.map(x => x.style).filter(Boolean))].sort();
-  if (r.style && !_styles.includes(r.style)) _styles.unshift(r.style);
-  $("#f-style").innerHTML = '<option value="">未标注</option>' +
-    _styles.map(x => `<option${x === (r.style || "") ? " selected" : ""}>${esc(x)}</option>`).join("");
+  fillStyleOptions(r.style);
   $("#f-title").select();
+  bindStyleChange(false);
   if (before) bindCompare($("#form .cmp"));
+}
+
+/* 多选时统计当前格调分布，便于判断该不该统一 */
+function bulkStyleSummary() {
+  const cnt = {};
+  for (const f of S.sel) {
+    const row = S.rows.find(x => x.file === f);
+    const k = (row && row.style) || "未标注";
+    cnt[k] = (cnt[k] || 0) + 1;
+  }
+  return Object.entries(cnt).sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `${esc(k)} <span style="color:var(--faint)">×${n}</span>`).join("　");
+}
+
+/* 格调下拉：永远列出完整候选（点开即全部），末尾提供“自定义…” */
+function fillStyleOptions(cur) {
+  const sel = $("#f-style");
+  if (!sel) return;
+  const list = (S.styles || []);
+  const known = new Set(list.map(x => x.code));
+  const rows = list.map(x =>
+    `<option value="${esc(x.code)}">${esc(x.code)}${x.name ? "（" + esc(x.name) + "）" : ""}</option>`);
+  // 本机有、社区没有的格调也补进列表
+  for (const st of new Set(S.rows.map(x => x.style).filter(Boolean))) {
+    if (st && !known.has(st)) rows.push(`<option value="${esc(st)}">${esc(st)}（本机）</option>`);
+  }
+  sel.innerHTML = `<option value="">未标注</option>` + rows.join("") +
+    `<option value="__custom__">自定义…</option>`;
+  const v = (cur || "").toUpperCase();
+  if (v && !known.has(v) && v !== "__CUSTOM__") {
+    sel.insertAdjacentHTML("afterbegin",
+      `<option value="${esc(v)}">${esc(v)}（本机）</option>`);
+  }
+  sel.value = v || "";
+}
+
+/* 格调变更即生效：设置格调 + 同步改写机内名 */
+function bindStyleChange(bulk) {
+  const sel = $("#f-style");
+  const cus = $("#f-style-custom");
+  if (!sel) return;
+
+  const commit = async (raw) => {
+    const st = (raw === undefined ? sel.value : raw || "").trim().toUpperCase();
+    if (st === "__CUSTOM__") return;                 // 占位项，不提交
+    const files = bulk ? [...S.sel] : [S.cur].filter(Boolean);
+    if (!files.length) return;
+    sel.disabled = true;
+    try {
+      const body = { style: st, rename: 1 };
+      const r = bulk
+        ? await api("/api/lut/style_bulk", Object.assign({ files }, body))
+        : await api("/api/lut/style", Object.assign({ file: files[0] }, body));
+      if (!r.ok) { toast(r.err || "设置失败"); return; }
+      applyState(r.state || {});
+      toast(r.renamed ? `格调已设为 ${st || "未标注"}，机内名已同步（${r.renamed} 条）`
+                      : `格调已设为 ${st || "未标注"}`);
+    } catch (e) {
+      toast("设置格调失败：" + ((e && e.message) || e), 3600);
+    } finally {
+      sel.disabled = false;
+    }
+  };
+
+  sel.addEventListener("change", () => {
+    if (sel.value === "__custom__") {
+      sel.classList.add("hide");
+      cus.classList.remove("hide");
+      cus.value = "";
+      cus.focus();
+      return;
+    }
+    commit();
+  });
+
+  if (cus) {
+    cus.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); cus.blur(); }
+      if (e.key === "Escape") { cus.classList.add("hide"); sel.classList.remove("hide"); }
+    });
+    cus.addEventListener("blur", () => {
+      const v = (cus.value || "").trim().toUpperCase();
+      cus.classList.add("hide");
+      sel.classList.remove("hide");
+      if (v) commit(v);                               // 输入了新值才提交
+      else fillStyleOptions(sel.value === "__custom__" ? "" : sel.value);
+    });
+  }
+}
+
+async function loadStyles() {
+  try {
+    const r = await api("/api/lut/styles", {});
+    if (r.ok) S.styles = r.rows || [];
+  } catch (_) {}
 }
 
 async function save() {
@@ -994,7 +1124,7 @@ async function save() {
   if (title !== r.title) steps.push(api("/api/lut/rename", { file: r.file, title }));
   if (src !== r.src) steps.push(api("/api/lut/source", { file: r.file, src }));
   if (orig !== r.orig) steps.push(api("/api/lut/orig", { file: r.file, orig }));
-  if (style !== (r.style || "")) steps.push(api("/api/lut/style", { file: r.file, style }));
+  if (style !== (r.style || "")) steps.push(api("/api/lut/style", { file: r.file, style, rename: 1 }));
   const res = await Promise.all(steps);
   const bad = res.find(x => !x.ok);
   toast(bad ? ("保存失败：" + (bad.err || "")) : "已保存");
@@ -1406,10 +1536,13 @@ $("#btnRenameAuto").addEventListener("click", async (e) => {
     const r = await api("/api/lut/renameauto", {});
     if (!r.ok) { toast(r.err || "改名失败", 3600); return; }
     if (r.state) applyState(r.state);
-    if (!r.matched) { toast("没有条目能在社区索引中找到", 3600); return; }
-    toast(r.renamed
-      ? `已改名 ${r.renamed} 条（共 ${r.matched} 条可识别）`
-      : `${r.matched} 条可识别，机内名已是标准格式`, 4000);
+    if (!r.renamed) {
+      toast(r.matched
+        ? `${r.matched} 条来自社区，机内名已是标准格式`
+        : "没有可改名的条目：请先在属性里设置格调", 3600);
+      return;
+    }
+    toast(`已改名 ${r.renamed} 条` + (r.matched ? `（其中 ${r.matched} 条匹配到社区）` : "（按本机格调与文件名）"), 4000);
   } catch (err) {
     toast("改名失败：" + err.message, 3600);
   } finally {
@@ -2212,12 +2345,61 @@ function applyUpdate(r) {
   }
   tag.className = "tag " + (r.has_update ? "new" : "ok");
   tag.textContent = r.has_update ? `有新版本 v${r.latest}` : "已是最新";
+  const bn = $("#btnUpdateNow");
+  if (bn) bn.classList.toggle("hide", !r.has_update);
   $("#updWhen").textContent = `当前 v${r.current}`;
   note.style.display = "block";
   note.textContent = (r.has_update
     ? `最新版本 v${r.latest}（当前 v${r.current}）\n发布：${(r.published || "").slice(0, 10)}\n\n`
     : `已是最新版本 v${r.current}。\n\n`) + (r.notes || "");
 }
+
+/* 一键更新：下载安装包 → 进度 → 自动退出并覆盖安装 → 自动启动新版 */
+async function runUpdateNow() {
+  const btn = $("#btnUpdateNow"), bar = $("#updBar"), fill = $("#updFill");
+  btn.disabled = true; btn.textContent = "准备中…";
+  bar.classList.remove("hide"); fill.style.width = "0%";
+  try {
+    const st = await api("/api/update/download", {});
+    if (!st.ok) { toast(st.err || "下载失败", 4000); resetUpdateBtn(); return; }
+
+    let last = 0;
+    for (let i = 0; i < 1800; i++) {                 // 最长约 3 分钟
+      await sleep(400);
+      const p = await api("/api/update/progress", {});
+      if (!p.ok) continue;
+      const pct = p.percent || 0;
+      if (pct !== last) {
+        fill.style.width = pct + "%";
+        btn.textContent = `下载中 ${pct}%`;
+        last = pct;
+      }
+      if (p.err) { toast(p.err, 4000); resetUpdateBtn(); return; }
+      if (p.done) break;
+    }
+    fill.style.width = "100%";
+    btn.textContent = "安装中…";
+    await sleep(300);
+    const ap = await api("/api/update/apply", {});
+    if (!ap.ok) { toast(ap.err || "启动安装失败", 4000); resetUpdateBtn(); return; }
+    // 后端 0.4 秒后退出进程，这里把界面状态说明清楚
+    document.body.insertAdjacentHTML("beforeend",
+      '<div id="updMask" style="position:fixed;inset:0;z-index:99999;background:rgba(255,255,255,.94);' +
+      'display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-size:14px;color:#1b2230">' +
+      '<b>正在安装更新…</b><div class="dim">安装完成后会自动重新打开，请稍候</div></div>');
+  } catch (e) {
+    toast("更新失败：" + ((e && e.message) || e), 4000);
+    resetUpdateBtn();
+  }
+}
+
+function resetUpdateBtn() {
+  const btn = $("#btnUpdateNow"), bar = $("#updBar");
+  if (btn) { btn.disabled = false; btn.textContent = "立即更新"; }
+  if (bar) bar.classList.add("hide");
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 async function runUpdateCheck() {
   const tag = $("#updTag");
@@ -2341,6 +2523,7 @@ $("#fwLocal").addEventListener("click", () => openUrl(GH_REPO + "/tree/main/lumi
 const _mg = $("#modeGrid"), _ml = $("#modeList");
 if (_mg) _mg.addEventListener("click", () => { V.mode = "grid"; renderLab(); });
 if (_ml) _ml.addEventListener("click", () => { V.mode = "list"; renderLab(); });
+$("#btnUpdateNow").addEventListener("click", runUpdateNow);
 $("#labSync").addEventListener("click", labSync);
 $("#setMask").addEventListener("click", e => { if (e.target.id === "setMask") e.target.classList.remove("on"); });
 $("#tgFilter").addEventListener("click", () => {
@@ -2431,12 +2614,6 @@ async function doLabDownload(mode) {
   } catch (err) { toast("下载失败：" + err.message); }
   btn.disabled = false; btn.textContent = "下载 .cube";
 }
-
-$("#labInstallBtn").addEventListener("click", async () => {
-  const r = selectedLabRow();
-  if (!r) { toast("请先选择一条 LUT", 2600); return; }
-  await installToSd(r.code || "", "", $("#labInstallBtn"));
-});
 
 /* 安装到 SD 卡：本地有 S5L 就复制，只有 .cube 就现场烘焙 */
 async function installToSd(code, cube, btn) {
@@ -2601,6 +2778,7 @@ document.addEventListener("DOMContentLoaded", () => document.body.classList.add(
     toast("连接后端失败：" + (err && err.message), 4000);
   }
   renderSteps();
+  loadStyles();                                  // 格调候选（社区全部格调）
   showTab((location.hash || "").replace("#", "") || "lut");
 
   // 心跳 + 关窗信标：窗口一关后端就退出，不留孤儿进程
@@ -2610,6 +2788,8 @@ document.addEventListener("DOMContentLoaded", () => document.body.classList.add(
   });
 })();
 </script>
+
+
 
 
 
