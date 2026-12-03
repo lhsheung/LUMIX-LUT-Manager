@@ -1,15 +1,30 @@
-# LUMIX LUT Manager
+<p align="center">
+  <a href="#简体中文">简体中文</a> ·
+  <a href="#繁體中文">繁體中文</a> ·
+  <a href="#粵語">粵語</a> ·
+  <a href="#english">English</a> ·
+  <a href="#日本語">日本語</a>
+</p>
 
-<p align="center"><img src="docs/icon.png" width="110" height="110" alt="LUMIX LUT Manager"></p>
+<h1 align="center">LUMIX LUT Manager</h1>
 
-> 面向松下 LUMIX 相机的 **LUT 管理工具**：浏览 LUMIX Lab 社区 → 下载 `.cube` → 烘焙为机内 S5L → 写入相机，一条龙完成。
-> *A desktop LUT manager for Panasonic LUMIX cameras — browse, download, bake and install in one flow.*
+<p align="center">
+  <img src="docs/icon.png" width="120" height="120" alt="LUMIX LUT Manager">
+</p>
 
-> 版本：**v1.3.0** ｜ 仓库：<https://github.com/lhsheung/LUMIX-LUT-Manager> ｜ 非官方，与 Panasonic 无关联。
+<p align="center">
+  面向松下 LUMIX 相机的 <b>LUT 管理工具</b>。它基于 <a href="https://github.com/LumiMod/Luminol">Luminol</a> 等第三方扩展固件所开放的能力，<br>
+  把 <a href="https://lumix-base.jpn.panasonic.com/">LUMIX Lab</a> 社区的官方 LUT 资源接入本地，完成「浏览 → 筛选 → 下载 → 烘焙成机内 S5L → 装机」的闭环。
+</p>
 
-> **下载 / Download：** [安装版 (setup.exe)](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe) ｜ [全部版本](https://github.com/lhsheung/LUMIX-LUT-Manager/releases)
+<p align="center">
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
+  <sub>Windows 10 / 11 x64 · 需要 Microsoft Edge WebView2</sub>
+</p>
 
-**语言 / Language：** [简体中文](#简体中文) ｜ [繁體中文](#繁體中文) ｜ [粵語](#粵語) ｜ [English](#english) ｜ [日本語](#日本語)
+<p align="center">
+  <sub>非官方项目，与 Panasonic 无关联 ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager">GitHub 仓库</a> ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases">全部版本</a></sub>
+</p>
 
 ---
 
