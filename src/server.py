@@ -578,11 +578,11 @@ def check_update() -> dict:
 # ────────────────────────────── 应用内更新
 _UPD = {"running": False, "received": 0, "total": 0,
         "done": False, "path": "", "err": "", "version": ""}
-UPD_NAME = "LUMIX-LUT-Manager-setup.exe"
+UPD_SUFFIX = "-setup.exe"
 
 
 def update_setup_url() -> tuple[str, str]:
-    """从最新 release 里取安装包下载地址（优先固定名附件）。"""
+    """从最新 release 里取安装包下载地址（优先当前版本号的附件）。"""
     rel = {}
     try:
         req = urllib.request.Request(f"{GH_API}/releases/latest",
@@ -593,8 +593,9 @@ def update_setup_url() -> tuple[str, str]:
     except Exception as exc:
         return "", f"取版本信息失败：{type(exc).__name__}: {exc}"
     assets = rel.get("assets") or []
-    pick = next((a for a in assets if a.get("name") == UPD_NAME), None) or \
-        next((a for a in assets if str(a.get("name", "")).lower().endswith("-setup.exe")), None)
+    exact = f"LUMIX-LUT-Manager-v{APP_VER}-setup.exe"
+    pick = next((a for a in assets if a.get("name") == exact), None) or \
+        next((a for a in assets if str(a.get("name", "")).lower().endswith(UPD_SUFFIX)), None)
     if not pick:
         return "", "这个版本没有提供安装包"
     return pick.get("browser_download_url", ""), ""
