@@ -70,7 +70,7 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.10"
+APP_VER = "1.2.0"
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
 GENRE_LABEL = {"movie": "视频", "still": "照片"}
 GH_OWNER = "lhsheung"
@@ -262,6 +262,26 @@ def _match_community(title: str, style: str, code: str, idx: dict) -> dict | Non
         if hit:
             return hit
     return None
+
+
+_ICON_TS = 0.0
+
+
+def _fill_creator_icons() -> None:
+    """作者头像懒回填：库里缺头像时向官方拉一次全量作者表。失败静默，不影响作者榜。"""
+    global _ICON_TS
+    now = time.time()
+    if now - _ICON_TS < 600:            # 10 分钟内最多试一次，避免每次开作者榜都打网络
+        return
+    _ICON_TS = now
+    try:
+        if catalog.missing_icon_count() <= 0:
+            return
+        crs = lab.all_creators()
+        if crs:
+            catalog.set_creator_icons(crs)
+    except Exception:
+        pass
 
 
 def lut_sync_meta() -> dict:
@@ -1635,12 +1655,29 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True,
                                    "rows": catalog.random_rows(int(a.get("n", 8)))})
 
+            if u.path == "/api/lab/recent":
+                return self._json({"ok": True,
+                                   "rows": catalog.recent_rows(int(a.get("n", 8)))})
+
             if u.path == "/api/lab/creators":
+                # 作者头像懒回填：本地库里有作者还缺头像时，向官方拉一次全量作者表（10 分钟内最多一次）
+                _fill_creator_icons()
                 f = _mk_filter(a)
                 crs = catalog.top_creators(int(a.get("limit", 50)), 1, f)
                 return self._json({"ok": True, "rows": [
                     {"code": c.code, "name": c.name, "count": c.count,
-                     "downloads": c.downloads} for c in crs]})
+                     "downloads": c.downloads, "icon": c.icon} for c in crs]})
+
+            if u.path == "/api/lab/fav":
+                code = (a.get("code") or "").strip()
+                if not code:
+                    return self._json({"ok": False, "err": "缺少 LUT 编号"})
+                on = catalog.fav_toggle(code)
+                return self._json({"ok": True, "on": on, "codes": sorted(catalog.fav_codes())})
+
+            if u.path == "/api/lab/favs":
+                return self._json({"ok": True, "rows": catalog.fav_rows(),
+                                   "codes": sorted(catalog.fav_codes())})
 
             if u.path == "/api/lab/style_stats":
                 return self._json({"ok": True, "rows": catalog.style_stats(),

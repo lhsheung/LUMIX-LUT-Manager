@@ -76,6 +76,8 @@
      border-radius:4px;font-size:12px;color:var(--ink2);background:transparent;cursor:default;
      white-space:nowrap;flex:0 0 auto;word-break:keep-all}
   .b:hover{background:#f2f4f7}
+  .b.on{background:var(--accent-soft);color:#0a4a94;font-weight:600}
+  #labFavBtn.on{background:transparent;color:#c8860a;font-weight:600}
   .b.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
   .b.pri:hover{background:var(--accent-hover)}
   .b.ghost{border-color:#d8dce3}
@@ -286,6 +288,9 @@
   .hotcard .t{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hotcard .m{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hotcard .st{font-size:11px;color:#0a4a94;font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .favmark{cursor:pointer;color:#c8cdd6;margin-right:4px;font-size:12px;user-select:none}
+  .favmark:hover{color:#e0a80d}
+  .favmark.on{color:#e0a80d}
   .stylegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:10px 14px 16px}
   .stylecell{border:1px solid var(--line);border-radius:6px;padding:11px 4px;text-align:center;background:#fff;cursor:default}
   .stylecell b{font-size:12.5px;font-weight:600}
@@ -295,6 +300,10 @@
   .crrow .rk{font-size:13px;font-weight:700;width:22px;text-align:center;color:var(--muted)}
   .crrow .rk.top{color:#d94f2b}
   .crrow b{font-size:13px}
+  .crrow .ava{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#eef1f5;flex:none;
+              border:1px solid var(--line-soft)}
+  .crrow .ava.ph{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+  .chip .ava.xs{width:16px;height:16px;border-radius:50%;object-fit:cover;margin-right:4px;vertical-align:-3px}
   .crrow .dim{margin-left:auto}
   .frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
   .frow .fl{width:34px;flex:none;font-size:10.5px;color:var(--faint);font-weight:600}
@@ -574,10 +583,10 @@
         <div class="tools">
           <button class="b on" data-view="discover">发现</button>
           <button class="b" data-view="rank">排行</button>
+          <button class="b" data-view="fav">收藏</button>
           <button class="b" data-view="mine">我的下载</button>
           <span class="sep"></span>
           <button class="b ghost" id="tgFilter">筛选 ▾</button>
-          <button class="b ghost" id="labSettings">设置</button>
 
 
           <span class="sep"></span>
@@ -615,7 +624,8 @@
       <div class="right" id="labDetailPane">
         <div class="rhead"><b>详情</b><span class="tag" id="labTag"></span>
           <span class="grow"></span>
-          <button class="b ghost" id="labAuthorBtn">作者主页</button>
+          <button class="b ghost" id="labAuthorBtn">看该作者</button>
+          <button class="b ghost" id="labFavBtn" title="收藏 / 取消收藏">☆ 收藏</button>
           <button class="b pri" id="labDownloadBtn" style="margin-left:6px">下载 .cube</button>
         </div>
         <div class="form" id="labForm">
@@ -750,7 +760,7 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.10</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.2.0</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
   <div class="toast" id="toast"></div>
@@ -1525,10 +1535,11 @@ document.addEventListener("keydown", (e) => {
 
 /* ───────────── LUMIX 社区（索引 + 左表右属性 + 发现/排行/我的下载） ───────────── */
 const LAB_HOST = "https://lumix-base.jpn.panasonic.com";
-const V = { mode: "list", view: "discover", sel: null, selItem: null, rows: [], total: 0,
+const V = { mode: "grid", view: "discover", sel: null, selItem: null, rows: [], total: 0,
             genre: "", style: "", country: "", creator: "", kw: "", sort: "downloads", src: "",
             facets: null, syncing: false, hist: [], settings: {}, search: null,
-            rankBoard: "lut", discoverGenre: "", stylesExpanded: true, randomOpen: true };
+            rankBoard: "lut", discoverGenre: "", stylesExpanded: true, randomOpen: true,
+            favs: new Set(), creatorName: "", creatorIcon: "" };
 
 const labImg = p => (p ? (p.startsWith("http") ? p : LAB_HOST + p) : "");
 const gLabel = g => (g === "movie" ? "视频" : g === "still" ? "照片" : (g || "—"));
@@ -1582,9 +1593,10 @@ function renderFilterBar() {
     <span class="dim" id="sumLine">${sumText()}</span>
     <span class="chip" data-f="clear" data-v="">清空条件</span></div>`;
   if (V.creator) {
-    const nm = (V.rows[0] && V.rows[0].creator_name) || V.creator;
+    const nm = V.creatorName || (V.rows[0] && V.rows[0].creator_name) || V.creator;
+    const ava = V.creatorIcon ? `<img class="ava xs" src="${labImg(V.creatorIcon)}" alt="">` : "";
     h += `<div class="frow"><span class="fl">作者</span>
-      <span class="chip on" data-f="creator" data-v="__clear">只看 ${esc(nm)} ×</span></div>`;
+      <span class="chip on" data-f="creator" data-v="__clear">${ava}只看 ${esc(nm)} ×</span></div>`;
   }
   box.innerHTML = h;
 }
@@ -1617,6 +1629,8 @@ async function renderBlocks() {
       <button class="b ghost" id="rndRefresh">换一批</button>
       <button class="b ghost" id="tgRandom">${V.randomOpen ? "收起" : "展开"}</button></div>
     <div class="hotgrid" id="randomGrid" style="${V.randomOpen ? "" : "display:none"}"></div>
+    <div class="blkh">最近更新<span class="grow"></span><span class="dim">按收录时间</span></div>
+    <div class="hotgrid" id="recentGrid"><span class="dim">加载中…</span></div>
     <div class="blkh">格调分类<span class="grow"></span><button class="b ghost" id="tgStyles">收起</button></div>
     <div class="stylegrid" id="styleGrid"><span class="dim">加载中…</span></div>`;
   box.querySelectorAll("#dSeg [data-dg]").forEach(el => el.addEventListener("click", () => {
@@ -1632,6 +1646,7 @@ async function renderBlocks() {
   });
   renderHot();
   renderRandom();
+  renderRecent();
   renderStyleGrid();
 }
 
@@ -1641,20 +1656,45 @@ function lutCardHtml(x, i) {
     <div class="hotcard" data-i="${i}">
       <div class="im" style="background-image:url('${labImg(x.thumb)}')"><span class="no">↓${(x.downloads || 0).toLocaleString()}</span></div>
       <div class="tx">
-        <div class="t">${esc(x.title || x.code)}</div>
+        <div class="t"><span class="favmark ${V.favs.has(x.code) ? "on" : ""}" data-fav="${esc(x.code)}" title="收藏 / 取消收藏">${V.favs.has(x.code) ? "★" : "☆"}</span>${esc(x.title || x.code)}</div>
         <div class="m">${esc(x.creator_name || "—")} · ${esc(gLabel(x.genre))}</div>
         <div class="st">格调 ${esc(x.style || "未标注")}</div>
       </div>
     </div>`;
 }
 function bindLutCards(box, rows) {
-  box.querySelectorAll(".hotcard").forEach(el => el.addEventListener("click", () => {
+  box.querySelectorAll(".hotcard").forEach(el => el.addEventListener("click", (ev) => {
+    if (ev.target.closest(".favmark")) return;          // 点星标只切收藏，不开详情
     const x = rows[+el.dataset.i];
     V.sel = x.code; V.selItem = x; renderDetail(x);
   }));
+  bindFavMarks(box);
+}
+
+/* 星标点击：切换收藏（不冒泡到行/卡片） */
+function bindFavMarks(root) {
+  (root || document).querySelectorAll(".favmark").forEach(el => {
+    el.addEventListener("click", ev => {
+      ev.stopPropagation();
+      toggleFav(el.dataset.fav);
+    });
+  });
 }
 
 /* 随机探索：从仓库随机取一批，UI 与热门推荐完全一致 */
+/* 最近更新：按收录时间倒序，UI 与随机探索完全一致 */
+async function renderRecent() {
+  const box = $("#recentGrid");
+  if (!box) return;
+  if (box.dataset.loaded === "1") return;
+  const r = await api("/api/lab/recent", { n: 8 });
+  const rows = r.rows || [];
+  if (!rows.length) { box.innerHTML = '<span class="dim">还没有数据，先「同步索引」</span>'; return; }
+  box.dataset.loaded = "1";
+  box.innerHTML = rows.map((x, i) => lutCardHtml(x, i)).join("");
+  bindLutCards(box, rows);
+}
+
 async function renderRandom(force) {
   const box = $("#randomGrid");
   if (!box) return;
@@ -1725,10 +1765,10 @@ async function loadRank() {
     const rows = r.rows || [];
     const box = $("#labCreators");
     box.innerHTML = rows.length
-      ? rows.map((c, i) => `<div class="crrow" data-c="${esc(c.code)}"><span class="rk ${i < 3 ? "top" : ""}">${i + 1}</span><b>${esc(c.name)}</b><span class="dim">${c.count} 枚 · ↓${(c.downloads || 0).toLocaleString()}</span></div>`).join("")
+      ? rows.map((c, i) => `<div class="crrow" data-c="${esc(c.code)}" data-n="${esc(c.name)}" data-ic="${esc(c.icon || "")}"><span class="rk ${i < 3 ? "top" : ""}">${i + 1}</span>${c.icon ? `<img class="ava" src="${labImg(c.icon)}" alt="" loading="lazy">` : '<span class="ava ph">👤</span>'}<b>${esc(c.name)}</b><span class="dim">${c.count} 枚 · ↓${(c.downloads || 0).toLocaleString()}</span></div>`).join("")
       : '<span class="dim">还没有数据</span>';
     box.querySelectorAll(".crrow").forEach(el => el.addEventListener("click", () => {
-      V.creator = el.dataset.c; V.rankBoard = "lut"; syncViewButtons();
+      showCreator(el.dataset.c, el.dataset.n, el.dataset.ic);
     }));
     const sum = $("#rankSum"); if (sum) sum.textContent = `${rows.length} 位作者`;
   } else {
@@ -1763,8 +1803,9 @@ function renderCards() {
 }
 
 function renderLab() {
-  // 排行页可选「列表 / 方格」；我的下载与发现页不受影响
-  const useCards = (V.mode === "grid") && V.view === "rank" && V.rankBoard === "lut";
+  // 排行 / 收藏页可选「列表 / 方格」；我的下载与发现页不受影响
+  const useCards = (V.mode === "grid") && V.rankBoard === "lut"
+    && (V.view === "rank" || V.view === "fav");
   const _c = $("#labCards");
   const _tw = $("#labTableWrap");
   if (useCards) {
@@ -1793,7 +1834,7 @@ function renderLab() {
     tr.innerHTML =
       `<td class="rk ${i < 3 && V.sort === "downloads" ? "top" : ""}">${i + 1}</td>
        <td><div class="im48" style="background-image:url('${labImg(r.thumb)}')"></div></td>
-       <td class="name">${esc(r.title || r.code)}</td>
+       <td class="name"><span class="favmark ${V.favs.has(r.code) ? "on" : ""}" data-fav="${esc(r.code)}" title="收藏 / 取消收藏">${V.favs.has(r.code) ? "★" : "☆"}</span>${esc(r.title || r.code)}</td>
        <td class="muted">${esc(r.kind === "sy" ? (r.src || "") + " · " + (r.creator_name || "") : (r.creator_name || "—"))}</td>
        <td class="muted">${gLabel(r.genre)}</td>
        <td class="muted">${esc(r.style || "—")}</td>
@@ -1801,10 +1842,14 @@ function renderLab() {
        <td class="right">${r.downloads ? r.downloads.toLocaleString() : "—"}</td>
        <td class="muted">${done ? "已装" : "未装"}</td>`;
     tr.dataset.code = r.code;
-    tr.addEventListener("click", () => { V.sel = r.code; V.selItem = r; renderLab(); renderDetail(r); });
+    tr.addEventListener("click", (ev) => {
+      if (ev.target.closest(".favmark")) return;        // 点星标只切收藏
+      V.sel = r.code; V.selItem = r; renderLab(); renderDetail(r);
+    });
     frag.appendChild(tr);
   });
   tb.appendChild(frag);
+  bindFavMarks(tb);
   const e = $("#labEmpty");
   e.style.display = V.rows.length ? "none" : "block";
   if (!V.rows.length) e.textContent = V.syncing ? "正在同步索引…" : "没有结果，先同步索引或放宽筛选";
@@ -1842,6 +1887,11 @@ function renderDetail(r) {
   if (!noBefore) bindCompare($("#labForm .cmp"));
   $("#labDownloadBtn").disabled = false;
   $("#labAuthorBtn").disabled = !r.creator_code;
+  { const fv = $("#labFavBtn"); if (fv) {
+      const on = V.favs.has(r.code);
+      fv.textContent = on ? "★ 已收藏" : "☆ 收藏";
+      fv.classList.toggle("on", on);
+    } }
 }
 
 let _drag = false;
@@ -1886,13 +1936,14 @@ async function labFacets() {
 /* ── 视图切换 ── */
 function syncViewButtons() {
   document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === V.view));
-  const isD = V.view === "discover", isR = V.view === "rank", isM = V.view === "mine";
+  const isD = V.view === "discover", isR = V.view === "rank", isF = V.view === "fav",
+        isM = V.view === "mine";
   const showCreators = isR && V.rankBoard === "creator";
-  const isGrid = isR && !showCreators && V.mode === "grid";
+  const isGrid = (isR || isF) && !showCreators && V.mode === "grid";
   $("#blocks").style.display = isD ? "block" : "none";
   $("#rankBoardRail").style.display = isR ? "flex" : "none";
   $("#labCreators").style.display = showCreators ? "block" : "none";
-  $("#labTableWrap").style.display = (isR && !showCreators && !isGrid) ? "block" : "none";
+  $("#labTableWrap").style.display = ((isR && !showCreators) || isF) && !isGrid ? "block" : "none";
   { const _c = $("#labCards"); if (_c) _c.style.display = isGrid ? "grid" : "none"; }
   $("#labMine").style.display = isM ? "block" : "none";
   $("#labDetailPane").style.display = isM ? "none" : "flex";
@@ -1905,6 +1956,54 @@ function syncViewButtons() {
   if (isM) loadDownloads();
   if (isD) renderBlocks();
   if (isR) { renderRankBoard(); loadRank(); }
+  if (isF) loadFavView();
+}
+
+async function loadFavView() {
+  const r = await api("/api/lab/favs", {});
+  if (!r.ok) { toast(r.err || "读取收藏失败"); return; }
+  V.favs = new Set(r.codes || []);
+  V.rows = r.rows || [];
+  V.total = V.rows.length;
+  if (V.sel && !V.rows.some(x => x.code === V.sel)) { V.sel = null; V.selItem = null; }
+  renderLab();
+  const sum = $("#rankSum");
+  if (sum) sum.textContent = `${V.total} 项收藏`;
+  if (!V.sel && V.rows.length) {
+    V.sel = V.rows[0].code; V.selItem = V.rows[0];
+    renderLab(); renderDetail(V.rows[0]);
+  }
+}
+
+/* 收藏切换：同步更新本地集合与所有星标 */
+async function toggleFav(code, silent) {
+  if (!code) return;
+  const r = await api("/api/lab/fav", { code });
+  if (!r.ok) { toast(r.err || "操作失败"); return; }
+  V.favs = new Set(r.codes || []);
+  if (V.view === "fav") { loadFavView(); }
+  else { renderLab(); syncFavMarks(); }
+  if (!silent) toast(r.on ? "已收藏" : "已取消收藏");
+  const d = $("#labFavBtn");
+  if (d && V.shownItem && V.shownItem.code === code) {
+    d.textContent = r.on ? "★ 已收藏" : "☆ 收藏";
+    d.classList.toggle("on", !!r.on);
+  }
+}
+
+function syncFavMarks() {
+  document.querySelectorAll("[data-fav]").forEach(el => {
+    const on = V.favs.has(el.dataset.fav);
+    el.classList.toggle("on", on);
+    el.textContent = on ? "★" : "☆";
+  });
+}
+
+async function loadFavs() {
+  try {
+    const r = await api("/api/lab/favs", {});
+    if (r.ok && r.codes) V.favs = new Set(r.codes);
+  } catch (_) { /* 忽略：收藏状态不可用时不影响主流程 */ }
 }
 
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
@@ -2015,6 +2114,7 @@ async function labSync() {
 
 async function labEnter() {
   histLoad();
+  loadFavs();                            // 收藏星标状态（失败不影响主流程）
   const st = await api("/api/lab/syncstate", {});
   V.syncing = !!st.running;
   await labFacets();
@@ -2231,7 +2331,6 @@ const _mg = $("#modeGrid"), _ml = $("#modeList");
 if (_mg) _mg.addEventListener("click", () => { V.mode = "grid"; renderLab(); });
 if (_ml) _ml.addEventListener("click", () => { V.mode = "list"; renderLab(); });
 $("#labSync").addEventListener("click", labSync);
-$("#labSettings").addEventListener("click", () => showTab("settings"));
 $("#setMask").addEventListener("click", e => { if (e.target.id === "setMask") e.target.classList.remove("on"); });
 $("#tgFilter").addEventListener("click", () => {
   V.filterOpen = !$("#labFilter").classList.contains("on");
@@ -2320,11 +2419,22 @@ async function doLabDownload(mode) {
 }
 
 $("#labDownloadBtn").addEventListener("click", () => doLabDownload());
+$("#labFavBtn").addEventListener("click", () => {
+  const r = selectedLabRow();
+  if (r) toggleFav(r.code);
+});
+/* 看该作者：进入该作者的作品列表，顶部出现可清除的作者条 */
+function showCreator(code, name, icon) {
+  if (!code) return;
+  V.creator = code;
+  V.creatorName = name || code;
+  V.creatorIcon = icon || "";
+  V.view = "rank"; V.rankBoard = "lut";
+  syncViewButtons();
+}
 $("#labAuthorBtn").addEventListener("click", () => {
   const r = selectedLabRow();
-  if (!r || !r.creator_code) return;
-  V.creator = r.creator_code; V.view = "rank"; V.rankBoard = "lut";
-  syncViewButtons();
+  if (r && r.creator_code) showCreator(r.creator_code, r.creator_name);
 });
 document.addEventListener("click", e => {
   if (!e.target.closest("#labKw") && !e.target.closest("#labSug")) $("#labSug").style.display = "none";
@@ -2364,7 +2474,11 @@ window.addEventListener("contextmenu", e => {
         { label: "下载 → 格式转换并写入 SD 卡", run: () => doLabDownload("sd") },
         { label: "下载 → 只存下载文件夹", run: () => doLabDownload("folder") },
         "-",
-        { label: "看该作者的全部", run: () => $("#labAuthorBtn").click(), dis: !r.creator_code },
+        { label: V.favs.has(r.code) ? "★ 取消收藏" : "☆ 收藏该 LUT",
+          run: () => toggleFav(r.code) },
+        { label: "看该作者的全部",
+          run: () => showCreator(r.creator_code, r.creator_name, r.creator_icon),
+          dis: !r.creator_code },
         "-",
         { label: "复制标题", run: () => { navigator.clipboard?.writeText(r.title || ""); toast("已复制到剪贴板"); } },
         { label: "复制编号", run: () => { navigator.clipboard?.writeText(r.code || ""); toast("已复制到剪贴板"); } },

@@ -66,7 +66,7 @@ DB_FILE = CACHE_DIR / "catalog.db"
 # lut 表列（与 LutSql.COLS 同序）
 COLS = ("code,title,creator_code,creator_name,genre_code,photo_style,"
         "country_code,downloads,overview,thumb_path,enriched,"
-        "thumb_before,thumb_after")
+        "thumb_before,thumb_after,creator_icon,first_seen")
 
 SORT_DOWNLOADS = 0
 SORT_TITLE = 1
@@ -103,6 +103,8 @@ def init_db() -> None:
                     thumb_path TEXT,
                     thumb_before TEXT,
                     thumb_after TEXT,
+                    creator_icon TEXT,
+                    first_seen INTEGER DEFAULT 0,
                     enriched INTEGER DEFAULT 0);
                 CREATE INDEX IF NOT EXISTS ix_dl ON lut(downloads DESC);
                 CREATE INDEX IF NOT EXISTS ix_style ON lut(photo_style);
@@ -116,7 +118,16 @@ def init_db() -> None:
                     title TEXT,
                     creator_name TEXT);
                 CREATE INDEX IF NOT EXISTS ix_dl_time ON dl(saved_at DESC);
+                CREATE TABLE IF NOT EXISTS fav (
+                    code TEXT PRIMARY KEY,
+                    saved_at INTEGER DEFAULT 0);
             """)
+            # 旧库补列（幂等）：creator_icon 作者头像路径；first_seen 首次收录时间
+            cols = {r[1] for r in con.execute("PRAGMA table_info(lut)").fetchall()}
+            if "creator_icon" not in cols:
+                con.execute("ALTER TABLE lut ADD COLUMN creator_icon TEXT")
+            if "first_seen" not in cols:
+                con.execute("ALTER TABLE lut ADD COLUMN first_seen INTEGER DEFAULT 0")
             con.commit()
         finally:
             con.close()
@@ -143,11 +154,12 @@ class Filter:
 
 
 class Creator:
-    def __init__(self, code="", name="", count=0, downloads=0):
+    def __init__(self, code="", name="", count=0, downloads=0, icon=""):
         self.code = code
         self.name = name
         self.count = count
         self.downloads = downloads
+        self.icon = icon
 
 
 class Grouped:
@@ -189,6 +201,8 @@ def _row_to_lut(r) -> dict:
         "overview": d.get("overview") or "",
         "thumb": thumb_after,
         "thumb_before": d.get("thumb_before") or "",
+        "creator_icon": d.get("creator_icon") or "",
+        "first_seen": d.get("first_seen") or 0,
         "enriched": bool(d.get("enriched")),
     }
 
@@ -429,6 +443,25 @@ def all_lite() -> list[dict]:
              "downloads": r[5] or 0} for r in rows]
 
 
+def recent_rows(n: int = 8) -> list[dict]:
+    """最近更新（发现页「最近更新」用）。
+
+    官方接口不返回时间字段，所以以「本机首次收录时间 first_seen」为准；
+    老数据 first_seen=0，按编号数字倒序兜底（lut_0205 比 lut_0100 新）。
+    """
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(
+                "SELECT " + COLS + " FROM lut"
+                " ORDER BY (first_seen > 0) DESC, first_seen DESC,"
+                " CAST(substr(code, 5) AS INTEGER) DESC"
+                " LIMIT ?", (max(1, int(n)),)).fetchall()
+            return [_row_to_lut(r) for r in rows]
+        finally:
+            con.close()
+
+
 def random_rows(n: int = 8) -> list[dict]:
     """随机取若干条（发现页「随机探索」用）。"""
     with _lock:
@@ -445,7 +478,8 @@ def top_creators(limit: int, min_count: int, f: Filter) -> list[Creator]:
     w = [" WHERE length(COALESCE(creator_code,''))>0"]
     args: list[str] = []
     _where(f, w, args)
-    sql = ("SELECT creator_code, MAX(creator_name), COUNT(*), SUM(downloads)"
+    sql = ("SELECT creator_code, MAX(creator_name), COUNT(*), SUM(downloads),"
+           " MAX(COALESCE(creator_icon,''))"
            " FROM lut" + "".join(w)
            + " GROUP BY creator_code HAVING COUNT(*)>=" + str(max(0, int(min_count)))
            + " ORDER BY SUM(downloads) DESC LIMIT " + str(max(1, int(limit))))
@@ -453,7 +487,8 @@ def top_creators(limit: int, min_count: int, f: Filter) -> list[Creator]:
         con = _connect()
         try:
             rows = con.execute(sql, args).fetchall()
-            return [Creator(r[0] or "", r[1] or "", r[2] or 0, r[3] or 0) for r in rows]
+            return [Creator(r[0] or "", r[1] or "", r[2] or 0, r[3] or 0, r[4] or "")
+                    for r in rows]
         finally:
             con.close()
 
@@ -534,12 +569,14 @@ def upsert_list(items: list[dict]) -> None:
     if not items:
         return
     sql = ("INSERT INTO lut (code,title,creator_code,creator_name,"
-           "genre_code,country_code,downloads,thumb_path,thumb_before,thumb_after,enriched)"
-           " VALUES (?,?,?,?,?,?,?,?,?,?,0)"
+           "genre_code,country_code,downloads,thumb_path,thumb_before,thumb_after,creator_icon,first_seen,enriched)"
+           " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)"
            " ON CONFLICT(code) DO UPDATE SET"
            " title=excluded.title,"
            " creator_code=excluded.creator_code,"
            " creator_name=excluded.creator_name,"
+           " creator_icon=COALESCE(NULLIF(excluded.creator_icon,''), lut.creator_icon),"
+           " first_seen=lut.first_seen,"          # 只记首次收录，后续同步不刷新（否则老数据会被全量算成"最新"）
            " genre_code=COALESCE(excluded.genre_code, lut.genre_code),"
            " country_code=COALESCE(excluded.country_code, lut.country_code),"
            " downloads=MAX(excluded.downloads, lut.downloads),"
@@ -547,13 +584,15 @@ def upsert_list(items: list[dict]) -> None:
            " thumb_after=excluded.thumb_after,"
            " thumb_before=COALESCE(NULLIF(excluded.thumb_before,''), lut.thumb_before)")
     rows = []
+    now = int(time.time())
     for it in items:
         thumb_after = it.get("thumb_after") or it.get("thumb") or ""
         rows.append((it.get("code", ""), it.get("title", ""),
                      it.get("creator_code", ""), it.get("creator_name", ""),
                      it.get("genre") or None, it.get("country") or None,
                      int(it.get("downloads") or 0), it.get("thumb") or "",
-                     it.get("thumb_before") or None, thumb_after or None))
+                     it.get("thumb_before") or None, thumb_after or None,
+                     it.get("creator_icon") or None, now))
     with _lock:
         con = _connect()
         try:
@@ -588,6 +627,80 @@ def upsert_detail(it: dict) -> None:
         try:
             con.execute("UPDATE lut SET " + ",".join(sets) + " WHERE code=?", args)
             con.commit()
+        finally:
+            con.close()
+
+
+def missing_icon_count() -> int:
+    with _lock:
+        con = _connect()
+        try:
+            r = con.execute("SELECT COUNT(DISTINCT creator_code) FROM lut"
+                            " WHERE length(COALESCE(creator_code,''))>0"
+                            " AND length(COALESCE(creator_icon,''))=0").fetchone()
+            return int(r[0] or 0)
+        finally:
+            con.close()
+
+
+def set_creator_icons(items: list[dict]) -> int:
+    """按 creator_code 批量补头像路径；已存在的不覆盖。返回受影响行数。"""
+    rows = [(it.get("icon") or "", it.get("code") or "")
+            for it in items if it.get("code") and it.get("icon")]
+    if not rows:
+        return 0
+    with _lock:
+        con = _connect()
+        try:
+            con.executemany(
+                "UPDATE lut SET creator_icon=?"
+                " WHERE creator_code=? AND length(COALESCE(creator_icon,''))=0", rows)
+            con.commit()
+            return con.total_changes
+        finally:
+            con.close()
+
+
+# ────────────────────────────── 收藏
+def fav_codes() -> set[str]:
+    with _lock:
+        con = _connect()
+        try:
+            return {r[0] for r in con.execute("SELECT code FROM fav").fetchall()}
+        finally:
+            con.close()
+
+
+def fav_toggle(code: str) -> bool:
+    """切换收藏，返回切换后的状态（True=已收藏）。"""
+    if not code:
+        return False
+    with _lock:
+        con = _connect()
+        try:
+            has = con.execute("SELECT 1 FROM fav WHERE code=?", (code,)).fetchone()
+            if has:
+                con.execute("DELETE FROM fav WHERE code=?", (code,))
+                on = False
+            else:
+                con.execute("INSERT OR REPLACE INTO fav (code,saved_at) VALUES (?,?)",
+                            (code, int(time.time() * 1000)))
+                on = True
+            con.commit()
+            return on
+        finally:
+            con.close()
+
+
+def fav_rows() -> list[dict]:
+    """收藏的 LUT 明细（按收藏时间倒序）。"""
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(
+                "SELECT " + COLS + " FROM lut WHERE code IN (SELECT code FROM fav)"
+                " ORDER BY (SELECT saved_at FROM fav WHERE fav.code = lut.code) DESC").fetchall()
+            return [_row_to_lut(r) for r in rows]
         finally:
             con.close()
 

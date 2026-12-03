@@ -129,6 +129,29 @@ def countries() -> list[dict]:
             for c in (o.get("countries") or []) if c.get("code")]
 
 
+def all_creators() -> list[dict]:
+    """官方 community/creators 全量（含头像 icon / 主页 url / 简介），用于回填作者头像。"""
+    out: list[dict] = []
+    offset = 0
+    page = 100
+    while True:
+        d = _post_json("community/creators", {"limit": page, "offset": offset})
+        cs = d.get("creators") or []
+        for c in cs:
+            icon = c.get("icon") or {}
+            out.append({
+                "code": c.get("code", ""),
+                "name": c.get("name", ""),
+                "icon": icon.get("path", "") if isinstance(icon, dict) else "",
+                "url": c.get("url", ""),
+            })
+        total = int(d.get("total") or 0)
+        offset += len(cs)
+        if not cs or offset >= total:
+            break
+    return out
+
+
 # ────────────────────────────── 解析（照搬 Lut.fromList / fromDetail）
 def _derive_country(creator_code: str) -> str:
     if not creator_code:
@@ -149,12 +172,15 @@ def _norm(it: dict, genre_hint: str = "") -> dict:
     else:
         gcode = ""
     ccode = cr.get("code", "") if isinstance(cr, dict) else ""
+    icon = cr.get("icon") if isinstance(cr, dict) else None
+    icon_path = (icon or {}).get("path", "") if isinstance(icon, dict) else ""
     thumb = th.get("path", "")
     return {
         "code": code,
         "title": it.get("title", ""),
         "creator_code": ccode,
         "creator_name": cr.get("name", "") if isinstance(cr, dict) else "",
+        "creator_icon": icon_path,
         "genre": gcode or genre_hint,
         "style": it.get("photo_style", ""),
         "downloads": int(it.get("download_number", 0) or 0),

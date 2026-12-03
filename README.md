@@ -1,10 +1,30 @@
-# LUMIX LUT Manager
+<p align="center">
+  <a href="#简体中文">简体中文</a> ·
+  <a href="#繁體中文">繁體中文</a> ·
+  <a href="#粵語">粵語</a> ·
+  <a href="#english">English</a> ·
+  <a href="#日本語">日本語</a>
+</p>
 
-> 版本：**v1.10** ｜ 仓库：<https://github.com/lhsheung/LUMIX-LUT-Manager> ｜ 非官方，与 Panasonic 无关联。
+<h1 align="center">LUMIX LUT Manager</h1>
 
-> **下载 / Download：** [v1.10 安装版 (setup.exe)](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe) ｜ [全部版本 / All releases](https://github.com/lhsheung/LUMIX-LUT-Manager/releases)
+<p align="center">
+  <img src="docs/icon.png" width="120" height="120" alt="LUMIX LUT Manager">
+</p>
 
-**语言 / Language：** [简体中文](#简体中文) ｜ [繁體中文](#繁體中文) ｜ [粵語](#粵語) ｜ [English](#english) ｜ [日本語](#日本語)
+<p align="center">
+  面向松下 LUMIX 相机的 <b>LUT 管理工具</b>。<br>
+  浏览 LUMIX Lab 社区 → 下载 .cube → 烘焙成机内 S5L → 写入相机，一条龙完成。
+</p>
+
+<p align="center">
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe"><b>⬇️ 下载最新版 · Download for Windows</b></a><br>
+  <sub>当前版本 <b>v1.2.0</b> ｜ 永久链接，始终指向最新版本 ｜ Windows 10 / 11 x64 ｜ 需 WebView2</sub>
+</p>
+
+<p align="center">
+  <sub>非官方项目，与 Panasonic 无关联 ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager">GitHub 仓库</a> ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases">全部版本</a></sub>
+</p>
 
 ---
 
@@ -14,13 +34,14 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.10 更新内容
+### v1.2.0 更新内容
 
-- **发现页新增「随机探索」**：位于「热门推荐」与「格调分类」之间，随机展示仓库中的 LUT，支持收起 / 展开与「换一批」刷新。
-- **排行页新增列表 / 方格切换**：顶部图标按钮一键切换，方格视图沿用热门推荐同款卡片并展示全部条目。
-- **排行页筛选可折叠**：筛选条支持收起 / 展开，切换视图后保持上次状态。
-- **LUT 管理新增「同步社区信息」**：批量把本地 LUT 与社区条目对齐，补全格调、效果图、原图与社区编号。
-- **LUT 管理新增「一键改名」**：能匹配到社区的条目统一改为「格调 - 社区标题」，重名自动追加序号。
+- **LUT 收藏**：详情面板、列表星标、右键菜单都能收藏；侧栏新增「收藏」视图集中查看。
+- **看该作者**：作者榜点作者或详情面板「看该作者」，直接列出该作者全部作品，筛选条显示作者头像，可一键清除。
+- **作者榜头像**：作者榜每位作者显示社区头像。
+- **发现页「最近更新」**：位于随机探索与格调分类之间，按收录时间展示最新入仓的 LUT。
+- **排行默认方格**：进入排行页直接是方格视图，可随时切回列表。
+- **二级菜单高亮**：发现 / 排行 / 收藏 / 我的下载 当前项高亮显示。
 
 ### 功能
 
@@ -46,7 +67,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -87,13 +108,14 @@ MIT，见 [LICENSE](LICENSE)。
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.10 更新內容
+### v1.2.0 更新內容
 
-- **發現頁新增「隨機探索」**：位於「熱門推薦」與「格調分類」之間，隨機展示倉庫中的 LUT，支援收起 / 展開與「換一批」重新整理。
-- **排行頁新增列表 / 方格切換**：頂端圖示按鈕一鍵切換，方格檢視沿用熱門推薦同款卡片並展示全部條目。
-- **排行頁篩選可折疊**：篩選列支援收起 / 展開，切換檢視後保持上次狀態。
-- **LUT 管理新增「同步社群資訊」**：批次把本機 LUT 與社群條目對齊，補全格調、效果圖、原圖與社群編號。
-- **LUT 管理新增「一鍵改名」**：能對應到社群的條目統一改為「格調 - 社群標題」，重名自動加上序號。
+- **LUT 收藏**：詳情面板、列表星標、右鍵選單都能收藏；側欄新增「收藏」檢視集中查看。
+- **看該作者**：作者榜點作者或詳情面板「看該作者」，直接列出該作者全部作品，篩選列顯示作者頭像，可一鍵清除。
+- **作者榜頭像**：作者榜每位作者顯示社群頭像。
+- **發現頁「最近更新」**：位於隨機探索與格調分類之間，依收錄時間展示最新入庫的 LUT。
+- **排行預設方格**：進入排行頁直接是方格檢視，可隨時切回列表。
+- **二級選單高亮**：發現 / 排行 / 收藏 / 我的下載 目前項目高亮顯示。
 
 ### 功能
 
@@ -118,7 +140,7 @@ MIT，见 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -159,13 +181,14 @@ MIT，見 [LICENSE](LICENSE)。
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.10 更新內容
+### v1.2.0 更新內容
 
-- **發現頁加咗「隨機探索」**：擺喺「熱門推薦」同「格調分類」中間，隨機展示倉庫嘅 LUT，可以收起 / 展開同「換一批」刷新。
-- **排行頁加咗列表 / 方格切換**：頂部圖示掣一撳就切，方格用返熱門推薦同款卡，展示晒全部項目。
-- **排行頁篩選可以折叠**：篩選欄可以收起 / 展開，切咗視圖再返嚟都保持上次狀態。
-- **LUT 管理加咗「同步社群資訊」**：一次過將本機 LUT 同社群條目對齊，補返格調、效果圖、原圖同社群編號。
-- **LUT 管理加咗「一鍵改名」**：對得到社群嘅條目統一改成「格調 - 社群標題」，撞名自動加序號。
+- **LUT 收藏**：詳情面板、列表星標、右鍵選單都可以收藏；側欄加咗「收藏」視圖集中睇。
+- **睇嗰個作者**：作者榜撳作者或者詳情面板「睇嗰個作者」，直接列出佢全部作品，篩選欄有作者頭像，可以一鍵清走。
+- **作者榜頭像**：作者榜每位作者都顯示社群頭像。
+- **發現頁「最近更新」**：擺喺隨機探索同格調分類中間，按收錄時間展示最新入倉嘅 LUT。
+- **排行預設方格**：入排行頁直接係方格，隨時可以切返列表。
+- **二級選單高亮**：發現 / 排行 / 收藏 / 我的下載，而家嗰個會高亮。
 
 ### 功能
 
@@ -190,7 +213,7 @@ MIT，見 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -231,13 +254,14 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.10
+### What's New in v1.2.0
 
-- **Random Discovery on the Discover page**: a new section between "Trending" and "Style Categories" that shows random LUTs from the local repository, with collapse/expand and a "Shuffle" button.
-- **List / Grid toggle on the Ranking page**: switch with one click using the icon buttons at the top; the grid uses the same cards as Trending and shows every entry.
-- **Collapsible filters on the Ranking page**: the filter bar can be collapsed/expanded and remembers your choice across view switches.
-- **"Sync Community Info" in LUT Manager**: batch-align local LUTs with community entries, filling in style, preview, before-image and community code.
-- **"Auto Rename" in LUT Manager**: entries matched to the community are renamed to "Style - Community Title", with automatic numbering for duplicates.
+- **Favorites**: star LUTs from the detail panel, list rows or the right-click menu; a new "Favorites" view collects them in one place.
+- **View this creator**: click a creator in the creator board (or "View this creator" in the detail panel) to list everything they published, with the creator's avatar shown in the filter bar.
+- **Creator avatars**: the creator board now shows each creator's community avatar.
+- **Recently added on Discover**: a new section between Random Discovery and Style Categories, ordered by when each LUT was first indexed.
+- **Grid by default on Ranking**: the ranking page opens in grid view and you can switch back to list at any time.
+- **Highlighted sub-nav**: the current tab (Discover / Ranking / Favorites / My Downloads) is highlighted.
 
 ### Features
 
@@ -262,7 +286,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -303,13 +327,14 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.10 更新内容
+### v1.2.0 更新内容
 
-- **「検出」ページに「ランダム探索」を追加**：「人気おすすめ」と「スタイル分類」の間に配置し、ローカルリポジトリからランダムに LUT を表示。折りたたみ / 展開と「再シャッフル」に対応。
-- **「ランキング」ページにリスト / グリッド切替を追加**：上部のアイコンボタンでワンクリック切替。グリッドは人気おすすめと同じカードを使い、全件を表示します。
-- **「ランキング」ページのフィルターを折りたたみ可能に**：フィルターバーを折りたたみ / 展開でき、表示切替後も前回の状態を保持します。
-- **「LUT 管理」に「コミュニティ情報を同期」を追加**：ローカル LUT とコミュニティの項目を一括で照合し、スタイル・プレビュー・元画像・コミュニティ番号を補完します。
-- **「LUT 管理」に「自動リネーム」を追加**：コミュニティと照合できた項目を「スタイル - コミュニティ名」に統一し、重複名には自動で連番を付けます。
+- **LUT お気に入り**：詳細パネル・一覧の星マーク・右クリックメニューから登録でき、サイドバーの「お気に入り」でまとめて確認できます。
+- **この作者を見る**：作者ランキングの作者、または詳細パネルの「この作者を見る」から、その作者の全作品を一覧表示。フィルターバーに作者のアイコンが表示され、ワンクリックで解除できます。
+- **作者ランキングのアイコン**：各作者のコミュニティアイコンを表示します。
+- **「検出」ページに「最近追加」**：ランダム探索とスタイル分類の間に配置し、登録日時の新しい順に表示します。
+- **ランキングはグリッドが既定**：ランキングページを開くとグリッド表示になり、いつでもリストに切り替えられます。
+- **サブナビのハイライト**：検出 / ランキング / お気に入り / マイダウンロード の現在のタブが強調表示されます。
 
 ### 機能
 
@@ -334,7 +359,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-v1.10-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.10/LUMIX-LUT-Manager-v1.10-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 
