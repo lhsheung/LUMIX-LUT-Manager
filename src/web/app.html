@@ -428,12 +428,12 @@
 <body>
   <div class="top">
     <span class="app" id="btnAbout" title="关于 LUMIX LUT Manager">LUMIX LUT Manager</span>
-    <span class="sig">by lhsheung</span>
+    <span class="sig">by Lau Hing Sheung</span>
     <div class="tabs">
-      <span class="tab" data-tab="install">安装与维护</span>
-      <span class="tab on" data-tab="lut">LUT 管理</span>
-      <span class="tab" data-tab="lab">LUMIX 社区</span>
+      <span class="tab on" data-tab="lab">LUMIX 社区</span>
+      <span class="tab" data-tab="lut">LUT 管理</span>
       <span class="tab" data-tab="settings">设置</span>
+      <span class="tab" data-tab="install">安装与维护（测试）</span>
     </div>
   </div>
 
@@ -464,6 +464,11 @@
           <h3>当前状态</h3>
           <div class="kv"><span>本地索引</span><code id="abCount">—</code></div>
           <div class="kv"><span>缓存占用</span><code id="abDisk">—</code></div>
+        </div>
+        <div class="card">
+          <h3>作者</h3>
+          <div class="kv"><span>Lau Hing Sheung</span><code>lhsheung</code></div>
+          <p class="dim" style="margin:8px 0 0;line-height:1.7">界面、后端与安装器均由本人设计与维护。</p>
         </div>
         <div class="card hl">
           <h3>项目主页</h3>
@@ -699,8 +704,10 @@
         <div class="strow">
           <div class="stl">下载目录</div>
           <div class="str">
-            <input class="pin" id="inDl" readonly>
-            <button class="b ghost" id="btnDlPick">更换</button>
+            <input class="pin" id="inDl" spellcheck="false"
+                   title="可以直接粘贴或输入完整路径，回车生效"
+                   placeholder="可直接输入或粘贴路径，回车生效">
+            <button class="b ghost" id="btnDlPick">选择…</button>
             <button class="b ghost" id="btnDlOpen">打开</button>
           </div>
         </div>
@@ -718,8 +725,10 @@
         <div class="strow">
           <div class="stl">缓存目录 <span class="hint" id="cacheHint"></span></div>
           <div class="str">
-            <input class="pin" id="inCache" readonly>
-            <button class="b ghost" id="btnCachePick">更换</button>
+            <input class="pin" id="inCache" spellcheck="false"
+                   title="可以直接粘贴或输入完整路径，回车生效"
+                   placeholder="可直接输入或粘贴路径，回车生效">
+            <button class="b ghost" id="btnCachePick">选择…</button>
             <button class="b ghost" id="btnCacheOpen">打开</button>
           </div>
         </div>
@@ -776,7 +785,7 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.4.0</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by Lau Hing Sheung · v1.4.2</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
   <div class="toast" id="toast"></div>
@@ -1474,7 +1483,7 @@ function pollTask(id, since) {
 
 /* ───────────── 事件绑定 ───────────── */
 function showTab(k) {
-  if (!["lut", "install", "lab", "settings", "about"].includes(k)) k = "lut";
+  if (!["lut", "install", "lab", "settings", "about"].includes(k)) k = "lab";
   $$(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === k));
   for (const [key, sel] of [["lut", "#page-lut"], ["install", "#page-install"],
                             ["lab", "#page-lab"], ["settings", "#page-settings"],
@@ -2450,11 +2459,28 @@ async function ensureDownloadMode() {
   return m;
 }
 
+const DIR_FIELD = { download: "download_dir", cache: "cache_dir" };
+
+/* 保存目录：路径允许手输 / 粘贴 / 选择框带回；后端负责建目录并校验。
+   失败时回到实际生效的路径，避免界面显示一个根本没生效的目录。 */
+async function applyDir(kind, rawPath) {
+  const val = String(rawPath == null ? "" : rawPath).trim().replace(/^"(.*)"$/, "$1");
+  if (!val) return;
+  const r = await api("/api/settings", { [DIR_FIELD[kind]]: val });
+  if (!r.ok) {
+    toast(r.err || "这个目录不可用", 4600);
+    await loadSettings();
+    return;
+  }
+  await loadSettings();
+  toast(kind === "download" ? "下载目录已更新"
+                            : "缓存目录已更新，重启程序后生效", 4000);
+}
+
 async function pickDir(kind) {
   const r = await api("/api/pickdir", { kind });
-  if (!r.ok || !r.path) return;
-  await saveSetting(kind === "download" ? { download_dir: r.path } : { cache_dir: r.path });
-  await loadSettings();
+  if (!r.ok || !r.path) { toast("没有选择目录", 2000); return; }
+  await applyDir(kind, r.path);
 }
 
 /* 顶栏标题 → 关于页 */
@@ -2481,6 +2507,21 @@ $("#btnDlPick").addEventListener("click", () => pickDir("download"));
 $("#btnDlOpen").addEventListener("click", () => api("/api/lab/dlopen", { path: SET.paths.download || "" }));
 $("#btnCachePick").addEventListener("click", () => pickDir("cache"));
 $("#btnCacheOpen").addEventListener("click", () => api("/api/lab/dlopen", { path: SET.paths.cache || "" }));
+
+/* 目录输入框：可直接改路径。回车 / 失焦时保存，Esc 还原。 */
+for (const [sel, kind] of [["#inDl", "download"], ["#inCache", "cache"]]) {
+  const el = $(sel);
+  if (!el) continue;
+  const cur = () => (kind === "download" ? SET.paths.download : SET.paths.cache) || "";
+  el.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); el.blur(); }
+    if (e.key === "Escape") { el.value = cur(); el.dataset.reverted = "1"; el.blur(); }
+  });
+  el.addEventListener("change", () => {
+    if (el.dataset.reverted) { delete el.dataset.reverted; return; }
+    applyDir(kind, el.value);
+  });
+}
 $("#ckThumb").addEventListener("change", () => saveSetting({ cache_samples: $("#ckThumb").checked }));
 $("#selSync").addEventListener("change", () => saveSetting({ auto_update: $("#selSync").value }));
 
@@ -2762,8 +2803,7 @@ document.addEventListener("scroll", ctxHide, true);
 document.addEventListener("DOMContentLoaded", () => document.body.classList.add("nosel"));
 
 (function initTab() {
-  const q = (location.search + location.hash).toLowerCase();
-  if (!/tab=lab|#lab/.test(q)) return;
+  /* 默认页是 LUMIX 社区；只有带 hash 时才按 hash 进入对应页 */
   const t = document.querySelector('.tab[data-tab="lab"]');
   if (t) setTimeout(() => t.click(), 50);
 })();
@@ -2779,7 +2819,7 @@ document.addEventListener("DOMContentLoaded", () => document.body.classList.add(
   }
   renderSteps();
   loadStyles();                                  // 格调候选（社区全部格调）
-  showTab((location.hash || "").replace("#", "") || "lut");
+  showTab((location.hash || "").replace("#", "") || "lab");
 
   // 心跳 + 关窗信标：窗口一关后端就退出，不留孤儿进程
   setInterval(() => fetch("/api/ping").catch(() => {}), 20000);

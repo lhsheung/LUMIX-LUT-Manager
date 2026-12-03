@@ -17,7 +17,7 @@ import winreg
 from pathlib import Path
 
 APP_NAME = "LUMIX LUT Manager"
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.4.2"
 PUBLISHER = "lhsheung"
 URL = "https://github.com/lhsheung/LUMIX-LUT-Manager"
 EXE_NAME = "LUMIX LUT Manager.exe"

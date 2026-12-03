@@ -71,7 +71,7 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.4.0"
+APP_VER = "1.4.2"
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
 GENRE_LABEL = {"movie": "视频", "still": "照片"}
 GH_OWNER = "lhsheung"
@@ -1890,6 +1890,23 @@ class Handler(BaseHTTPRequestHandler):
 
             if u.path == "/api/settings":
                 if a:
+                    # 目录允许手输/粘贴：先规范化再试建。建不出来就不落盘 ——
+                    # 否则 lut_out() 会静默回退到默认目录，用户以为改成功了。
+                    for key, label in (("download_dir", "下载目录"),
+                                       ("cache_dir", "缓存目录")):
+                        if key not in a:
+                            continue
+                        raw = str(a.get(key) or "").strip().strip('"').strip("'")
+                        if not raw:
+                            a.pop(key, None)      # 空值＝保持原样，不改成空
+                            continue
+                        try:
+                            p = Path(os.path.expandvars(os.path.expanduser(raw)))
+                            p.mkdir(parents=True, exist_ok=True)
+                        except OSError as exc:
+                            return self._json(
+                                {"ok": False, "err": f"{label}无法使用：{exc}"}, 400)
+                        a[key] = str(p)
                     s = X.save_settings(**a)
                     if s.get("cache_samples"):
                         threading.Thread(target=_warm_thumbs, daemon=True).start()

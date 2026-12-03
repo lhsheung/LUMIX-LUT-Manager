@@ -204,12 +204,17 @@ def main() -> int:
     if "--bake" in sys.argv:
         return run_bake(sys.argv[sys.argv.index("--bake") + 1:])
 
-    # WebView2 在部分显卡 / 远程桌面 / 多显示器缩放环境下，渲染进程会崩
-    # （表现为「msedgewebview2 has stopped working」，窗口直接消失）。
-    # 关掉 GPU 加速和沙箱能显著降低崩溃概率；界面是表格为主，性能影响可忽略。
-    os.environ.setdefault(
-        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
-        "--disable-gpu --disable-gpu-compositing --disable-features=UseOzonePlatform --no-sandbox")
+    # WebView2 在部分显卡 / 远程桌面 / 多显示器缩放环境下会白屏，或渲染进程直接崩
+    # （「msedgewebview2 has stopped working」，窗口消失）。
+    # 默认关闭 GPU 加速与沙箱；想要硬件加速就加 --enable-gpu 启动。
+    #
+    # 注意：pywebview 会给 CoreWebView2CreationProperties.AdditionalBrowserArguments
+    # 直接赋值，原生覆盖这个环境变量 —— 所以本机对 pywebview 打了补丁让它合并
+    # （见 _build/patch_pywebview.py）。只设环境变量是不够的。
+    GPU_ARGS = ("--disable-gpu --disable-gpu-compositing "
+                "--disable-features=UseOzonePlatform --no-sandbox")
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (
+        "" if "--enable-gpu" in sys.argv else GPU_ARGS)
 
     if not _acquire_single_instance():
         _info("LUMIX LUT Manager 已经在运行。")
@@ -226,6 +231,10 @@ def main() -> int:
     except Exception as exc:                                   # 极端情况：依赖没打进去
         _fatal(f"界面引擎加载失败：{exc}")
         return 2
+
+    # 排障用：设 LUMIX_DUMP_DOM=<文件路径>，启动 4 秒后把页面里的关键信息写进去。
+    # WebView2 不支持 --remote-debugging-port，白屏时只能靠这个确认页面到底渲染了什么。
+    _dump_dom = os.environ.get("LUMIX_DUMP_DOM", "").strip()
 
     icon = None
     for c in ([Path(getattr(sys, "_MEIPASS", "")) / "app.ico"] if getattr(sys, "_MEIPASS", "") else []) + [here() / "app.ico"]:
@@ -245,21 +254,11 @@ def main() -> int:
         if _mw >= 900 and _mh >= 620:     # 用户手动调过才沿用
             _w, _h = _mw, _mh
     except Exception:
-        pass
-    try:
-        sys.path.insert(0, str(here()))
-        import lab_extra as _cfg          # server.py 里的 X 就是它
-        _st = _cfg.settings()
-        # 只有用户手动调整过（记录尺寸明显小于工作区）才沿用，否则铺满
-        _mw = int(_st.get("win_w") or 0)
-        _mh = int(_st.get("win_h") or 0)
-        if _mw >= 900 and _mh >= 620:
-            _w, _h = _mw, _mh
-    except Exception:
-        pass
+        _cfg = None
     try:
         win = webview.create_window(APP_TITLE, url=url, width=_w, height=_h,
-                                    min_size=(920, 600))
+                                    min_size=(920, 600),
+                                    background_color="#f5f6f8")
 
         def _remember_size():
             """关窗时记住尺寸，然后彻底退出进程。
@@ -288,7 +287,26 @@ def main() -> int:
             win.events.closed += _remember_size
         except Exception:
             pass
-        webview.start(gui="edgechromium", debug=False,
+        def _dom_probe():
+            if not _dump_dom:
+                return
+            import time as _t
+            _t.sleep(4)
+            try:
+                txt = win.evaluate_js(
+                    "JSON.stringify({len:(document.body.innerText||'').length,"
+                    "title:document.title,"
+                    "tabs:[...document.querySelectorAll('.tabs .tab')]"
+                    ".map(t=>[t.dataset.tab,t.textContent.trim(),t.classList.contains('on')]),"
+                    "sig:((document.querySelector('.sig')||{}).textContent||'').trim()})")
+            except Exception as exc:
+                txt = f"ERR {type(exc).__name__}: {exc}"
+            try:
+                Path(_dump_dom).write_text(str(txt), encoding="utf-8")
+            except OSError:
+                pass
+
+        webview.start(_dom_probe, gui="edgechromium", debug=False,
                       private_mode=False,
                       storage_path=str(_storage_dir()),
                       icon=str(icon) if icon else None)

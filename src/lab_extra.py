@@ -156,7 +156,7 @@ def _save(p: Path, obj) -> None:
 
 SETTING_KEYS = ("auto_update", "cache_samples", "last_sync", "detail_lang",
                 "download_dir", "cache_dir", "download_mode", "target_dir",
-                "checked_at", "skip_version")
+                "checked_at", "skip_version", "win_w", "win_h")
 
 
 def settings() -> dict:

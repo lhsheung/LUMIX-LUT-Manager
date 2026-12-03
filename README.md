@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
   <sub>Windows 10 / 11 x64 · 需要 Microsoft Edge WebView2</sub>
 </p>
 
@@ -34,9 +34,11 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.4.0 更新内容
+### v1.4.2 更新内容
 
-- **优化选格调自动改名**：在属性面板选定或输入格调后，机内显示名自动改为「格调-名字」；多选时可一次统一设置。
+- **下载与缓存目录可手动指定**：设置页直接粘贴路径即可，不存在的目录会自动创建。
+- **修复部分机器启动白屏**：默认关闭 GPU 加速（需要硬件加速可用 `--enable-gpu` 启动）。
+- **首页默认进入 LUMIX 社区**，顶部导航顺序调整为：社区 / LUT 管理 / 设置 / 安装与维护（测试）。
 
 ### 功能
 
@@ -51,7 +53,7 @@
   - 一键下载并烘焙入库，或直接**安装到 SD 卡**
 - **LUT 管理**
   - 本地 S5L 列表、机内显示名改名、排序、删除、重建 `S5L.TXT`
-  - **同步社区信息**（批量对齐格调 / 预览图 / 编号）、**一键改名**（格调 + 社区标题） STD-CP200LIKE;CNED2-RaG Film;VLOG-Warming Light
+  - **同步社区信息**（批量对齐格调 / 预览图 / 编号）、**一键改名**（格调 + 社区标题），例如 `STD-CP200LIKE`、`CNED2-RaG Film`、`VLOG-Warming Light`
   - 导出对照表、格调标注
   - 下载件自动套用官方预览图（没有则用渐变占位）
 - **下载即用**
@@ -63,7 +65,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -104,9 +106,11 @@ MIT，见 [LICENSE](LICENSE)。
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.4.0 更新內容
+### v1.4.2 更新內容
 
-- **最佳化選格調自動改名**：在屬性面板選定或輸入格調後，機內顯示名自動改為「格調-名字」；多選時可一次統一設定。
+- **下載與快取目錄可手動指定**：在設定頁直接貼上路徑即可，不存在的目錄會自動建立。
+- **修正部分機器啟動白屏**：預設關閉 GPU 加速（需要硬體加速可用 `--enable-gpu` 啟動）。
+- **首頁預設進入 LUMIX 社群**，頂端導覽順序調整為：社群 / LUT 管理 / 設定 / 安裝與維護（測試）。
 
 ### 功能
 
@@ -134,7 +138,7 @@ MIT，见 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -175,9 +179,11 @@ MIT，見 [LICENSE](LICENSE)。
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.4.0 更新內容
+### v1.4.2 更新內容
 
-- **優化揀格調自動改名**：喺屬性面板揀或者輸入格調之後，機內顯示名會自動變成「格調-名字」；多選可以一次過統一設。
+- **下載同快取目錄可以自己填**：喺設定頁直接貼路徑就得，唔存在嘅資料夾會自動開。
+- **修好部分機開機白屏**：預設熄咗 GPU 加速（想要硬件加速就用 `--enable-gpu` 啟動）。
+- **一開就係 LUMIX 社群**，頂部次序改咗：社群 / LUT 管理 / 設定 / 安裝與維護（測試）。
 
 ### 功能
 
@@ -205,7 +211,7 @@ MIT，見 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -246,9 +252,11 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.4.0
+### What's New in v1.4.2
 
-- **Improved auto-rename on style change**: picking or typing a style in the properties panel renames the in-camera title to "style - name" right away; multi-selection applies it in one go.
+- **Custom download and cache folders**: paste a path directly in Settings; missing folders are created automatically.
+- **Fixed a blank window on some machines**: GPU acceleration is now disabled by default (start with `--enable-gpu` if you want it).
+- **The app now opens on the LUMIX community tab**, with the top navigation reordered to Community / LUT Manager / Settings / Install & Maintenance (beta).
 
 ### Features
 
@@ -276,7 +284,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -317,9 +325,11 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.4.0 更新内容
+### v1.4.2 更新内容
 
-- **スタイル選択時の自動改名を改善**：プロパティパネルでスタイルを選ぶ／入力すると、カメラ内表示名が「スタイル-名前」に自動で変わります。複数選択なら一括設定できます。
+- **ダウンロード／キャッシュ先を手動指定可能**：設定画面にパスを貼り付けるだけで、存在しないフォルダーは自動作成されます。
+- **一部環境での起動時白画面を修正**：GPU アクセラレーションを既定で無効化しました（有効にしたい場合は `--enable-gpu` を付けて起動）。
+- **起動時は LUMIX コミュニティを表示**、上部ナビゲーションを「コミュニティ / LUT 管理 / 設定 / インストールとメンテナンス（テスト）」の順に変更。
 
 ### 機能
 
@@ -347,7 +357,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-v1.4.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.0/LUMIX-LUT-Manager-v1.4.0-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 
