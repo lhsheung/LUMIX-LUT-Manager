@@ -1,0 +1,24 @@
+# 本地构建与运行时产物，不入仓
+dist/
+payload/
+_build/
+_tmp/
+
+# 第三方烘焙脚本：只在本地与打包产物里使用，不发布到仓库
+luminol-build/
+luminol/
+
+# 本机配置与数据
+src/settings.json
+src/cache/
+src/sd_backups/
+*.log
+
+# 本机快捷方式
+run-debug.bat
+启动调试程序.bat
+
+# Python 缓存
+__pycache__/
+*.pyc
+_build_inst/

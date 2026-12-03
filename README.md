@@ -2,6 +2,9 @@
 
 <p align="center"><img src="docs/icon.png" width="110" height="110" alt="LUMIX LUT Manager"></p>
 
+> 面向松下 LUMIX 相机的 **LUT 管理工具**：浏览 LUMIX Lab 社区 → 下载 `.cube` → 烘焙为机内 S5L → 写入相机，一条龙完成。
+> *A desktop LUT manager for Panasonic LUMIX cameras — browse, download, bake and install in one flow.*
+
 > 版本：**v1.3.0** ｜ 仓库：<https://github.com/lhsheung/LUMIX-LUT-Manager> ｜ 非官方，与 Panasonic 无关联。
 
 > **下载 / Download：** [安装版 (setup.exe)](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe) ｜ [全部版本](https://github.com/lhsheung/LUMIX-LUT-Manager/releases)
