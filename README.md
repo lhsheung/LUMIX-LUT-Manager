@@ -120,8 +120,6 @@ MIT，见 [LICENSE](LICENSE)。
 - **發現頁「最近更新」**：依收錄時間展示最新入庫的 LUT。
 - **排行預設方格**：進入排行頁即為方格檢視，可切回列表。
 - **安裝到 SD 卡**：詳情、我的下載、右鍵選單一鍵寫入相機卡；本機有 S5L 直接複製，只有 .cube 時現場轉換。
-- **首次下載引導**：首次下載先選擇「寫入 SD 卡」或「只存下載資料夾」。
-- **視窗尺寸**：預設 1600×1050，手動調整後自動記住。
 
 ### 功能
 
@@ -198,8 +196,6 @@ MIT，見 [LICENSE](LICENSE)。
 - **發現頁「最近更新」**：按收錄時間展示最新入倉嘅 LUT。
 - **排行預設方格**：入排行頁直接係方格，可以切返列表。
 - **安裝到 SD 卡**：詳情、我的下載、右鍵選單一撳就寫入相機卡；本機有 S5L 直接複製，淨係得 .cube 就即場轉。
-- **首次下載引導**：第一次下載先問你「寫入 SD 卡」定「淨係存下載資料夾」。
-- **窗口尺寸**：預設 1600×1050，手動調完會記住。
 
 ### 功能
 
@@ -276,8 +272,6 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 - **Recently added**: a section on Discover ordered by when each LUT was first indexed.
 - **Grid by default on Ranking**: opens in grid view; switch back to list anytime.
 - **Install to SD card**: install from the detail panel, My Downloads or the context menu. Existing S5L files are copied; a .cube is converted on the spot.
-- **First-download guide**: choose "write to SD card" or "keep the .cube only" on the first download.
-- **Window size**: defaults to 1600×1050 and remembers manual resizing.
 
 ### Features
 
@@ -354,8 +348,6 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 - **「最近追加」**：登録日時の新しい順に表示するセクションを「検出」に追加しました。
 - **ランキングはグリッドが既定**：グリッド表示で開き、いつでもリストに切り替えられます。
 - **SD カードへインストール**：詳細パネル・マイダウンロード・右クリックメニューから書き込み可能。S5L があればコピー、.cube のみならその場で変換します。
-- **初回ダウンロードの案内**：初回は「SD カードへ書き込む」か「.cube のみ保存」かを選択できます。
-- **ウィンドウサイズ**：既定は 1600×1050。手動で変更すると記憶されます。
 
 ### 機能
 
