@@ -1,30 +1,12 @@
-<p align="center">
-  <a href="#简体中文">简体中文</a> ·
-  <a href="#繁體中文">繁體中文</a> ·
-  <a href="#粵語">粵語</a> ·
-  <a href="#english">English</a> ·
-  <a href="#日本語">日本語</a>
-</p>
+# LUMIX LUT Manager
 
-<h1 align="center">LUMIX LUT Manager</h1>
+<p align="center"><img src="docs/icon.png" width="110" height="110" alt="LUMIX LUT Manager"></p>
 
-<p align="center">
-  <img src="docs/icon.png" width="120" height="120" alt="LUMIX LUT Manager">
-</p>
+> 版本：**v1.3.0** ｜ 仓库：<https://github.com/lhsheung/LUMIX-LUT-Manager> ｜ 非官方，与 Panasonic 无关联。
 
-<p align="center">
-  面向松下 LUMIX 相机的 <b>LUT 管理工具</b>。<br>
-  浏览 LUMIX Lab 社区 → 下载 .cube → 烘焙成机内 S5L → 写入相机，一条龙完成。
-</p>
+> **下载 / Download：** [安装版 (setup.exe)](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe) ｜ [全部版本](https://github.com/lhsheung/LUMIX-LUT-Manager/releases)
 
-<p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe"><b>⬇️ 下载最新版 · Download for Windows</b></a><br>
-  <sub>永久链接 · 始终指向最新版本 ｜ Windows 10 / 11 x64 ｜ 需 Microsoft Edge WebView2</sub>
-</p>
-
-<p align="center">
-  <sub>非官方项目，与 Panasonic 无关联 ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager">GitHub 仓库</a> ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases">全部版本</a></sub>
-</p>
+**语言 / Language：** [简体中文](#简体中文) ｜ [繁體中文](#繁體中文) ｜ [粵語](#粵語) ｜ [English](#english) ｜ [日本語](#日本語)
 
 ---
 
@@ -36,10 +18,13 @@
 
 ### v1.3.0 更新内容
 
-- **安装到 SD 卡**：详情面板、我的下载、右键菜单均可一键把 LUT 写入相机卡；本地已有 S5L 直接复制，只有 .cube 时现场转换。
-- **卡片右键菜单**：发现页与方格视图的卡片也支持右键，可直接下载、安装、收藏、查看作者。
-- **首次下载引导**：第一次下载时会先让你选择「写入 SD 卡」还是「只存下载文件夹」，之后随时可在设置里更改。
-- **收藏入口**：除列表星标外，卡片右键菜单也能收藏。
+- **LUT 收藏**：详情面板、列表星标、右键菜单均可收藏，侧栏「收藏」集中查看。
+- **看该作者**：作者榜或详情面板一键列出该作者全部作品，筛选条显示作者头像。
+- **作者榜头像**：作者榜显示社区头像。
+- **发现页「最近更新」**：按收录时间展示最新入仓的 LUT。
+- **排行默认方格**：进入排行页即为方格视图，可切回列表。
+- **安装到 SD 卡**：详情、我的下载、右键菜单一键写入相机卡；本地有 S5L 直接复制，只有 .cube 时现场转换。
+- **首次下载引导**：首次下载先选择「写入 SD 卡」或「只存下载文件夹」。
 - **窗口尺寸**：默认 1600×1050，手动调整后自动记住。
 
 ### 功能
@@ -47,9 +32,12 @@
 - **LUMIX 社区**
   - 发现：热门推荐（按下载量）、**随机探索**（仓库随机 + 换一批）、格调分类宫格（按真实`photo_style`分类）
   - 排行：**LUT 榜**（按下载量）/ **作者榜**（按作者总下载量）；列表 / 方格视图切换
+  - **最近更新**：按收录时间展示最新入仓的 LUT
+  - **收藏**：星标 / 右键收藏，侧栏「收藏」集中查看
+  - **看该作者**：列出该作者全部作品，筛选条带作者头像
   - 筛选：来源 / 题材 / 格调 / 国家，多选 + 实时分面计数，可折叠
   - 搜索：标题 / 作者 / 简介，实时建议
-  - 一键下载并烘焙入库
+  - 一键下载并烘焙入库，或直接**安装到 SD 卡**
 - **LUT 管理**
   - 本地 S5L 列表、机内显示名改名、排序、删除、重建 `S5L.TXT`
   - **同步社区信息**（批量对齐格调 / 预览图 / 编号）、**一键改名**（格调 + 社区标题）
@@ -66,7 +54,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -109,10 +97,13 @@ MIT，见 [LICENSE](LICENSE)。
 
 ### v1.3.0 更新內容
 
-- **安裝到 SD 卡**：詳情面板、我的下載、右鍵選單均可一鍵把 LUT 寫入相機卡；本機已有 S5L 直接複製，只有 .cube 時現場轉換。
-- **卡片右鍵選單**：發現頁與方格檢視的卡片也支援右鍵，可直接下載、安裝、收藏、檢視作者。
-- **首次下載引導**：第一次下載時會先讓你選擇「寫入 SD 卡」或「只存下載資料夾」，之後隨時可在設定裡更改。
-- **收藏入口**：除列表星標外，卡片右鍵選單也能收藏。
+- **LUT 收藏**：詳情面板、列表星標、右鍵選單均可收藏，側欄「收藏」集中查看。
+- **看該作者**：作者榜或詳情面板一鍵列出該作者全部作品，篩選列顯示作者頭像。
+- **作者榜頭像**：作者榜顯示社群頭像。
+- **發現頁「最近更新」**：依收錄時間展示最新入庫的 LUT。
+- **排行預設方格**：進入排行頁即為方格檢視，可切回列表。
+- **安裝到 SD 卡**：詳情、我的下載、右鍵選單一鍵寫入相機卡；本機有 S5L 直接複製，只有 .cube 時現場轉換。
+- **首次下載引導**：首次下載先選擇「寫入 SD 卡」或「只存下載資料夾」。
 - **視窗尺寸**：預設 1600×1050，手動調整後自動記住。
 
 ### 功能
@@ -120,6 +111,9 @@ MIT，见 [LICENSE](LICENSE)。
 - **LUMIX 社群**
   - 探索：熱門推薦（依下載量）、風格分類宮格（依真實`photo_style`分類）
   - 排行：**LUT 榜**（依下載量）/ **作者榜**（依作者總下載量）
+  - **最近更新**：依收錄時間展示最新入庫的 LUT
+  - **收藏**：星標 / 右鍵收藏，側欄「收藏」集中查看
+  - **看該作者**：列出該作者全部作品，篩選列帶作者頭像
   - 篩選：來源 / 題材 / 風格 / 國家，可多選 + 即時分面計數
   - 搜尋：標題 / 作者 / 簡介，即時建議
   - 一鍵下載並烘焙入庫
@@ -138,7 +132,7 @@ MIT，见 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -181,10 +175,13 @@ MIT，見 [LICENSE](LICENSE)。
 
 ### v1.3.0 更新內容
 
-- **安裝到 SD 卡**：詳情面板、我的下載、右鍵選單都可以一撳就寫入相機卡；本機有 S5L 就直接複製，淨係得 .cube 就即場轉。
-- **卡片右鍵選單**：發現頁同方格視圖嘅卡片都支援右鍵，可以直接下載、安裝、收藏、睇作者。
-- **首次下載引導**：第一次下載會先問你「寫入 SD 卡」定「淨係存下載資料夾」，之後可以喺設定改。
-- **收藏入口**：除咗列表星標，卡片右鍵選單都收藏得。
+- **LUT 收藏**：詳情面板、列表星標、右鍵選單都收藏得，側欄「收藏」集中睇。
+- **睇嗰個作者**：作者榜或者詳情面板一撳就列出佢全部作品，篩選欄有作者頭像。
+- **作者榜頭像**：作者榜顯示社群頭像。
+- **發現頁「最近更新」**：按收錄時間展示最新入倉嘅 LUT。
+- **排行預設方格**：入排行頁直接係方格，可以切返列表。
+- **安裝到 SD 卡**：詳情、我的下載、右鍵選單一撳就寫入相機卡；本機有 S5L 直接複製，淨係得 .cube 就即場轉。
+- **首次下載引導**：第一次下載先問你「寫入 SD 卡」定「淨係存下載資料夾」。
 - **窗口尺寸**：預設 1600×1050，手動調完會記住。
 
 ### 功能
@@ -192,6 +189,9 @@ MIT，見 [LICENSE](LICENSE)。
 - **LUMIX 社群**
   - 發現：熱門推薦（按下載量）、格調分類宮格（按真實`photo_style`分類）
   - 排行：**LUT 榜**（按下載量）/ **作者榜**（按作者總下載量）
+  - **最近更新**：按收錄時間展示最新入倉嘅 LUT
+  - **收藏**：星標 / 右鍵收藏，側欄「收藏」集中睇
+  - **睇嗰個作者**：列出佢全部作品，篩選欄有作者頭像
   - 篩選：來源 / 題材 / 格調 / 國家，可以多選 + 即時分面計數
   - 搜尋：標題 / 作者 / 簡介，即時建議
   - 一鍵下載再烘焙入庫
@@ -210,7 +210,7 @@ MIT，見 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -253,19 +253,13 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### What's New in v1.3.0
 
-- **Favorites**: star LUTs from the detail panel, list rows or the right-click menu; a new "Favorites" view collects them in one place.
-- **View this creator**: click a creator in the creator board (or "View this creator" in the detail panel) to list everything they published, with the creator's avatar shown in the filter bar.
-- **Creator avatars**: the creator board now shows each creator's community avatar.
-- **Recently added on Discover**: a new section between Random Discovery and Style Categories, ordered by when each LUT was first indexed.
-- **Grid by default on Ranking**: the ranking page opens in grid view and you can switch back to list at any time.
-- **Highlighted sub-nav**: the current tab (Discover / Ranking / Favorites / My Downloads) is highlighted.
-
-### What's New in v1.3.0
-
-- **Install to SD card**: install a LUT straight onto the camera card from the detail panel, My Downloads, or the context menu. Existing S5L files are copied; a .cube is converted on the spot.
-- **Context menu on cards**: cards on Discover and the grid views now have a right-click menu for download, install, favorite and creator.
-- **First-download guide**: the first download asks whether to write to the SD card or keep the .cube only. Changeable later in Settings.
-- **Favorite everywhere**: cards can be favorited from their context menu, not just the list star.
+- **Favorites**: star LUTs from the detail panel, list rows or the context menu, and review them in the Favorites view.
+- **View this creator**: list everything a creator published, with their avatar shown in the filter bar.
+- **Creator avatars**: the creator board now shows community avatars.
+- **Recently added**: a section on Discover ordered by when each LUT was first indexed.
+- **Grid by default on Ranking**: opens in grid view; switch back to list anytime.
+- **Install to SD card**: install from the detail panel, My Downloads or the context menu. Existing S5L files are copied; a .cube is converted on the spot.
+- **First-download guide**: choose "write to SD card" or "keep the .cube only" on the first download.
 - **Window size**: defaults to 1600×1050 and remembers manual resizing.
 
 ### Features
@@ -273,6 +267,9 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 - **LUMIX Community**
   - Discover: trending picks (by downloads), style grid (grouped by the real `photo_style`)
   - Ranking: **LUT board** (by downloads) / **Creator board** (by total downloads)
+  - **Recently added**: newest LUTs by index time
+  - **Favorites**: star or right-click to favorite, collected in the Favorites view
+  - **View this creator**: list a creator's works, with their avatar in the filter bar
   - Filter: source / genre / style / country, multi-select with live facet counts
   - Search: title / creator / description, with live suggestions
   - One-click download and bake into your library
@@ -291,7 +288,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -334,10 +331,13 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### v1.3.0 更新内容
 
-- **SD カードへインストール**：詳細パネル・マイダウンロード・右クリックメニューから、LUT をカメラのカードへ直接書き込めます。S5L があればコピー、.cube のみならその場で変換します。
-- **カードの右クリックメニュー**：「検出」とグリッド表示のカードでも右クリックでき、ダウンロード・インストール・お気に入り・作者表示が可能です。
-- **初回ダウンロードの案内**：初回は「SD カードへ書き込む」か「.cube のみ保存」かを選択できます。設定でいつでも変更可能です。
-- **お気に入りの入口**：一覧の星マークに加え、カードの右クリックメニューからも登録できます。
+- **LUT お気に入り**：詳細パネル・一覧の星・右クリックメニューから登録でき、「お気に入り」でまとめて確認できます。
+- **この作者を見る**：作者ランキングや詳細パネルから、その作者の全作品を一覧表示。フィルターバーに作者アイコンが表示されます。
+- **作者ランキングのアイコン**：各作者のコミュニティアイコンを表示します。
+- **「最近追加」**：登録日時の新しい順に表示するセクションを「検出」に追加しました。
+- **ランキングはグリッドが既定**：グリッド表示で開き、いつでもリストに切り替えられます。
+- **SD カードへインストール**：詳細パネル・マイダウンロード・右クリックメニューから書き込み可能。S5L があればコピー、.cube のみならその場で変換します。
+- **初回ダウンロードの案内**：初回は「SD カードへ書き込む」か「.cube のみ保存」かを選択できます。
 - **ウィンドウサイズ**：既定は 1600×1050。手動で変更すると記憶されます。
 
 ### 機能
@@ -345,6 +345,9 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 - **LUMIX コミュニティ**
   - 発見：人気ランキング（ダウンロード数順）、スタイル別グリッド（実際の `photo_style` で分類）
   - ランキング：**LUT ランキング**（ダウンロード数順）/ **作者ランキング**（作者の総ダウンロード数順）
+  - **最近追加**：登録日時の新しい順に表示
+  - **お気に入り**：星・右クリックで登録し、「お気に入り」でまとめて確認
+  - **この作者を見る**：作者の全作品を一覧表示、フィルターバーにアイコン
   - フィルタ：ソース / ジャンル / スタイル / 国、複数選択 + リアルタイムのファセット件数
   - 検索：タイトル / 作者 / 説明、リアルタイム候補表示
   - ワンクリックでダウンロードし、ライブラリへ書き出し
@@ -363,7 +366,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.3.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.3.0/LUMIX-LUT-Manager-v1.3.0-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 
