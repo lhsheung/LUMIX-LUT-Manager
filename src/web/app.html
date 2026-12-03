@@ -626,6 +626,7 @@
           <span class="grow"></span>
           <button class="b ghost" id="labAuthorBtn">看该作者</button>
           <button class="b ghost" id="labFavBtn" title="收藏 / 取消收藏">☆ 收藏</button>
+          <button class="b ghost" id="labInstallBtn" title="把这条 LUT 装进 SD 卡">安装到 SD 卡</button>
           <button class="b pri" id="labDownloadBtn" style="margin-left:6px">下载 .cube</button>
         </div>
         <div class="form" id="labForm">
@@ -760,7 +761,7 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.2.0</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by lhsheung · v1.3.0</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
   <div class="toast" id="toast"></div>
@@ -1539,7 +1540,8 @@ const V = { mode: "grid", view: "discover", sel: null, selItem: null, rows: [], 
             genre: "", style: "", country: "", creator: "", kw: "", sort: "downloads", src: "",
             facets: null, syncing: false, hist: [], settings: {}, search: null,
             rankBoard: "lut", discoverGenre: "", stylesExpanded: true, randomOpen: true,
-            favs: new Set(), creatorName: "", creatorIcon: "" };
+            favs: new Set(), creatorName: "", creatorIcon: "",
+            hotRows: [], rndRows: [], recentRows: [] };
 
 const labImg = p => (p ? (p.startsWith("http") ? p : LAB_HOST + p) : "");
 const gLabel = g => (g === "movie" ? "视频" : g === "still" ? "照片" : (g || "—"));
@@ -1691,6 +1693,7 @@ async function renderRecent() {
   const rows = r.rows || [];
   if (!rows.length) { box.innerHTML = '<span class="dim">还没有数据，先「同步索引」</span>'; return; }
   box.dataset.loaded = "1";
+  V.recentRows = rows;
   box.innerHTML = rows.map((x, i) => lutCardHtml(x, i)).join("");
   bindLutCards(box, rows);
 }
@@ -1703,6 +1706,7 @@ async function renderRandom(force) {
   const rows = r.rows || [];
   if (!rows.length) { box.innerHTML = '<span class="dim">还没有数据，先「同步索引」</span>'; return; }
   box.dataset.loaded = "1";
+  V.rndRows = rows;
   box.innerHTML = rows.map((x, i) => lutCardHtml(x, i)).join("");
   bindLutCards(box, rows);
 }
@@ -1714,6 +1718,7 @@ async function renderHot() {
   const r = await api("/api/lab/ranking", { genre, limit: genre ? 40 : 8 });
   const rows = r.rows || [];
   if (!rows.length) { box.innerHTML = '<span class="dim">还没有数据，先「同步索引」</span>'; return; }
+  V.hotRows = rows;
   box.innerHTML = rows.map((x, i) => lutCardHtml(x, i)).join("");
   bindLutCards(box, rows);
 }
@@ -1813,7 +1818,8 @@ function renderLab() {
     if (_c) { _c.style.display = "grid"; renderCards(); }
   } else {
     if (_c) { _c.style.display = "none"; _c.innerHTML = ""; }
-    if (_tw) _tw.style.display = "block";
+    // 表格只在排行 / 收藏视图出现；发现页与我的下载不能把它显出来
+    if (_tw) _tw.style.display = (V.view === "rank" || V.view === "fav") ? "block" : "none";
   }
   const tb = $("#labRows");
   tb.innerHTML = "";
@@ -2028,10 +2034,15 @@ async function loadDownloads() {
         <div class="dl-p">${esc(x.display_path)}</div>
         <div class="dim">${esc(x.creator_name || "")}${x.creator_name ? " · " : ""}${fmtBytes(x.bytes)} · ${fmtTime(x.saved_at)}</div>
         <span class="grow"></span>
+        <button class="b ghost" data-dlinstall="${i}" title="装进 SD 卡">安装到 SD 卡</button>
         <button class="b ghost" data-dlopen="${i}">定位文件</button>
         <button class="b ghost" data-dlcopy="${i}">复制路径</button>
         <button class="b ghost" data-dlrm="${i}">删除记录</button>
       </div>`).join("")}</div>`;
+  box.querySelectorAll("[data-dlinstall]").forEach(b => b.addEventListener("click", async () => {
+    const x = rows[+b.dataset.dlinstall];
+    await installToSd(x.code || "", x.display_path || "", b);
+  }));
   box.querySelectorAll("[data-dlopen]").forEach(b => b.addEventListener("click", async () => {
     const res = await api("/api/lab/dlexplore", { path: rows[+b.dataset.dlopen].display_path });
     if (!res.ok) toast(res.err || "文件不存在");
@@ -2371,9 +2382,10 @@ function selectedLabRow() {
 
 async function doLabDownload(mode) {
   // 顺序很重要：先定「下载去向」，再校验有没有选中。
-  // 以前先校验选中，未选中就直接返回提示，用户根本看不到首次下载的说明窗。
   let m = mode;
-  if (!m) {
+  if (!SET.loaded) { try { await loadSettings(); } catch (_) {} }
+  if (!SET.s.download_mode) {
+    // 首次下载：不管从哪个入口（详情按钮 / 右键快捷项）都要先让用户选一次
     try {
       m = await ensureDownloadMode();
     } catch (e) {
@@ -2381,6 +2393,8 @@ async function doLabDownload(mode) {
       return;
     }
     if (!m) return;                                   // 用户关掉了说明窗
+  } else if (!m) {
+    m = SET.s.download_mode;
   }
   const r = selectedLabRow();
   if (!r) { toast("请先在左侧列表中选择一条 LUT，再执行下载", 3200); return; }
@@ -2416,6 +2430,30 @@ async function doLabDownload(mode) {
     }
   } catch (err) { toast("下载失败：" + err.message); }
   btn.disabled = false; btn.textContent = "下载 .cube";
+}
+
+$("#labInstallBtn").addEventListener("click", async () => {
+  const r = selectedLabRow();
+  if (!r) { toast("请先选择一条 LUT", 2600); return; }
+  await installToSd(r.code || "", "", $("#labInstallBtn"));
+});
+
+/* 安装到 SD 卡：本地有 S5L 就复制，只有 .cube 就现场烘焙 */
+async function installToSd(code, cube, btn) {
+  const label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "安装中…"; }
+  try {
+    const res = await api("/api/lab/install", { code: code || "", cube: cube || "" });
+    if (res.ok) {
+      toast(`已装到 SD 卡：${res.slot ? res.slot + ". " : ""}${res.file}`);
+    } else {
+      toast(res.err || "安装失败", 3600);
+    }
+  } catch (e) {
+    toast("安装失败：" + ((e && e.message) || e), 3600);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+  }
 }
 
 $("#labDownloadBtn").addEventListener("click", () => doLabDownload());
@@ -2465,6 +2503,35 @@ function ctxHide() { $("#ctxmenu").classList.remove("on"); }
 
 window.addEventListener("contextmenu", e => {
   e.preventDefault();
+  // 卡片（发现页热门 / 随机 / 最近更新、排行方格）也要能右键
+  const card = e.target.closest(".hotcard");
+  if (card && card.parentElement) {
+    const box = card.parentElement;
+    // 卡片索引对应各视图自己的数据源
+    const pool = box.id === "hotGrid" ? V.hotRows
+      : box.id === "randomGrid" ? V.rndRows
+      : box.id === "recentGrid" ? V.recentRows
+      : box.id === "labCards" ? V.rows : null;
+    const r = pool && pool[+card.dataset.i];
+    if (r) {
+      V.sel = r.code; V.selItem = r; renderDetail(r);
+      ctxShow(e.clientX, e.clientY, [
+        { label: "下载 → 格式转换并写入 SD 卡", run: () => doLabDownload("sd") },
+        { label: "下载 → 只存下载文件夹", run: () => doLabDownload("folder") },
+        { label: "安装到 SD 卡（用本地文件）", run: () => installToSd(r.code) },
+        "-",
+        { label: V.favs.has(r.code) ? "★ 取消收藏" : "☆ 收藏该 LUT",
+          run: () => toggleFav(r.code) },
+        { label: "看该作者的全部",
+          run: () => showCreator(r.creator_code, r.creator_name, r.creator_icon),
+          dis: !r.creator_code },
+        "-",
+        { label: "复制标题", run: () => { navigator.clipboard?.writeText(r.title || ""); toast("已复制到剪贴板"); } },
+        { label: "复制编号", run: () => { navigator.clipboard?.writeText(r.code || ""); toast("已复制到剪贴板"); } },
+      ]);
+      return;
+    }
+  }
   const row = e.target.closest("tr.labrow, tr.sel-tb");
   if (row && row.dataset.code) {
     const r = V.rows.find(x => x.code === row.dataset.code);
@@ -2473,6 +2540,7 @@ window.addEventListener("contextmenu", e => {
       ctxShow(e.clientX, e.clientY, [
         { label: "下载 → 格式转换并写入 SD 卡", run: () => doLabDownload("sd") },
         { label: "下载 → 只存下载文件夹", run: () => doLabDownload("folder") },
+        { label: "安装到 SD 卡（用本地文件）", run: () => installToSd(r.code) },
         "-",
         { label: V.favs.has(r.code) ? "★ 取消收藏" : "☆ 收藏该 LUT",
           run: () => toggleFav(r.code) },

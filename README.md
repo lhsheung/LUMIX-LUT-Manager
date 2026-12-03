@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/latest/download/LUMIX-LUT-Manager-setup.exe"><b>⬇️ 下载最新版 · Download for Windows</b></a><br>
-  <sub>当前版本 <b>v1.2.0</b> ｜ 永久链接，始终指向最新版本 ｜ Windows 10 / 11 x64 ｜ 需 WebView2</sub>
+  <sub>永久链接 · 始终指向最新版本 ｜ Windows 10 / 11 x64 ｜ 需 Microsoft Edge WebView2</sub>
 </p>
 
 <p align="center">
@@ -34,14 +34,13 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.2.0 更新内容
+### v1.3.0 更新内容
 
-- **LUT 收藏**：详情面板、列表星标、右键菜单都能收藏；侧栏新增「收藏」视图集中查看。
-- **看该作者**：作者榜点作者或详情面板「看该作者」，直接列出该作者全部作品，筛选条显示作者头像，可一键清除。
-- **作者榜头像**：作者榜每位作者显示社区头像。
-- **发现页「最近更新」**：位于随机探索与格调分类之间，按收录时间展示最新入仓的 LUT。
-- **排行默认方格**：进入排行页直接是方格视图，可随时切回列表。
-- **二级菜单高亮**：发现 / 排行 / 收藏 / 我的下载 当前项高亮显示。
+- **安装到 SD 卡**：详情面板、我的下载、右键菜单均可一键把 LUT 写入相机卡；本地已有 S5L 直接复制，只有 .cube 时现场转换。
+- **卡片右键菜单**：发现页与方格视图的卡片也支持右键，可直接下载、安装、收藏、查看作者。
+- **首次下载引导**：第一次下载时会先让你选择「写入 SD 卡」还是「只存下载文件夹」，之后随时可在设置里更改。
+- **收藏入口**：除列表星标外，卡片右键菜单也能收藏。
+- **窗口尺寸**：默认 1600×1050，手动调整后自动记住。
 
 ### 功能
 
@@ -108,14 +107,13 @@ MIT，见 [LICENSE](LICENSE)。
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.2.0 更新內容
+### v1.3.0 更新內容
 
-- **LUT 收藏**：詳情面板、列表星標、右鍵選單都能收藏；側欄新增「收藏」檢視集中查看。
-- **看該作者**：作者榜點作者或詳情面板「看該作者」，直接列出該作者全部作品，篩選列顯示作者頭像，可一鍵清除。
-- **作者榜頭像**：作者榜每位作者顯示社群頭像。
-- **發現頁「最近更新」**：位於隨機探索與格調分類之間，依收錄時間展示最新入庫的 LUT。
-- **排行預設方格**：進入排行頁直接是方格檢視，可隨時切回列表。
-- **二級選單高亮**：發現 / 排行 / 收藏 / 我的下載 目前項目高亮顯示。
+- **安裝到 SD 卡**：詳情面板、我的下載、右鍵選單均可一鍵把 LUT 寫入相機卡；本機已有 S5L 直接複製，只有 .cube 時現場轉換。
+- **卡片右鍵選單**：發現頁與方格檢視的卡片也支援右鍵，可直接下載、安裝、收藏、檢視作者。
+- **首次下載引導**：第一次下載時會先讓你選擇「寫入 SD 卡」或「只存下載資料夾」，之後隨時可在設定裡更改。
+- **收藏入口**：除列表星標外，卡片右鍵選單也能收藏。
+- **視窗尺寸**：預設 1600×1050，手動調整後自動記住。
 
 ### 功能
 
@@ -181,14 +179,13 @@ MIT，見 [LICENSE](LICENSE)。
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.2.0 更新內容
+### v1.3.0 更新內容
 
-- **LUT 收藏**：詳情面板、列表星標、右鍵選單都可以收藏；側欄加咗「收藏」視圖集中睇。
-- **睇嗰個作者**：作者榜撳作者或者詳情面板「睇嗰個作者」，直接列出佢全部作品，篩選欄有作者頭像，可以一鍵清走。
-- **作者榜頭像**：作者榜每位作者都顯示社群頭像。
-- **發現頁「最近更新」**：擺喺隨機探索同格調分類中間，按收錄時間展示最新入倉嘅 LUT。
-- **排行預設方格**：入排行頁直接係方格，隨時可以切返列表。
-- **二級選單高亮**：發現 / 排行 / 收藏 / 我的下載，而家嗰個會高亮。
+- **安裝到 SD 卡**：詳情面板、我的下載、右鍵選單都可以一撳就寫入相機卡；本機有 S5L 就直接複製，淨係得 .cube 就即場轉。
+- **卡片右鍵選單**：發現頁同方格視圖嘅卡片都支援右鍵，可以直接下載、安裝、收藏、睇作者。
+- **首次下載引導**：第一次下載會先問你「寫入 SD 卡」定「淨係存下載資料夾」，之後可以喺設定改。
+- **收藏入口**：除咗列表星標，卡片右鍵選單都收藏得。
+- **窗口尺寸**：預設 1600×1050，手動調完會記住。
 
 ### 功能
 
@@ -254,7 +251,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.2.0
+### What's New in v1.3.0
 
 - **Favorites**: star LUTs from the detail panel, list rows or the right-click menu; a new "Favorites" view collects them in one place.
 - **View this creator**: click a creator in the creator board (or "View this creator" in the detail panel) to list everything they published, with the creator's avatar shown in the filter bar.
@@ -262,6 +259,14 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 - **Recently added on Discover**: a new section between Random Discovery and Style Categories, ordered by when each LUT was first indexed.
 - **Grid by default on Ranking**: the ranking page opens in grid view and you can switch back to list at any time.
 - **Highlighted sub-nav**: the current tab (Discover / Ranking / Favorites / My Downloads) is highlighted.
+
+### What's New in v1.3.0
+
+- **Install to SD card**: install a LUT straight onto the camera card from the detail panel, My Downloads, or the context menu. Existing S5L files are copied; a .cube is converted on the spot.
+- **Context menu on cards**: cards on Discover and the grid views now have a right-click menu for download, install, favorite and creator.
+- **First-download guide**: the first download asks whether to write to the SD card or keep the .cube only. Changeable later in Settings.
+- **Favorite everywhere**: cards can be favorited from their context menu, not just the list star.
+- **Window size**: defaults to 1600×1050 and remembers manual resizing.
 
 ### Features
 
@@ -327,14 +332,13 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.2.0 更新内容
+### v1.3.0 更新内容
 
-- **LUT お気に入り**：詳細パネル・一覧の星マーク・右クリックメニューから登録でき、サイドバーの「お気に入り」でまとめて確認できます。
-- **この作者を見る**：作者ランキングの作者、または詳細パネルの「この作者を見る」から、その作者の全作品を一覧表示。フィルターバーに作者のアイコンが表示され、ワンクリックで解除できます。
-- **作者ランキングのアイコン**：各作者のコミュニティアイコンを表示します。
-- **「検出」ページに「最近追加」**：ランダム探索とスタイル分類の間に配置し、登録日時の新しい順に表示します。
-- **ランキングはグリッドが既定**：ランキングページを開くとグリッド表示になり、いつでもリストに切り替えられます。
-- **サブナビのハイライト**：検出 / ランキング / お気に入り / マイダウンロード の現在のタブが強調表示されます。
+- **SD カードへインストール**：詳細パネル・マイダウンロード・右クリックメニューから、LUT をカメラのカードへ直接書き込めます。S5L があればコピー、.cube のみならその場で変換します。
+- **カードの右クリックメニュー**：「検出」とグリッド表示のカードでも右クリックでき、ダウンロード・インストール・お気に入り・作者表示が可能です。
+- **初回ダウンロードの案内**：初回は「SD カードへ書き込む」か「.cube のみ保存」かを選択できます。設定でいつでも変更可能です。
+- **お気に入りの入口**：一覧の星マークに加え、カードの右クリックメニューからも登録できます。
+- **ウィンドウサイズ**：既定は 1600×1050。手動で変更すると記憶されます。
 
 ### 機能
 

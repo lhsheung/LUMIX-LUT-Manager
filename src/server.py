@@ -70,7 +70,7 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.2.0"
+APP_VER = "1.3.0"
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
 GENRE_LABEL = {"movie": "视频", "still": "照片"}
 GH_OWNER = "lhsheung"
@@ -924,6 +924,96 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
             "grid": grid, "orig": name}
 
 
+def install_to_sd(code: str = "", cube: str = "") -> dict:
+    """把一个已下载的 LUT 装到 SD 卡（target_dir）。
+
+    优先复用本地已有的 S5L（直接复制，保留机内名与格调）；
+    本地没有 S5L 时用 .cube 现场烘焙一份写进卡里。
+    """
+    tgt = (_state.get("target") or X.settings().get("target_dir") or "").strip()
+    if not tgt:
+        return {"ok": False, "err": "还没指定 SD 卡目录，请先到「设置 → 相机目录」选择"}
+    td = Path(tgt)
+    if not td.is_dir():
+        return {"ok": False, "err": f"SD 卡目录不存在：{td}"}
+
+    d = lut_dir()
+    m = map_read(d)
+    src: Path | None = None
+    rec: dict = {}
+    for fn, r in m.items():
+        if code and (r.get("code") == code or not code):
+            p = d / fn
+            if p.is_file():
+                src, rec = p, r
+                break
+
+    used = {int(x.stem) for x in td.glob("*.S5L") if x.stem.isdigit()}
+    slot = 1
+    while slot in used:
+        slot += 1
+    dst = td / f"{slot:03d}.S5L"
+
+    if src is not None:
+        shutil.copy2(src, dst)
+        tm = map_read(td)
+        tm[dst.name] = dict(rec)
+        map_write(td, tm)
+        list_rebuild(td)
+        return {"ok": True, "file": dst.name, "slot": slot, "reused": True}
+
+    # 本地没有 S5L：用 .cube 烘焙
+    cube_path = cube
+    if not cube_path:
+        for r in catalog.list_downloads():
+            if r.code == code and r.display_path:
+                cube_path = r.display_path
+                break
+    if not cube_path or not Path(cube_path).is_file():
+        return {"ok": False, "err": "本地没有这个 LUT 的 S5L 或 .cube，请先下载"}
+
+    data = Path(cube_path).read_bytes()
+    meta = cube_meta(data)
+    grid = 17 if meta["grid"] <= 17 else 33
+    cine = catalog.by_code(code) or {}
+    style = cine.get("style") or meta["style"]
+    base = ((cine.get("title") or "").strip()
+            or _clean_cube_title(meta["title"])
+            or Path(cube_path).stem)
+    title = _unique_title(td, _fit_title(f"{style}-{base}" if style else base))
+
+    tmp = td / "__install_tmp.cube"
+    tmp.write_bytes(data)
+    bake = REPO / "tools" / "bake_s5l.py"
+    try:
+        cp = _run(_tool_py(bake) + ["--input", str(tmp), "--out", str(dst),
+                                    "--size", str(grid), "--title", title])
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+    if cp.returncode != 0 or not dst.is_file():
+        return {"ok": False, "err": (cp.stderr or cp.stdout or "转换失败")[-200:]}
+
+    tm = map_read(td)
+    import datetime
+    tm[dst.name] = {
+        "orig": Path(cube_path).name, "fmt": "CUBE", "grid": str(grid),
+        "src": cinfo_src(cine, code), "ts": datetime.date.today().isoformat(),
+        "style": style, "preview": cine.get("thumb", ""),
+        "preview_before": cine.get("thumb_before", ""), "code": code,
+    }
+    map_write(td, tm)
+    list_rebuild(td)
+    return {"ok": True, "file": dst.name, "slot": slot, "reused": False}
+
+
+def cinfo_src(cine: dict, code: str) -> str:
+    name = cine.get("creator_name") or ""
+    return f"LUMIX Lab · {name or code}"
+
+
 def _sy_download(a: dict) -> dict:
     """抓当前 zip → 解全部 LUT → 存一份到 Downloads/LUMIX_LUT → 转成 S5L。"""
     cat = a.get("cat", "25周年专属")
@@ -1667,6 +1757,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "rows": [
                     {"code": c.code, "name": c.name, "count": c.count,
                      "downloads": c.downloads, "icon": c.icon} for c in crs]})
+
+            if u.path == "/api/lab/install":
+                return self._json(install_to_sd(code=(a.get("code") or "").strip(),
+                                                cube=(a.get("cube") or "").strip()))
 
             if u.path == "/api/lab/fav":
                 code = (a.get("code") or "").strip()

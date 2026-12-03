@@ -199,8 +199,48 @@ def main() -> int:
         if c.is_file():
             icon = c
             break
+    # 窗口尺寸：默认 1600×1050（用户指定）；之后按上次关窗时记住的大小打开。
+    # 读设置失败绝不影响启动，单独兜底，不放进下面窗口创建的 try 里。
+    _w, _h = 1600, 1050
+    _cfg = None
     try:
-        webview.create_window(APP_TITLE, url=url, width=1280, height=840)
+        sys.path.insert(0, str(here()))
+        import lab_extra as _cfg          # server.py 里的 X 就是它
+        _st = _cfg.settings()
+        _mw = int(_st.get("win_w") or 0)
+        _mh = int(_st.get("win_h") or 0)
+        if _mw >= 900 and _mh >= 620:     # 用户手动调过才沿用
+            _w, _h = _mw, _mh
+    except Exception:
+        pass
+    try:
+        sys.path.insert(0, str(here()))
+        import lab_extra as _cfg          # server.py 里的 X 就是它
+        _st = _cfg.settings()
+        # 只有用户手动调整过（记录尺寸明显小于工作区）才沿用，否则铺满
+        _mw = int(_st.get("win_w") or 0)
+        _mh = int(_st.get("win_h") or 0)
+        if _mw >= 900 and _mh >= 620:
+            _w, _h = _mw, _mh
+    except Exception:
+        pass
+    try:
+        win = webview.create_window(APP_TITLE, url=url, width=_w, height=_h,
+                                    min_size=(920, 600))
+
+        def _remember_size():
+            """关窗时记住尺寸，下次按上次的大小打开。"""
+            if _cfg is None:
+                return
+            try:
+                _cfg.save_settings(win_w=int(win.width), win_h=int(win.height))
+            except Exception:
+                pass
+
+        try:
+            win.events.closed += _remember_size
+        except Exception:
+            pass
         webview.start(gui="edgechromium", debug=False,
                       private_mode=False,
                       storage_path=str(_storage_dir()),
