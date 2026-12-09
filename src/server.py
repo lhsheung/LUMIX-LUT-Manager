@@ -23,6 +23,7 @@ import tempfile
 import threading
 import time
 import urllib.error
+import uuid
 import urllib.request
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -71,7 +72,7 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.4.2"
+APP_VER = "1.4.5"
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
 GENRE_LABEL = {"movie": "视频", "still": "照片"}
 GH_OWNER = "lhsheung"
@@ -181,6 +182,23 @@ def s5l_write_title(p: Path, title: str) -> None:
 def _fit_title(s: str) -> str:
     """把机内显示名裁到 S5L 头标题位以内（UTF-8 安全，不劈断多字节字符）。"""
     return s.encode("utf-8")[:S5L_TITLE_LEN - 1].decode("utf-8", "ignore")
+
+
+def _norm_name(s: str) -> str:
+    """查重比较用：去掉所有空白、转小写。"""
+    return "".join(str(s or "").lower().split())
+
+
+def _with_style_prefix(style: str, base: str) -> str:
+    """拼「格调-名字」。base 已经以该格调开头时不再重复加，
+    避免出现 VLOG-VLOG-XXX 这种双前缀。"""
+    b = (base or "").strip()
+    st = (style or "").strip().upper()
+    if not st:
+        return b
+    if b.upper().startswith(st + "-"):
+        return b
+    return f"{st}-{b}"
 
 
 # 编码器写进 cube 头的通用占位标题：所有这类导出都叫同一个名字，不能拿来当机内名
@@ -393,7 +411,7 @@ def apply_style(files: list[str], style: str, rename: bool = True) -> dict:
             base = _clean_cube_title(_strip_style_prefix(cur)) or cur
         if not base:
             continue
-        want = _fit_title(f"{st}-{base}" if st else base)
+        want = _fit_title(_with_style_prefix(st, base))
         new = _unique_title(d, want, exclude=f)
         if new and new != cur:
             try:
@@ -407,13 +425,18 @@ def apply_style(files: list[str], style: str, rename: bool = True) -> dict:
 
 
 def _strip_style_prefix(name: str) -> str:
-    """去掉机内名前面的格调前缀，如 `VLOG-Summer-V` → `Summer-V`。"""
+    """去掉机内名前所有格调前缀：`VLOG-VLOG-Summer` → `Summer`。
+
+    只剥一层的话，旧的双前缀会越改越长。
+    """
     s = (name or "").strip()
-    if "-" in s:
+    while "-" in s:
         head, tail = s.split("-", 1)
         if tail and 1 <= len(head) <= 8 and head.upper() == head \
                 and head.replace("_", "").isalnum():
-            return tail.strip()
+            s = tail.strip()
+        else:
+            break
     return s
 
 
@@ -451,7 +474,7 @@ def lut_rename_auto() -> dict:
             base = _clean_cube_title(Path(rec.get("orig") or "").stem) or ""
         if not base:
             continue
-        want = _fit_title(f"{st}-{base}" if st else base)
+        want = _fit_title(_with_style_prefix(st, base))
         if want and want != cur:
             plan.append((p, rec, cur, want, cine or {}))
 
@@ -514,14 +537,107 @@ def map_write(d: Path, m: dict) -> None:
     (d / MAP_NAME).write_text("\n".join(rows) + ("\n" if rows else ""), encoding="utf-8")
 
 
+def repair_mv(d: Path) -> int:
+    """修复上一次重排中断留下的 __mvNNN[_token].S5L，改回 NNN.S5L。
+
+    重排要用临时名中转；中途崩了/被占用就会留下这些文件，原编号消失，
+    _MAP.TXT 里的格调、预览图也对不上（表现为「重排后格调丢了，名字还在」）。
+    这里能原样救回来：__mv003.S5L → 003.S5L。目标已存在的不动。
+    """
+    mv = sorted(d.glob("__mv*.S5L"))
+    if not mv:
+        return 0
+    n = 0
+    # 第一轮：原编号还空着就改回去，格调 / 预览图记录跟着回来
+    for p in mv:
+        stem = p.stem[4:].split("_")[0]        # __mv003 / __mv003_ab12cd → 003
+        if not stem.isdigit():
+            continue
+        dst = d / f"{int(stem):03d}.S5L"
+        if dst.exists():
+            continue
+        try:
+            p.rename(dst)
+            n += 1
+        except OSError:
+            pass
+    # 第二轮：原编号已被占用的，追加到末尾，别让文件悬空在清单外
+    rest = sorted(d.glob("__mv*.S5L"))
+    if rest:
+        used = {int(p.stem) for p in d.glob("*.S5L") if p.stem.isdigit()}
+        nxt = (max(used) if used else 0) + 1
+        for p in rest:
+            try:
+                p.rename(d / f"{nxt:03d}.S5L")
+                n += 1
+                nxt += 1
+            except OSError:
+                pass
+    return n
+
+
 def list_rebuild(d: Path) -> int:
-    files = sorted(d.glob("*.S5L"), key=lambda p: p.name)
-    for p in files:
-        if not p.stem.isdigit():
-            raise ValueError(f"文件名不是数字：{p.name}")
+    files = [p for p in sorted(d.glob("*.S5L"), key=lambda p: p.name) if p.stem.isdigit()]
     (d / LIST_NAME).write_text("\n".join(p.name for p in files) + ("\n" if files else ""),
                                encoding="utf-8", newline="")
     return len(files)
+
+
+def apply_order(d: Path, order: list[str]) -> None:
+    """按给定顺序把文件重命名为 001.S5L…，同步 _MAP.TXT 与 S5L.TXT。
+
+    先用 __mvNNN_<token> 中转，避免改名时互相覆盖，也不会撞上上次中断的残留；
+    异常时把已改名的还原回去。reorder / delete / 下载后排列共用。
+    """
+    repair_mv(d)                              # 先救回上次中断留下的临时文件
+    order = [n for n in order if (d / n).is_file()]
+    if not order:
+        list_rebuild(d)
+        return
+    token = uuid.uuid4().hex[:6]
+    m = map_read(d)
+    tmp: list[Path] = []
+    try:
+        for i, n in enumerate(order, 1):
+            t = d / f"__mv{i:03d}_{token}.S5L"
+            (d / n).rename(t)
+            tmp.append(t)
+    except OSError:
+        for t, n in zip(tmp, order):          # 回滚，别把卡留在半改名状态
+            try:
+                t.rename(d / n)
+            except OSError:
+                pass
+        raise
+    nm: dict[str, dict] = {}
+    for i, (t, old) in enumerate(zip(tmp, order), 1):
+        new = f"{i:03d}.S5L"
+        t.rename(d / new)
+        if old in m:
+            nm[new] = m[old]
+    map_write(d, nm)
+    list_rebuild(d)
+
+
+def sort_lut_by_style(d: Path) -> None:
+    """按 settings.style_order 把机内 LUT 分组重排（「下载后排列」开关用）。
+
+    同组内保持原槽位顺序；未标注排最后，不在排列表里的格调排在中间。
+    """
+    order = [str(x).upper() for x in (X.settings().get("style_order") or [])]
+    rank = {c: i for i, c in enumerate(order)}
+    rows = lut_rows()
+    if len(rows) < 2:
+        return
+
+    def key(r: dict):
+        st = (r.get("style") or "").upper()
+        if not st:
+            return (2, 0, r.get("slot") or "")
+        return (0, rank.get(st, len(order)), r.get("slot") or "")
+
+    rows.sort(key=key)
+    apply_order(d, [r["file"] for r in rows])
 
 
 # ────────────────────────────── 磁盘
@@ -847,6 +963,7 @@ def lut_rows() -> list[dict]:
     d = lut_dir()
     if not d.is_dir():
         return []
+    repair_mv(d)                 # 自愈：把上次重排中断的 __mvNNN.S5L 改回原编号
     m = map_read(d)
     rows = []
     for p in sorted(d.glob("*.S5L")):
@@ -1073,7 +1190,7 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
     base = ((cine.get("title") or "").strip()
             or _clean_cube_title(meta["title"])
             or Path(name).stem)
-    title = _fit_title(f"{style}-{base}" if style else base)
+    title = _fit_title(_with_style_prefix(style, base))
 
     # 忠实行为（原项目 Downloader.fetchAndSave + DlSql.recordDownload）：
     # 把 .cube 存到公共 Downloads/LUMIX_LUT 并记入下载记录（不只转换进相机槽位）。
@@ -1083,6 +1200,7 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
     X.record_download({"code": code, "cube_name": name, "bytes": len(cube),
                        "display_path": str(out_cube),
                        "title": base,
+                       "machine_name": title,      # 机内名，供下次「按命名查重」
                        "creator_name": creator_name})
 
     if (mode or X.settings().get("download_mode") or "") == "folder":
@@ -1121,6 +1239,17 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
     }
     map_write(d, m)
     list_rebuild(d)
+    # 「下载后排列」开关：按格调顺序把这条插进对应分组（默认关闭 = 排在末尾）
+    if X.settings().get("download_autosort"):
+        try:
+            sort_lut_by_style(d)
+            mm = map_read(d)
+            for r in lut_rows():
+                if (mm.get(r["file"]) or {}).get("code") == code:
+                    slot, dst = int(r["slot"]), d / r["file"]
+                    break
+        except Exception:
+            pass
     return {"slot": slot, "file": dst.name, "title": title, "style": style,
             "grid": grid, "orig": name}
 
@@ -1238,7 +1367,7 @@ def _sy_download(a: dict) -> dict:
         grid = 17 if meta["grid"] <= 17 else 33
         style = meta["style"]
         base = _clean_cube_title(meta["title"]) or Path(name).stem
-        title = _fit_title(f"{style}-{base}" if style else base)
+        title = _fit_title(_with_style_prefix(style, base))
         while slot in used:
             slot += 1
         dst = d / f"{slot:03d}.S5L"
@@ -1268,7 +1397,14 @@ def _sy_download(a: dict) -> dict:
         X.record_download({"code": (a.get("code") or ("sy:" + cat + ":" + name)),
                            "cube_name": name, "bytes": len(raw),
                            "display_path": str(X.lut_out() / name),
-                           "title": a.get("title", ""), "creator_name": ""})
+                           "title": a.get("title", ""),
+                           "machine_name": a.get("title", ""),
+                           "creator_name": ""})
+    if not folder_only and baked and X.settings().get("download_autosort"):
+        try:
+            sort_lut_by_style(d)
+        except Exception:
+            pass
     return {"ok": True, "saved": saved, "baked": baked, "state": state_payload()}
 
 
@@ -1654,31 +1790,34 @@ class Handler(BaseHTTPRequestHandler):
                 names = [p.name for p in sorted(d.glob("*.S5L"), key=lambda p: p.name)]
                 order = [n for n in order if n in names]
                 order += [n for n in names if n not in order]
-                m = map_read(d)
-                tmp = []
-                for i, n in enumerate(order, 1):
-                    t = d / f"__mv{i:03d}.S5L"
-                    (d / n).rename(t)
-                    tmp.append(t)
-                nm = {}
-                for i, (t, old) in enumerate(zip(tmp, order), 1):
-                    new = f"{i:03d}.S5L"
-                    t.rename(d / new)
-                    if old in m:
-                        nm[new] = m[old]
-                map_write(d, nm)
-                list_rebuild(d)
+                apply_order(d, order)
                 return self._json({"ok": True, "state": state_payload()})
 
             if u.path == "/api/lut/delete":
                 m = map_read(d)
+                failed = []
                 for f in a.get("files") or []:
                     p = d / f
                     if p.is_file():
-                        p.unlink()
+                        try:
+                            p.unlink()
+                        except OSError as exc:
+                            failed.append(f"{f}（{exc.strerror or exc}）")
+                            continue
                     m.pop(f, None)
                 map_write(d, m)
-                list_rebuild(d)
+                # 删完重编号：不留空号，免得相机里槽位断档
+                names = [p.name for p in sorted(d.glob("*.S5L"), key=lambda p: p.name)]
+                want = [f"{i:03d}.S5L" for i in range(1, len(names) + 1)]
+                if names != want:
+                    apply_order(d, names)
+                else:
+                    list_rebuild(d)
+                if failed:
+                    return self._json({
+                        "ok": False,
+                        "err": "部分文件删不掉（可能被别的程序占用）：" + "；".join(failed),
+                        "state": state_payload()})
                 return self._json({"ok": True, "state": state_payload()})
 
             if u.path == "/api/lut/rebuild":
@@ -1781,6 +1920,39 @@ class Handler(BaseHTTPRequestHandler):
 
             if u.path == "/api/lab/downloads":
                 return self._json({"ok": True, "rows": X.downloads()})
+
+            if u.path == "/api/downloads/check":
+                code = str(a.get("code") or "")
+                title = str(a.get("title") or "")
+                mname = str(a.get("machine_name") or "")
+                hit = catalog.find_download(code=code, title=title, machine_name=mname,
+                                            cube_name=str(a.get("cube_name") or ""))
+                # 有的 LUT 是直接拷进内存卡的，下载记录里没有 —— 按机内名再查一遍卡
+                card = None
+                if not hit:
+                    # 后端按实际命名规则算一遍预计机内名，避免前端拼的名字和真实落卡名不一致
+                    want = ""
+                    if title:
+                        want = _norm_name(_fit_title(_with_style_prefix(a.get("style") or "", title)))
+                    keys = {k for k in (_norm_name(title), _norm_name(mname), want) if k}
+                    if keys:
+                        for r in lut_rows():
+                            ct = r.get("title") or ""
+                            # 卡内名去掉格调前缀后也算：STD-Teal Flat-S ↔ Teal Flat-S
+                            base = _norm_name(_strip_style_prefix(ct))
+                            if _norm_name(ct) in keys or (base and base in keys):
+                                card = {"title": r.get("title") or "",
+                                        "machine_name": r.get("title") or "",
+                                        "style": r.get("style") or "",
+                                        "file": r.get("file") or "",
+                                        "saved_at": 0}
+                                break
+                entry = hit or card
+                return self._json({
+                    "ok": True,
+                    "found": bool(entry),
+                    "source": "download" if hit else ("card" if card else ""),
+                    "entry": entry or {}})
 
             if u.path == "/api/lab/dlremove":
                 ok = X.delete_download(a.get("code", ""), bool(a.get("remove_file")))
@@ -1907,6 +2079,19 @@ class Handler(BaseHTTPRequestHandler):
                             return self._json(
                                 {"ok": False, "err": f"{label}无法使用：{exc}"}, 400)
                         a[key] = str(p)
+                    # 格调分组顺序：只接受字符串数组，去空、去重、统一大写
+                    if "style_order" in a:
+                        raw = a.get("style_order")
+                        if isinstance(raw, list):
+                            seen, clean = set(), []
+                            for x in raw[:80]:
+                                k = str(x).strip().upper()
+                                if k and k not in seen:
+                                    seen.add(k)
+                                    clean.append(k)
+                            a["style_order"] = clean
+                        else:
+                            a.pop("style_order", None)
                     s = X.save_settings(**a)
                     if s.get("cache_samples"):
                         threading.Thread(target=_warm_thumbs, daemon=True).start()
@@ -1915,6 +2100,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": True, "settings": s, "paths": _paths_payload()})
                 return self._json({"ok": True, "settings": X.settings(),
                                    "version": APP_VER,
+                                   "style_order_default": list(X.DEFAULT_STYLE_ORDER),
                                    "paths": _paths_payload(),
                                    "drives": _drive_rows(),
                                    "last_sync_text": X.last_sync_text(),

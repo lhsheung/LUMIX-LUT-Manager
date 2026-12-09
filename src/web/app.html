@@ -14,7 +14,7 @@
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
   body{background:var(--bg);color:var(--ink);
-       font:400 12px/1.5 "Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+       font:400 12px/1.5 system-ui,"Segoe UI","Microsoft YaHei UI",sans-serif;
        -webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
   button{font:inherit;color:inherit}
 
@@ -79,6 +79,7 @@
   .b.on{background:var(--accent-soft);color:#0a4a94;font-weight:600}
   #labFavBtn.on{background:transparent;color:#c8860a;font-weight:600}
   .b.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .b.danger{background:#c9362b;color:#fff;border-color:#c9362b}
   .b.pri:hover{background:var(--accent-hover)}
   .b.ghost{border-color:#d8dce3}
   .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
@@ -95,6 +96,8 @@
            font-weight:400;font-size:11px;color:var(--muted);text-align:left;padding:0 9px;
            white-space:nowrap;user-select:none}
   thead th:hover{background:#f2f4f7}
+  thead th.ths:hover{color:var(--ink)}
+  thead th .arr{margin-left:3px;font-size:9px;color:var(--accent);vertical-align:1px}
   tbody tr{height:24px;border-bottom:1px solid var(--line-soft)}
   tbody tr:nth-child(even){background:#fcfcfd}
   tbody tr:hover{background:#f8fafc}
@@ -150,6 +153,51 @@
   .divider{height:1px;background:var(--line);margin:14px 0 0}
   .foot{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.6}
   .blank{color:var(--faint);font-size:12px;padding:30px 4px;text-align:center;line-height:1.8}
+
+  /* 格调排列：设置页与悬停面板共用一套行样式 */
+  .so-wrap{padding:12px 16px 14px;font-size:12px;color:var(--ink2)}
+  .so-tip{margin:0 0 10px;line-height:1.7;color:var(--muted)}
+  .so-list{border:1px solid rgba(16,24,40,.08);border-radius:10px;overflow:auto;
+           max-height:44vh;background:#fff}
+  .so-list::-webkit-scrollbar{width:11px}
+  .so-list::-webkit-scrollbar-thumb{background:#dfe4ec;border-radius:11px;border:3px solid #fff}
+  .so-list::-webkit-scrollbar-track{background:transparent}
+  .so-row{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;
+          border-bottom:1px solid #f2f4f7;font-size:12.5px}
+  .so-row:last-child{border-bottom:0}
+  .so-row:hover{background:#f8fafc}
+  .so-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+           white-space:nowrap;color:var(--ink);cursor:grab}
+  .so-n{flex:0 0 42px;text-align:right;font-size:11px;color:#98a2b3;
+        font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .so-mv{flex:0 0 auto;width:26px;height:24px;border:0;background:transparent;border-radius:7px;
+         color:#98a2b3;font-size:12px;line-height:1;cursor:default;
+         transition:background .12s ease,color .12s ease}
+  .so-mv:hover:not([disabled]){background:#eef2f7;color:var(--ink)}
+  .so-mv[disabled]{opacity:.28}
+  .so-mv.so-top{width:46px;font-size:11.5px;letter-spacing:.04em;color:var(--accent)}
+  .so-mv.so-top:hover:not([disabled]){background:var(--accent-soft);color:var(--accent)}
+  .so-row.drag-src{opacity:.45}
+  .so-row.drag-src .so-name{cursor:grabbing}
+  .so-row.drag-over{box-shadow:inset 0 2px 0 var(--accent);background:#f7f9ff}
+  .so-note{margin:8px 0 0;color:var(--faint);font-size:11px}
+  .so-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .sect-tip{margin:0 0 10px;font-size:12px;line-height:1.7;color:var(--muted)}
+  .sose{max-height:none}
+  .sose-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
+
+  /* 「格调」列头停留时弹出的小面板 */
+  .stylepop{position:fixed;z-index:70;display:none;width:356px;background:#fff;
+            border:1px solid rgba(16,24,40,.08);border-radius:12px;
+            box-shadow:0 12px 34px rgba(16,24,40,.16),0 2px 6px rgba(16,24,40,.06);
+            overflow:hidden}
+  .stylepop.on{display:block}
+  .stylepop .sp-head{display:flex;align-items:center;gap:6px;padding:11px 12px 3px;
+                     font-size:13px;font-weight:600;color:var(--ink)}
+  .stylepop .sp-tip{padding:2px 12px 10px;font-size:11.5px;line-height:1.65;color:var(--muted)}
+  .stylepop .so-list{max-height:320px;border:0;border-radius:0;border-top:1px solid #f2f4f7}
+  .stylepop .sp-foot{display:flex;gap:8px;justify-content:flex-end;
+                     padding:9px 12px;border-top:1px solid #f2f4f7;background:#fbfcfd}
 
   /* 安装页 */
   .page{display:none;flex:1;min-height:0;flex-direction:column;background:var(--panel)}
@@ -214,7 +262,7 @@
   @media (max-width: 1350px){ #btnRenameAuto{display:none} }
   @media (max-width: 1250px){ #btnSyncMeta{display:none} }
   @media (max-width: 1150px){ #btnExport{display:none} }
-  @media (max-width: 1050px){ #btnRebuild{display:none} }
+  @media (max-width: 1050px){ #btnApplySort{display:none} }
   @media (max-width: 960px){
     .tools .b[data-move="-9999"]{display:none}
     .filter{width:110px}
@@ -511,7 +559,7 @@
         <span class="sep"></span>
         <button class="b" id="btnDelete">删除</button>
         <span class="sep"></span>
-        <button class="b" id="btnRebuild">重建 S5L.TXT</button>
+        <button class="b" id="btnApplySort" title="把当前列头排序的结果写成机内槽位顺序（会按 001.S5L… 重新编号）">应用排序到卡</button>
         <button class="b" id="btnExport">导出对照表</button>
         <button class="b" id="btnSyncMeta">同步社区信息</button>
         <button class="b" id="btnRenameAuto" title="按「格调-名字」统一机内显示名；格调优先用你在属性里设的值">一键改名</button>
@@ -526,8 +574,15 @@
             <col style="width:52px"><col style="width:78px"><col style="width:36px">
           </colgroup>
           <thead><tr>
-            <th>槽位</th><th></th><th>机内显示名</th><th>原始文件</th>
-            <th>格式</th><th>网格</th><th>格调</th><th style="text-align:right">字节</th><th style="text-align:center">CRC</th>
+            <th class="ths" data-sort="slot" title="点列头排序，再点一次反向">槽位</th>
+            <th></th>
+            <th class="ths" data-sort="title" title="点列头排序，再点一次反向">机内显示名</th>
+            <th class="ths" data-sort="orig" title="点列头排序，再点一次反向">原始文件</th>
+            <th class="ths" data-sort="fmt" title="点列头排序，再点一次反向">格式</th>
+            <th class="ths" data-sort="grid" title="点列头排序，再点一次反向">网格</th>
+            <th class="ths" data-sort="style" title="点列头按格调排序；右键调整格调分组顺序">格调</th>
+            <th class="ths" data-sort="size" style="text-align:right" title="点列头排序，再点一次反向">字节</th>
+            <th class="ths" data-sort="crc" style="text-align:center" title="点列头排序，再点一次反向">CRC</th>
           </tr></thead>
           <tbody id="rows"></tbody>
         </table>
@@ -712,6 +767,14 @@
           </div>
         </div>
         <div class="strow">
+          <div class="stl">下载后排列</div>
+          <div class="str">
+            <label class="rd"><input type="checkbox" id="ckAutoSort">
+              按「格调排列」把新 LUT 放进对应分组</label>
+            <span class="dim">关闭时新 LUT 排在末尾</span>
+          </div>
+        </div>
+        <div class="strow">
           <div class="stl">说明</div>
           <div class="str">
             <button class="b ghost" id="btnDlHelp">第一次下载会怎样？</button>
@@ -741,6 +804,21 @@
         <div class="strow">
           <div class="stl">配置与索引</div>
           <div class="str"><code id="stCount">—</code></div>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>格调排列</h2>
+        <p class="sect-tip">
+          这里决定 LUT 列表里各类格调谁在上、谁在下。按住某一行可以直接拖到想要的位置，
+          也可以点「置顶」或 ↑ ↓。列表点「格调」列头排序时，就按这个顺序排。
+          「未标注」的 LUT 始终排在最后。
+        </p>
+        <div class="so-list sose" id="styleOrderList"></div>
+        <div class="sose-foot">
+          <button class="b ghost" id="btnStyleOrderReset">恢复默认</button>
+          <button class="b pri" id="btnStyleOrderSave">保存</button>
+          <span class="dim" id="styleOrderMsg"></span>
         </div>
       </section>
 
@@ -785,9 +863,10 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by Lau Hing Sheung · v1.4.2</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by Lau Hing Sheung · v1.4.5</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
+  <div class="stylepop" id="stylePop"></div>
   <div class="toast" id="toast"></div>
 
 <script>
@@ -798,7 +877,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 const S = {
   rows: [], sel: new Set(), anchor: 0, dir: "", drives: [], sources: [],
   cur: null, tasks: 0, stepState: {}, open: new Set(), inst: {}, target: "",
-  dragFile: null, styles: [],
+  dragFile: null, styles: [], sort: { key: "", dir: 1 },
 };
 
 function toast(msg, ms = 1800) {
@@ -840,14 +919,63 @@ function applyState(st) {
 }
 
 /* ───────────── 列表 ───────────── */
+/* 列头排序：与 Windows 资源管理器一致 —— 点一次升序、再点降序；
+   默认不排序，保持机内槽位的原顺序。 */
+function styleSortKey(r) {
+  const k = styleKey(r);
+  if (!k) return [2, ""];                       // 未标注永远最后
+  const order = Array.isArray(SET.s.style_order) ? SET.s.style_order : [];
+  const i = order.indexOf(k);
+  return i >= 0 ? [0, String(i).padStart(4, "0")] : [1, k];
+}
+
+const SORT_GET = {
+  slot: r => Number(r.slot) || 0,
+  title: r => String(r.title || "").toLowerCase(),
+  orig: r => String(r.orig || "").toLowerCase(),
+  fmt: r => String(r.fmt || "").toLowerCase(),
+  grid: r => Number(r.grid) || 0,
+  style: styleSortKey,
+  size: r => Number(r.size) || 0,
+  crc: r => (r.crc ? 1 : 0),
+};
+
+function sortRows(list) {
+  const key = S.sort.key, dir = S.sort.dir;
+  const get = SORT_GET[key];
+  if (!key || !get) return list;
+  return list.slice().sort((a, b) => {
+    const va = get(a), vb = get(b);
+    let c;
+    if (Array.isArray(va) && Array.isArray(vb)) {
+      c = va[0] - vb[0] || String(va[1]).localeCompare(String(vb[1]), "zh-Hans-CN");
+    } else if (typeof va === "number" && typeof vb === "number") {
+      c = va - vb;
+    } else {
+      c = String(va).localeCompare(String(vb), "zh-Hans-CN");
+    }
+    if (c === 0) c = (Number(a.slot) || 0) - (Number(b.slot) || 0);   // 同值按槽位，保证稳定
+    return c * dir;
+  });
+}
+
+function updateSortHeads() {
+  for (const th of $$("thead th.ths")) {
+    const on = th.dataset.sort === S.sort.key;
+    const old = th.querySelector(".arr");
+    if (old) old.remove();
+    if (on) th.insertAdjacentHTML("beforeend", `<span class="arr">${S.sort.dir > 0 ? "▲" : "▼"}</span>`);
+  }
+}
+
 function visibleRows() {
   const kw = ($("#filter").value || "").trim().toLowerCase();
-  if (!kw) return S.rows;
-  return S.rows.filter(r =>
+  const list = !kw ? S.rows : S.rows.filter(r =>
     (r.title || "").toLowerCase().includes(kw) ||
     (r.orig || "").toLowerCase().includes(kw) ||
     (r.src || "").toLowerCase().includes(kw) ||
     (r.slot || "").includes(kw));
+  return sortRows(list);
 }
 
 function gradient(seed) {
@@ -897,7 +1025,18 @@ function render() {
     tr.addEventListener("mousedown", (e) => onPick(e, r.file, list));
     // 拖动排序
     tr.draggable = true;
-    tr.addEventListener("dragstart", (e) => { S.dragFile = r.file; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", r.file); } catch (_) {} });
+    tr.addEventListener("dragstart", (e) => {
+      // 列头排序只是显示排序，物理顺序没变 —— 这时拖动会写错槽位
+      if (S.sort.key && !(S.sort.key === "slot" && S.sort.dir === 1)) {
+        e.preventDefault();
+        resetSortView();
+        setTimeout(() => { render(); toast("已回到槽位顺序，请再拖一次", 3000); }, 0);
+        return;
+      }
+      S.dragFile = r.file;
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", r.file); } catch (_) {}
+    });
     tr.addEventListener("dragend", () => { S.dragFile = null; document.querySelectorAll("#rows tr.dragover").forEach(x => x.classList.remove("dragover")); });
     tr.addEventListener("dragover", (e) => { if (!S.dragFile) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; tr.classList.add("dragover"); });
     tr.addEventListener("dragleave", () => tr.classList.remove("dragover"));
@@ -933,6 +1072,16 @@ function baseName(p) { return String(p || "").replace(/^.*[\\/]/, ""); }
 
 function onPick(e, file, list) {
   const i = list.findIndex(r => r.file === file);
+  if (e.button === 2) {
+    // 右键：不动多选；只有点在没选中的行上，才把它变成唯一选中
+    if (!S.sel.has(file)) {
+      S.sel = new Set([file]);
+      S.anchor = i;
+    }
+    S.cur = file;
+    render();
+    return;
+  }
   if (e.shiftKey) {
     const [a, b] = [Math.min(S.anchor, i), Math.max(S.anchor, i)];
     S.sel = new Set(list.slice(a, b + 1).map(r => r.file));
@@ -1139,16 +1288,30 @@ async function save() {
   toast(bad ? ("保存失败：" + (bad.err || "")) : "已保存");
 }
 
+/* 列头排序只是临时视图：做真实槽位改动前先回到槽位顺序，
+   否则「置顶」看起来只顶到当前分类的顶部。 */
+function resetSortView() {
+  if (S.sort.key && !(S.sort.key === "slot" && S.sort.dir === 1)) {
+    S.sort = { key: "slot", dir: 1 };
+    updateSortHeads();
+    return true;
+  }
+  return false;
+}
+
 /* ───────────── 动作 ───────────── */
 async function move(delta) {
   if (!S.sel.size) { toast("请先选择需要操作的槽位"); return; }
   const files = [...S.sel];
-  const keep = new Set(files);
+  const titles = files.map(f => (S.rows.find(x => x.file === f) || {}).title).filter(Boolean);
+  resetSortView();                 // 置顶/上移都在真实槽位顺序上做，不受格调排序限制
   const r = await api("/api/lut/move", { files, delta });
   if (!r.ok) { toast(r.err || "失败"); return; }
-  S.sel = keep; S.cur = files[0];
+  const back = S.rows.filter(x => x.title && titles.includes(x.title)).map(x => x.file);
+  S.sel = new Set(back);
+  S.cur = back[0] || (S.rows[0] && S.rows[0].file) || null;
   render();
-  toast("槽位顺序已更新");
+  toast(delta <= -9999 ? "已置顶到第一位" : "槽位顺序已更新");
 }
 
 /* 拖动排序：把 fromFile 插到 toFile 前/后，提交完整新顺序 */
@@ -1166,13 +1329,271 @@ async function reorderTo(fromFile, toFile, before) {
   toast("槽位顺序已更新");
 }
 
+/* ───────────── 按格调排序 ───────────── */
+function styleKey(r) { return String(r.style || "").trim().toUpperCase(); }
+
+/* 全部格调：社区已知的（含中文名）+ 本机出现的，设置页与列头右键共用 */
+function allStyleCodes() {
+  const codes = [];
+  for (const s of (S.styles || [])) if (s.code) codes.push(String(s.code).toUpperCase());
+  for (const r of S.rows) {
+    const k = styleKey(r);
+    if (k && !codes.includes(k)) codes.push(k);
+  }
+  return codes;
+}
+
+function styleNameOf(code) {
+  const hit = (S.styles || []).find(x => String(x.code).toUpperCase() === code);
+  return hit && hit.name ? hit.name : "";
+}
+
+/* 当前生效的格调顺序：已保存的按原顺序在前，其余按名称补在后面 */
+function orderedStyleCodes() {
+  const all = allStyleCodes();
+  const saved = (Array.isArray(SET.s.style_order) ? SET.s.style_order : [])
+    .map(x => String(x).toUpperCase());
+  const out = [];
+  for (const c of saved) if (all.includes(c) && !out.includes(c)) out.push(c);
+  const rest = all.filter(c => !out.includes(c)).sort((a, b) => a.localeCompare(b, "zh-Hans-CN"));
+  return out.concat(rest);
+}
+
+/* 设置页「格调排列」编辑器 */
+let styleOrderDraft = null;
+
+/* 格调行拖动排序：设置页与悬停面板共用（按住行拖到目标位置） */
+function bindStyleDrag(box, arr, rerender) {
+  if (!box) return;
+  let from = -1;
+  box.querySelectorAll(".so-row").forEach((row, idx) => {
+    row.draggable = true;
+    row.addEventListener("dragstart", (e) => {
+      from = idx;
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", String(idx)); } catch (_) {}
+      row.classList.add("drag-src");
+      try { clearTimeout(SPOP.hideT); } catch (_) {}
+    });
+    row.addEventListener("dragend", () => {
+      from = -1;
+      box.querySelectorAll(".so-row").forEach(x => x.classList.remove("drag-src", "drag-over"));
+    });
+    row.addEventListener("dragover", (e) => {
+      if (from < 0) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      box.querySelectorAll(".so-row").forEach(x => x.classList.remove("drag-over"));
+      row.classList.add("drag-over");
+    });
+    row.addEventListener("dragleave", () => row.classList.remove("drag-over"));
+    row.addEventListener("drop", (e) => {
+      e.preventDefault();
+      row.classList.remove("drag-over");
+      if (from < 0 || from === idx) { from = -1; return; }
+      const rc = row.getBoundingClientRect();
+      let to = idx + (e.clientY > rc.top + rc.height / 2 ? 1 : 0);
+      if (from < to) to -= 1;
+      const [x] = arr.splice(from, 1);
+      arr.splice(Math.max(0, Math.min(to, arr.length)), 0, x);
+      from = -1;
+      rerender();
+    });
+  });
+}
+
+function renderStyleOrderEditor() {
+  const box = $("#styleOrderList");
+  if (!box) return;
+  if (!styleOrderDraft) styleOrderDraft = orderedStyleCodes();
+  if (!styleOrderDraft.length) {
+    box.innerHTML = `<div class="dim" style="padding:10px 8px">还没有格调数据，先在「LUMIX 社区」同步一次索引</div>`;
+    return;
+  }
+  box.innerHTML = styleOrderDraft.map((c, i) => {
+    const n = ((S.styles || []).find(x => String(x.code).toUpperCase() === c) || {}).n || 0;
+    return `<div class="so-row" title="按住拖动可调整位置">
+      <span class="so-name">${esc(c)}${styleNameOf(c) ? "（" + esc(styleNameOf(c)) + "）" : ""}</span>
+      <span class="so-n">${n} 条</span>
+      <button class="so-mv so-top" draggable="false" data-i="${i}" data-top="1" title="移到最前" ${i === 0 ? "disabled" : ""}>置顶</button>
+      <button class="so-mv" draggable="false" data-i="${i}" data-d="-1" title="上移一格" ${i === 0 ? "disabled" : ""}>↑</button>
+      <button class="so-mv" draggable="false" data-i="${i}" data-d="1" title="下移一格" ${i === styleOrderDraft.length - 1 ? "disabled" : ""}>↓</button>
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".so-mv").forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.i);
+    if (b.dataset.top) {
+      const [x] = styleOrderDraft.splice(i, 1);
+      styleOrderDraft.unshift(x);
+    } else {
+      const j = i + Number(b.dataset.d);
+      if (j < 0 || j >= styleOrderDraft.length) return;
+      [styleOrderDraft[i], styleOrderDraft[j]] = [styleOrderDraft[j], styleOrderDraft[i]];
+    }
+    renderStyleOrderEditor();
+  });
+  bindStyleDrag(box, styleOrderDraft, renderStyleOrderEditor);
+}
+
+function styleLabel(k) {
+  if (!k) return "未标注";
+  const hit = (S.styles || []).find(x => String(x.code).toUpperCase() === k);
+  return hit && hit.name ? `${k}（${hit.name}）` : k;
+}
+
+/* 按给定格调顺序重排机内槽位；同格调内保持原槽位先后 */
+async function applyStyleOrder(order) {
+  const rank = new Map(order.map((k, i) => [k, i]));
+  const tail = order.length + 1;
+  const sorted = S.rows.slice().sort((a, b) => {
+    const ra = rank.has(styleKey(a)) ? rank.get(styleKey(a)) : tail;
+    const rb = rank.has(styleKey(b)) ? rank.get(styleKey(b)) : tail;
+    if (ra !== rb) return ra - rb;
+    return String(a.slot).localeCompare(String(b.slot));
+  });
+  const r = await api("/api/lut/reorder", { order: sorted.map(x => x.file) });
+  if (!r.ok) { toast(r.err || "排序失败"); return false; }
+  toast("已按格调排列");
+  return true;
+}
+
+/* 把当前列头排序的结果写成机内槽位顺序（排序只是显示，这一下才真写卡） */
+async function applySortToCard() {
+  if (!S.sort.key) { toast("先点列头排序，再用这个按钮", 3200); return; }
+  if (S.sort.key === "slot" && S.sort.dir === 1) {
+    toast("当前就是机内原顺序，不需要重排", 3000);
+    return;
+  }
+  const ordered = sortRows(S.rows);
+  if (ordered.length < 2) { toast("条目太少，不需要重排", 2500); return; }
+  const ok = await askConfirm(
+    `把当前排序结果写成机内槽位顺序？\n\n共 ${ordered.length} 条，会按 001.S5L… 重新编号，S5L.TXT 自动重建。写入后相机里的顺序和列表一致。`,
+    { title: "应用排序到卡", ok: "写入" });
+  if (!ok) return;
+  const r = await api("/api/lut/reorder", { order: ordered.map(x => x.file) });
+  if (!r.ok) { toast(r.err || "写入失败", 3600); return; }
+  S.sort = { key: "", dir: 1 };      // 物理顺序已是新顺序，取消列排序
+  updateSortHeads();
+  render();
+  toast("槽位顺序已按当前排序更新");
+}
+
+/* 下载完成后：开关关着就回到槽位顺序，让新条目落在末尾（不默认排序） */
+function afterDownloadRefresh() {
+  if (SET.s.download_autosort) return;          // 开关开着，排序由后端做
+  if (S.sort.key && !(S.sort.key === "slot" && S.sort.dir === 1)) {
+    S.sort = { key: "slot", dir: 1 };
+    updateSortHeads();
+    render();
+  }
+}
+
+/* ── 「格调」列头停留时弹出的顺序面板（右键会和行右键菜单打架，改悬停） ── */
+const SPOP = { open: false, order: [], counts: new Map(), hideT: 0, showT: 0 };
+
+function spRender() {
+  const el = $("#stylePop");
+  if (!el) return;
+  const order = SPOP.order, counts = SPOP.counts;
+  el.innerHTML = `
+    <div class="sp-head"><b>格调排列</b><span class="grow"></span><span class="x" id="spX">✕</span></div>
+    <div class="sp-tip">按住行可以直接拖动排序，也可以用「置顶」和 ↑↓；列表按「格调」排序时按这个顺序。「未标注」始终在最后。</div>
+    <div class="so-list">
+      ${order.length ? order.map((k, i) => `
+        <div class="so-row" title="按住拖动可调整位置">
+          <span class="so-name">${esc(styleLabel(k))}</span>
+          <span class="so-n">${counts.get(k) || 0} 条</span>
+          <button class="so-mv so-top" draggable="false" data-i="${i}" data-top="1" title="移到最前" ${i === 0 ? "disabled" : ""}>置顶</button>
+          <button class="so-mv" draggable="false" data-i="${i}" data-d="-1" title="上移一格" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="so-mv" draggable="false" data-i="${i}" data-d="1" title="下移一格" ${i === order.length - 1 ? "disabled" : ""}>↓</button>
+        </div>`).join("")
+        : `<div class="dim" style="padding:12px 10px">还没有格调数据，先同步一次社区索引</div>`}
+    </div>
+    <div class="sp-foot">
+      <button class="b ghost" id="spSave">保存</button>
+      <button class="b pri" id="spApply">保存并重排卡内</button>
+    </div>`;
+
+  el.querySelectorAll(".so-mv").forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.i);
+    if (b.dataset.top) {
+      const [x] = SPOP.order.splice(i, 1);
+      SPOP.order.unshift(x);
+    } else {
+      const j = i + Number(b.dataset.d);
+      if (j < 0 || j >= SPOP.order.length) return;
+      [SPOP.order[i], SPOP.order[j]] = [SPOP.order[j], SPOP.order[i]];
+    }
+    spRender();
+  });
+  $("#spX").onclick = spClose;
+  $("#spSave").onclick = async () => {
+    await saveSetting({ style_order: SPOP.order }, true);
+    SET.s.style_order = SPOP.order;
+    toast("已保存，列表按「格调」排序时就按这个顺序");
+    spClose();
+  };
+  $("#spApply").onclick = async () => {
+    const btn = $("#spApply");
+    btn.disabled = true; btn.textContent = "排列中…";
+    await saveSetting({ style_order: SPOP.order }, true);
+    SET.s.style_order = SPOP.order;
+    const ok = await applyStyleOrder(SPOP.order);
+    if (ok) spClose();
+    else { btn.disabled = false; btn.textContent = "保存并重排卡内"; }
+  };
+  bindStyleDrag(el.querySelector(".so-list"), SPOP.order, spRender);
+}
+
+function spOpen(th) {
+  const el = $("#stylePop");
+  if (!el) return;
+  clearTimeout(SPOP.hideT);
+  SPOP.order = orderedStyleCodes();
+  const counts = new Map();
+  for (const r of S.rows) {
+    const k = styleKey(r);
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  SPOP.counts = counts;
+  spRender();
+  el.classList.add("on");
+  const r = th.getBoundingClientRect();
+  const w = el.offsetWidth || 300;
+  let left = r.left;
+  if (left + w > window.innerWidth - 8) left = window.innerWidth - w - 8;
+  el.style.left = Math.max(8, left) + "px";
+  el.style.top = Math.round(r.bottom + 4) + "px";
+  SPOP.open = true;
+}
+
+function spClose() {
+  clearTimeout(SPOP.hideT);
+  const el = $("#stylePop");
+  if (el) el.classList.remove("on");
+  SPOP.open = false;
+}
+
+function spLaterClose(ms) {
+  clearTimeout(SPOP.hideT);
+  SPOP.hideT = setTimeout(spClose, ms || 260);
+}
+
 async function del() {
   if (!S.sel.size) { toast("请先选择需要操作的槽位"); return; }
   const files = [...S.sel];
-  if (!confirm(`删除 ${files.length} 个 LUT？\n\nS5L.TXT 会自动重建。`)) return;
+  // 和资源管理器一致：删一条直接删，只有批量才问一句
+  if (files.length > 1) {
+    const ok = await askConfirm(
+      `删除 ${files.length} 个 LUT？\n\nS5L.TXT 会自动重建，删完槽位重新编号。`,
+      { title: "批量删除", ok: `删除 ${files.length} 个`, danger: true });
+    if (!ok) return;
+  }
   const r = await api("/api/lut/delete", { files });
   S.sel = new Set();
-  if (!r.ok) toast(r.err || "失败"); else toast("已从机内槽位删除");
+  resetSortView();                 // 删完槽位已重编号，回到真实顺序显示
+  if (!r.ok) toast(r.err || "删除失败", 5200);
+  else toast(`已删除 ${files.length} 个，槽位已重新编号`, 2600);
 }
 
 async function importLut() {
@@ -1393,7 +1814,9 @@ async function putBackup(id) {
   const sel = $("#bkDrive");
   const tgt = ((sel && sel.value) || "").trim();
   if (!tgt) { toast("请先在「写入目标」里选择要写入的卡", 3200); return; }
-  if (!confirm(`把该备份写入 ${tgt}\n\n只覆盖同名文件，不会删除这张卡上原有的其他内容。`)) return;
+  if (!(await askConfirm(
+    `把该备份写入 ${tgt}\n\n只覆盖同名文件，不会删除这张卡上原有的其他内容。`,
+    { title: "写入备份", ok: "写入" }))) return;
   const btns = document.querySelectorAll(`[data-bkput="${id}"]`);
   btns.forEach(b => { b.disabled = true; b.textContent = "写入中…"; });
   try {
@@ -1438,7 +1861,9 @@ async function runAction(id) {
     return;
   }
   if (id === "restore") {
-    if (!confirm("把 unlock_snapshot.json 里的原始半字写回机身 RAM？\n\n等于撤销解锁，相机需要重新解锁才能刷自定义固件。")) return;
+    if (!(await askConfirm(
+      "把 unlock_snapshot.json 里的原始半字写回机身 RAM？\n\n等于撤销解锁，相机需要重新解锁才能刷自定义固件。",
+      { title: "撤销解锁", ok: "继续", danger: true }))) return;
   }
   if (["stage", "sync", "audit", "rescue"].includes(id) && !S.target) {
     toast("请先在右上角「更换」中指定 SD 卡盘符");
@@ -1495,8 +1920,7 @@ function showTab(k) {
   }
   if (k === "install") { renderSteps(); }
   if (k === "lut") {
-    const d = $("#lutDrive");
-    if (d && !d.options.length) refreshDrives();      // 首次进来才去探测盘符
+    refreshDrives();          // 每次进 LUT 管理都重新探测卡/盘符；页面刷新也走这里
   }
   if (k === "lab") labEnter();
   if (k === "settings") loadSettings();
@@ -1514,13 +1938,33 @@ $("#btnRevert").addEventListener("click", () => render());
 $("#btnDelete").addEventListener("click", del);
 $("#btnImport").addEventListener("click", importLut);
 $$("[data-move]").forEach(b => b.addEventListener("click", () => move(parseInt(b.dataset.move, 10))));
-$("#btnRebuild").addEventListener("click", async () => {
-  const r = await api("/api/lut/rebuild", {});
-  toast(r.ok ? `S5L.TXT 已重建（${r.n} 行）` : (r.err || "失败"));
-});
 $("#btnExport").addEventListener("click", async () => {
   const r = await api("/api/lut/export", {});
   toast(r.ok ? "已导出 _EXPORT.TXT" : (r.err || "失败"));
+});
+$("#btnApplySort").addEventListener("click", applySortToCard);
+
+/* 设置页：格调顺序保存 / 按名称重排 */
+$("#btnStyleOrderSave").addEventListener("click", async () => {
+  if (!styleOrderDraft) styleOrderDraft = orderedStyleCodes();
+  const r = await saveSetting({ style_order: styleOrderDraft }, true);
+  if (!r.ok) { toast(r.err || "保存失败"); return; }
+  SET.s.style_order = styleOrderDraft;
+  const msg = $("#styleOrderMsg");
+  if (msg) { msg.textContent = "已保存"; setTimeout(() => { msg.textContent = ""; }, 3000); }
+  toast("已保存，列表按「格调」排序时就按这个顺序", 3600);
+});
+$("#btnStyleOrderReset").addEventListener("click", () => {
+  const dft = (SET.styleDefault && SET.styleDefault.length)
+    ? SET.styleDefault.map(x => String(x).toUpperCase())
+    : allStyleCodes().sort((a, b) => a.localeCompare(b, "zh-Hans-CN"));
+  // 出厂表里没有、但本机确实存在的格调，按名称补在后面
+  for (const c of allStyleCodes().slice().sort((a, b) => a.localeCompare(b, "zh-Hans-CN"))) {
+    if (!dft.includes(c)) dft.push(c);
+  }
+  styleOrderDraft = dft;
+  renderStyleOrderEditor();
+  toast("已恢复默认顺序，点「保存」生效", 3000);
 });
 $("#btnSyncMeta").addEventListener("click", async (e) => {
   const b = e.currentTarget;
@@ -1558,6 +2002,44 @@ $("#btnRenameAuto").addEventListener("click", async (e) => {
     b.disabled = false; b.textContent = "一键改名";
   }
 });
+/* 列头排序（Windows 资源管理器式）：点一次升序、再点反向 */
+$$("thead th.ths").forEach(th => {
+  th.addEventListener("click", () => {
+    const k = th.dataset.sort;
+    if (S.sort.key === k) S.sort.dir = -S.sort.dir;
+    else S.sort = { key: k, dir: 1 };
+    updateSortHeads();
+    render();
+  });
+});
+/* 「格调」列头：点=排序，鼠标停留=弹出格调顺序面板（右键留给通用菜单） */
+const thStyle = $('thead th.ths[data-sort="style"]');
+const stylePopEl = $("#stylePop");
+if (thStyle) {
+  thStyle.title = "点列头按格调排序；鼠标在这里停留可调整格调分组顺序";
+  thStyle.addEventListener("mouseenter", () => {
+    clearTimeout(SPOP.showT);
+    SPOP.showT = setTimeout(() => spOpen(thStyle), 320);
+  });
+  thStyle.addEventListener("mouseleave", () => {
+    clearTimeout(SPOP.showT);
+    if (SPOP.open) spLaterClose(320);
+  });
+}
+if (stylePopEl) {
+  stylePopEl.addEventListener("mouseenter", () => clearTimeout(SPOP.hideT));
+  stylePopEl.addEventListener("mouseleave", () => {
+    if (document.querySelector(".so-row.drag-src")) return;   // 正在拖动，先别关
+    spLaterClose(200);
+  });
+}
+document.addEventListener("mousedown", (e) => {
+  if (!SPOP.open) return;
+  if (stylePopEl && stylePopEl.contains(e.target)) return;
+  if (thStyle && thStyle.contains(e.target)) return;
+  spClose();
+});
+window.addEventListener("scroll", () => { if (SPOP.open) spClose(); }, true);
 $("#filter").addEventListener("input", render);
 
 $("#steps").addEventListener("click", (e) => {
@@ -2279,7 +2761,7 @@ async function labEnter() {
 const GH_REPO = "https://github.com/lhsheung/LUMIX-LUT-Manager";
 const GH_REL = GH_REPO + "/releases";
 const LUMINOL_REPO = "https://github.com/LumiMod/Luminol";
-const SET = { ver: "", s: {}, paths: {}, drives: [], upd: null, loaded: false };
+const SET = { ver: "", s: {}, paths: {}, drives: [], upd: null, loaded: false, styleDefault: [] };
 
 function openUrl(url) { api("/api/openurl", { url }); }
 
@@ -2288,6 +2770,7 @@ async function loadSettings() {
   SET.loaded = true;
   SET.ver = r.version || "";
   SET.s = r.settings || {};
+  SET.styleDefault = r.style_order_default || [];
   SET.paths = r.paths || {};
   SET.drives = r.drives || [];
   $("#setVer").textContent = "v" + SET.ver;
@@ -2295,6 +2778,8 @@ async function loadSettings() {
   $("#inCache").value = SET.paths.cache || "";
   $("#cacheHint").textContent = SET.paths.cache_restart ? "（重启程序后生效）" : "";
   $("#ckThumb").checked = !!SET.s.cache_samples;
+  const ckSort = $("#ckAutoSort");
+  if (ckSort) ckSort.checked = !!SET.s.download_autosort;
   $("#selSync").value = SET.s.auto_update || "1d";
   $("#lastSync").textContent = "上次同步 " + (r.last_sync_text || "—");
   $("#stCount").textContent =
@@ -2304,6 +2789,10 @@ async function loadSettings() {
   $$('input[name="dlmode"]').forEach(el => { el.checked = (SET.s.download_mode || "") === el.value; });
   renderDrives();
   if (SET.upd) applyUpdate(SET.upd);
+  // 格调顺序编辑器：需要格调清单（社区已知 + 本机）
+  if (!S.styles.length) { try { await loadStyles(); } catch (_) {} }
+  styleOrderDraft = null;
+  renderStyleOrderEditor();
 }
 
 function driveOptionsHtml(cur) {
@@ -2422,6 +2911,27 @@ async function runUpdateCheck() {
   return r;
 }
 
+/* 自绘确认框：WebView2 里 window.confirm 有时不弹（返回 false），
+   「点删除没反应」就是它导致的。所有确认统一走这里。 */
+function askConfirm(msg, opts) {
+  const o = opts || {};
+  return new Promise(resolve => {
+    const box = $("#setBox"), mask = $("#setMask");
+    box.innerHTML = `
+      <div class="sh"><b>${esc(o.title || "确认")}</b><span class="grow"></span><span class="x" id="cfX">✕</span></div>
+      <div style="padding:14px 16px 2px;font-size:12px;line-height:1.75;color:var(--ink2);white-space:pre-wrap">${esc(msg)}</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px 14px">
+        <button class="b ghost" id="cfNo">取消</button>
+        <button class="b ${o.danger ? "danger" : "pri"}" id="cfYes">${esc(o.ok || "确定")}</button>
+      </div>`;
+    mask.classList.add("on");
+    const done = v => { mask.classList.remove("on"); resolve(v); };
+    $("#cfX").onclick = () => done(false);
+    $("#cfNo").onclick = () => done(false);
+    $("#cfYes").onclick = () => done(true);
+  });
+}
+
 /* 第一次下载：先讲清楚会发生什么，再让用户选；选完记住 */
 function askDownloadMode() {
   return new Promise(resolve => {
@@ -2523,6 +3033,7 @@ for (const [sel, kind] of [["#inDl", "download"], ["#inCache", "cache"]]) {
   });
 }
 $("#ckThumb").addEventListener("change", () => saveSetting({ cache_samples: $("#ckThumb").checked }));
+$("#ckAutoSort").addEventListener("change", () => saveSetting({ download_autosort: $("#ckAutoSort").checked }));
 $("#selSync").addEventListener("change", () => saveSetting({ auto_update: $("#selSync").value }));
 
 async function refreshDrives() {
@@ -2622,8 +3133,30 @@ async function doLabDownload(mode) {
   }
   const r = selectedLabRow();
   if (!r) { toast("请先在左侧列表中选择一条 LUT，再执行下载", 3200); return; }
+  // 按命名查重：记录在本地库（catalog.db），SD 卡没插、文件删了也能查
+  try {
+      const chk = await api("/api/downloads/check", {
+        code: r.code || "",
+        title: r.title || "",
+        style: r.style || "",
+      });
+    if (chk.found) {
+      const e = chk.entry || {};
+      const nm = e.machine_name || e.title || r.title || "这一条";
+      const inCard = chk.source === "card";
+      const when = e.saved_at ? new Date(Number(e.saved_at)).toLocaleDateString() : "";
+      const body = inCard
+        ? `内存卡里已经有「${nm}」了。\n\n还要再下载一份吗？会多出一份文件和槽位。`
+        : `「${nm}」你之前下载过${when ? "（" + when + "）" : ""}。\n\n还要再下载一份吗？会多出一份文件和槽位。`;
+      const go = await askConfirm(body,
+        { title: inCard ? "卡里已有" : "已经下载过", ok: "继续下载" });
+      if (!go) return;
+    }
+  } catch (_) { /* 查重失败不挡下载 */ }
   if (m === "sd" && !(SET.paths.target || SET.s.target_dir)) {
-    if (confirm("还没指定 SD 卡目录。\n\n现在做格式转换的话，S5L 会写进程序自己的 LUT 目录，相机读不到。\n要先去设置里选卡吗？")) {
+    if (await askConfirm(
+      "还没指定 SD 卡目录。\n\n现在做格式转换的话，S5L 会写进程序自己的 LUT 目录，相机读不到。\n要先去设置里选卡吗？",
+      { title: "还没指定 SD 卡", ok: "去设置" })) {
       showTab("settings");
       return;
     }
@@ -2637,6 +3170,7 @@ async function doLabDownload(mode) {
         toast(m === "folder"
           ? `已存 ${res.saved.length} 个文件到下载文件夹`
           : `已保存 ${res.saved.length} 个文件，装库 ${res.baked.length} 枚`);
+        afterDownloadRefresh();
         labQuery();
       } else toast(res.err || "下载失败");
     } else {
@@ -2649,6 +3183,7 @@ async function doLabDownload(mode) {
         toast(info.folder_only
           ? `已存 ${info.file} 到下载文件夹`
           : `已装 ${info.slot} · ${info.title}（格调 ${info.style || "未标注"}）`);
+        afterDownloadRefresh();
         renderLab();
       } else toast(res.err || "下载失败");
     }
@@ -2783,7 +3318,10 @@ window.addEventListener("contextmenu", e => {
         { label: "上移", key: "Alt+↑", run: () => { S.sel = new Set([r.file]); move(-1); } },
         { label: "下移", key: "Alt+↓", run: () => { S.sel = new Set([r.file]); move(1); } },
         "-",
-        { label: "删除", key: "Del", run: () => { S.sel = new Set([r.file]); del(); } },
+        /* 和资源管理器一致：右键的行若在已选集合里就删全部选中，否则只删这一行 */
+        { label: S.sel.size > 1 && S.sel.has(r.file) ? `删除选中的 ${S.sel.size} 个` : "删除",
+          key: "Del",
+          run: () => { if (!S.sel.has(r.file)) S.sel = new Set([r.file]); del(); } },
         { label: "在资源管理器中打开", run: () => api("/api/lab/dlopen", { path: S.dir + "\\" + r.file }) },
       ]);
       return;
@@ -2803,7 +3341,10 @@ document.addEventListener("scroll", ctxHide, true);
 document.addEventListener("DOMContentLoaded", () => document.body.classList.add("nosel"));
 
 (function initTab() {
-  /* 默认页是 LUMIX 社区；只有带 hash 时才按 hash 进入对应页 */
+  /* 有 hash 就按 hash 恢复 —— 刷新后停在原来那一页，不要总跳回社区；
+     只有首次打开（没有 hash）才默认进 LUMIX 社区。 */
+  const h = (location.hash || "").replace("#", "");
+  if (["lut", "install", "lab", "settings", "about"].includes(h)) return;
   const t = document.querySelector('.tab[data-tab="lab"]');
   if (t) setTimeout(() => t.click(), 50);
 })();

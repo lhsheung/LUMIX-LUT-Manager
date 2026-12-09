@@ -18,12 +18,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
   <sub>Windows 10 / 11 x64 · 需要 Microsoft Edge WebView2</sub>
 </p>
 
 <p align="center">
-  <sub>非官方项目，与 Panasonic 无关联 ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager">GitHub 仓库</a> ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases">全部版本</a></sub>
+  <sub>© 2026 Lau Hing Sheung（保留署名 · Keep the credit）<br>
+  非官方项目，与 Panasonic 无关联 ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager">GitHub 仓库</a> ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases">全部版本</a></sub>
 </p>
 
 ---
@@ -34,7 +35,11 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.4.2 
+### v1.4.5 更新内容
+
+- **下载查重**：下载前按命名比对（编号 / 机内名 / 标题，忽略大小写与空格），本机下载记录和内存卡上现有条目一起查，已下过会先问「是否还要继续下载」；卡没插也能判断。
+- **按格调大类排序**：点「格调」列头就按大类分组排序；设置页可以调整各格调的先后（拖拽、置顶、↑↓），也能一键写回内存卡。
+- **体验优化**：列头点击排序（同资源管理器）、多选与右键批量操作、删除后槽位自动重编号、「应用排序到卡」把当前顺序写回相机。
 
 ### 功能
 
@@ -61,7 +66,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -90,7 +95,10 @@
 
 ### 许可
 
-MIT，见 [LICENSE](LICENSE)。
+MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
+
+> **署名与出处**：允许 fork、修改与再分发，但请保留作者署名「Lau Hing Sheung」、本仓库链接与版权声明；衍生版本不得删除或替换署名，也不得宣称由他人原创。软件界面内的作者署名（关于页、状态栏）同样适用。
+
 
 本项目仅用于个人学习，通过公开接口访问数据；不托管、不打包、不分发任何 LUT 文件，所有下载均直连官方接口。与 Panasonic 及 LUMIX Lab 无任何关联。「LUMIX」为 Panasonic 的商标，此处仅作描述性使用。
 
@@ -102,11 +110,11 @@ MIT，见 [LICENSE](LICENSE)。
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.4.2 更新內容
+### v1.4.5 更新內容
 
-- **下載與快取目錄可手動指定**：在設定頁直接貼上路徑即可，不存在的目錄會自動建立。
-- **修正部分機器啟動白屏**：預設關閉 GPU 加速（需要硬體加速可用 `--enable-gpu` 啟動）。
-- **首頁預設進入 LUMIX 社群**，頂端導覽順序調整為：社群 / LUT 管理 / 設定 / 安裝與維護（測試）。
+- **下載查重**：下載前按命名比對（編號 / 機內名 / 標題，忽略大小寫與空格），本機下載記錄和記憶卡上現有條目一起查，已下過會先問「是否還要繼續下載」；沒插卡也能判斷。
+- **按格調大類排序**：點「格調」列頭即按大類分組排序；設定頁可調整各格調的先後（拖曳、置頂、↑↓），也能一鍵寫回記憶卡。
+- **體驗優化**：列頭點擊排序（同檔案總管）、多選與右鍵批次操作、刪除後槽位自動重新編號、「套用排序到卡」把目前順序寫回相機。
 
 ### 功能
 
@@ -134,7 +142,7 @@ MIT，见 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -163,7 +171,10 @@ MIT，见 [LICENSE](LICENSE)。
 
 ### 授權
 
-MIT，見 [LICENSE](LICENSE)。
+MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
+
+> **署名與出處**：允許 fork、修改與再分發，但請保留作者署名「Lau Hing Sheung」、本倉庫連結與版權聲明；衍生版本不得刪除或替換署名，也不得宣稱由他人原創。軟件介面內的作者署名（關於頁、狀態列）同樣適用。
+
 
 本專案僅供個人學習，透過公開介面存取資料；不託管、不打包、不分發任何 LUT 檔案，所有下載均直連官方介面。與 Panasonic 及 LUMIX Lab 無任何關聯。「LUMIX」為 Panasonic 的商標，此處僅作描述性使用。
 
@@ -175,11 +186,11 @@ MIT，見 [LICENSE](LICENSE)。
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.4.2 更新內容
+### v1.4.5 更新內容
 
-- **下載同快取目錄可以自己填**：喺設定頁直接貼路徑就得，唔存在嘅資料夾會自動開。
-- **修好部分機開機白屏**：預設熄咗 GPU 加速（想要硬件加速就用 `--enable-gpu` 啟動）。
-- **一開就係 LUMIX 社群**，頂部次序改咗：社群 / LUT 管理 / 設定 / 安裝與維護（測試）。
+- **下載查重**：下載前按命名比對（編號 / 機內名 / 標題，唔理大細楷同空格），本機下載記錄同卡入面現有嘅一齊查，下過會先問「係咪仲要再下載」；唔插卡都查到。
+- **按格調大類排序**：點「格調」列頭就按大類分組排；設定頁可以調邊個格調前後（拖、置頂、↑↓），仲可以一次過寫返落卡。
+- **體驗優化**：列頭點擊排序（同檔案總管一樣）、多選同右鍵批量操作、刪除之後槽位自動重新編號、「套用排序到卡」將目前順序寫返相機。
 
 ### 功能
 
@@ -207,7 +218,7 @@ MIT，見 [LICENSE](LICENSE)。
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -236,7 +247,10 @@ MIT，見 [LICENSE](LICENSE)。
 
 ### 授權
 
-MIT，見 [LICENSE](LICENSE)。
+MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
+
+> **署名同出處**：可以 fork、改同再分發，但要保留作者署名「Lau Hing Sheung」、呢個倉庫嘅連結同版權聲明；衍生版本唔可以刪走或者換咗署名，亦唔可以話係自己原創。軟件介面入面嘅作者署名（關於頁、狀態列）一樣適用。
+
 
 本項目只作個人學習用途，透過公開接口攞資料；唔託管、唔打包、唔分發任何 LUT 檔案，所有下載都係直連官方接口。同 Panasonic 及 LUMIX Lab 完全無關。「LUMIX」係 Panasonic 嘅商標，呢度只係描述性使用。
 
@@ -248,11 +262,11 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.4.2
+### What's New in v1.4.5
 
-- **Custom download and cache folders**: paste a path directly in Settings; missing folders are created automatically.
-- **Fixed a blank window on some machines**: GPU acceleration is now disabled by default (start with `--enable-gpu` if you want it).
-- **The app now opens on the LUMIX community tab**, with the top navigation reordered to Community / LUT Manager / Settings / Install & Maintenance (beta).
+- **Duplicate check before download**: matches by number / on-camera name / title (ignoring case and spaces) against both local history and what is already on the card, and asks before downloading again — works with the card unplugged.
+- **Sort by photo-style groups**: click the "Style" column header to group and sort by style; reorder the groups in Settings (drag, pin to top, up/down) and write the order back to the card in one click.
+- **UX polish**: click-to-sort column headers (like Explorer), multi-select and right-click batch actions, automatic slot renumbering after delete, and "Apply sort to card" to write the current order back.
 
 ### Features
 
@@ -280,7 +294,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -309,7 +323,10 @@ You can uninstall it from Windows "Apps & features".
 
 ### License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). **Copyright © 2026 Lau Hing Sheung.**
+
+> **Attribution**: Forking, modifying and redistributing are permitted, but you must keep the author credit "Lau Hing Sheung", the link to this repository, and this copyright notice. Derivative versions must not remove or replace the credit, nor claim original authorship. The in-app credit (About page, status bar) is covered by the same rule.
+
 
 This project is for personal learning only. It accesses data through public APIs; it does not host, bundle, or redistribute any LUT files, and all downloads connect directly to the official APIs. Not affiliated with Panasonic or LUMIX Lab. "LUMIX" is a trademark of Panasonic and is used here descriptively only.
 
@@ -321,11 +338,11 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.4.2 更新内容
+### v1.4.5 更新内容
 
-- **ダウンロード／キャッシュ先を手動指定可能**：設定画面にパスを貼り付けるだけで、存在しないフォルダーは自動作成されます。
-- **一部環境での起動時白画面を修正**：GPU アクセラレーションを既定で無効化しました（有効にしたい場合は `--enable-gpu` を付けて起動）。
-- **起動時は LUMIX コミュニティを表示**、上部ナビゲーションを「コミュニティ / LUT 管理 / 設定 / インストールとメンテナンス（テスト）」の順に変更。
+- **ダウンロードの重複チェック**：番号 / カメラ内表示名 / タイトルで照合（大文字小文字・空白は無視）。ローカル履歴とカード内の既存項目の両方を確認し、既にある場合は「もう一度ダウンロードしますか」と確認します。カードを挿さなくても判定できます。
+- **写真スタイル別の並べ替え**：「スタイル」列ヘッダーをクリックするとスタイルごとにグループ化して並べ替え。設定画面で各スタイルの順序を変更（ドラッグ / 先頭へ / ↑↓）でき、その順序をカードへ書き戻せます。
+- **操作感の改善**：列ヘッダーのクリックで並べ替え（エクスプローラーと同じ）、複数選択と右クリックの一括操作、削除後のスロット自動振り直し、「並べ替えをカードに適用」で現在の順序を書き戻し。
 
 ### 機能
 
@@ -353,7 +370,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-v1.4.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.2/LUMIX-LUT-Manager-v1.4.2-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 
@@ -382,6 +399,9 @@ Windows の「アプリと機能」からアンインストールできます。
 
 ### ライセンス
 
-MIT、[LICENSE](LICENSE) を参照。
+MIT、[LICENSE](LICENSE) を参照。**Copyright © 2026 Lau Hing Sheung.**
+
+> **クレジット表記**：フォーク・改変・再配布は可能ですが、作者名「Lau Hing Sheung」、本リポジトリへのリンク、この著作権表示を必ず残してください。派生版でクレジットを削除・差し替えたり、独自制作だと主張したりしないでください。アプリ内の作者表記（About ページ、ステータスバー）も同様です。
+
 
 本プロジェクトは個人の学習目的のみです。公開 API を通じてデータを取得しており、LUT ファイルの保管・同梱・再配布は行いません。ダウンロードはすべて公式 API へ直接接続します。Panasonic および LUMIX Lab とは一切関係ありません。「LUMIX」は Panasonic の商標であり、ここでは記述的な目的でのみ使用しています。

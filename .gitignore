@@ -17,6 +17,7 @@ src/sd_backups/
 # 本机快捷方式
 run-debug.bat
 启动调试程序.bat
+启动调试版.bat
 
 # Python 缓存
 __pycache__/

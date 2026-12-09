@@ -128,6 +128,10 @@ def init_db() -> None:
                 con.execute("ALTER TABLE lut ADD COLUMN creator_icon TEXT")
             if "first_seen" not in cols:
                 con.execute("ALTER TABLE lut ADD COLUMN first_seen INTEGER DEFAULT 0")
+            # 下载记录补 machine_name：下载后写进卡里的机内名，用于「按命名查重」
+            dlcols = {r[1] for r in con.execute("PRAGMA table_info(dl)").fetchall()}
+            if "machine_name" not in dlcols:
+                con.execute("ALTER TABLE dl ADD COLUMN machine_name TEXT DEFAULT ''")
             con.commit()
         finally:
             con.close()
@@ -720,20 +724,68 @@ def fav_rows() -> list[dict]:
 
 
 # ────────────────────────────── 下载记录（照搬 DlSql）
-def record_download(l: dict, cube_name: str, bytes_: int, uri: str, display_path: str) -> None:
+def record_download(l: dict, cube_name: str, bytes_: int, uri: str, display_path: str,
+                    machine_name: str = "") -> None:
     with _lock:
         con = _connect()
         try:
+            code = l.get("code", "")
+            if not machine_name:
+                # 重复下载没带上机内名时，沿用上次记下的，别把已有信息清空
+                row = con.execute(
+                    "SELECT COALESCE(machine_name,'') FROM dl WHERE code=?",
+                    (code,)).fetchone()
+                if row:
+                    machine_name = row[0] or ""
             con.execute(
                 "INSERT OR REPLACE INTO dl"
-                " (code,cube_name,bytes,uri,display_path,saved_at,title,creator_name)"
-                " VALUES (?,?,?,?,?,?,?,?)",
-                (l.get("code", ""), cube_name, int(bytes_), uri or "",
+                " (code,cube_name,bytes,uri,display_path,saved_at,title,creator_name,machine_name)"
+                " VALUES (?,?,?,?,?,?,?,?,?)",
+                (code, cube_name, int(bytes_), uri or "",
                  display_path or "", int(time.time() * 1000),
-                 l.get("title", ""), l.get("creator_name", "")))
+                 l.get("title", ""), l.get("creator_name", ""), machine_name or ""))
             con.commit()
         finally:
             con.close()
+
+
+def _norm_name(s: str) -> str:
+    """查重用的归一化：去掉所有空白、转小写。"""
+    return "".join(str(s or "").lower().split())
+
+
+def find_download(code: str = "", title: str = "", machine_name: str = "",
+                  cube_name: str = "") -> dict | None:
+    """按命名查重：code 命中优先，其次机内名 / 社区标题 / cube 文件名。
+
+    数据全在本地 catalog.db，SD 卡没插、文件删了也照样能查到。
+    """
+    if not any((code, title, machine_name, cube_name)):
+        return None
+    with _lock:
+        con = _connect()
+        try:
+            rows = con.execute(
+                "SELECT code,cube_name,bytes,display_path,saved_at,title,creator_name,"
+                "COALESCE(machine_name,'') FROM dl ORDER BY saved_at DESC").fetchall()
+        finally:
+            con.close()
+    nc, nt, nm, nb = (_norm_name(code), _norm_name(title),
+                      _norm_name(machine_name), _norm_name(cube_name))
+    for r in rows:
+        d = {"code": r[0] or "", "cube_name": r[1] or "", "bytes": r[2] or 0,
+             "display_path": r[3] or "", "saved_at": r[4] or 0,
+             "title": r[5] or "", "creator_name": r[6] or "",
+             "machine_name": r[7] or ""}
+        if nc and _norm_name(d["code"]) == nc:
+            return d
+        if nm and _norm_name(d["machine_name"]) == nm:
+            return d
+        if nt and _norm_name(d["title"]) == nt:
+            return d
+        if nb and _norm_name(d["cube_name"]) == nb:
+            return d
+    return None
 
 
 def list_downloads() -> list[Dl]:

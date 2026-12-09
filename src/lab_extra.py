@@ -119,7 +119,8 @@ def record_download(rec: dict) -> None:
     l = {"code": rec.get("code", ""), "title": rec.get("title", ""),
          "creator_name": rec.get("creator_name", "")}
     catalog.record_download(l, rec.get("cube_name", ""), int(rec.get("bytes") or 0),
-                            rec.get("uri", ""), rec.get("display_path", ""))
+                            rec.get("uri", ""), rec.get("display_path", ""),
+                            str(rec.get("machine_name") or ""))
 
 
 def delete_download(code: str, remove_file: bool = False) -> bool:
@@ -156,7 +157,16 @@ def _save(p: Path, obj) -> None:
 
 SETTING_KEYS = ("auto_update", "cache_samples", "last_sync", "detail_lang",
                 "download_dir", "cache_dir", "download_mode", "target_dir",
-                "checked_at", "skip_version", "win_w", "win_h")
+                "checked_at", "skip_version", "win_w", "win_h", "style_order",
+                "download_autosort")
+
+# 「格调排列」的出厂顺序（用户 2026-12-08 定稿）：常用机内格调在前，
+# 其余按字母/习惯补在后面。19 项 = STYLE_NAMES 的全部 code。
+DEFAULT_STYLE_ORDER = (
+    "STD", "VLOG", "NAT", "VIVD", "709L", "LCLASN", "LAND", "CNED2", "CNEV2",
+    "CINEV", "FLAT", "LMONOD", "LEICAMONO", "LMONO", "LMONOS", "MONO",
+    "MYSTYLE", "PORT", "REALTIMELUT",
+)
 
 
 def settings() -> dict:
@@ -171,6 +181,10 @@ def settings() -> dict:
     s.setdefault("target_dir", "")              # SD 卡根目录
     s.setdefault("checked_at", 0)               # 上次检查更新的时间
     s.setdefault("skip_version", "")            # 用户选择跳过的版本
+    # 格调排列：没设过 / 被清空时用出厂顺序（不是按字母，按常用度）
+    if not s.get("style_order"):
+        s["style_order"] = list(DEFAULT_STYLE_ORDER)
+    s.setdefault("download_autosort", False)    # 下载后是否按格调排列，默认关
     return s
 
 
