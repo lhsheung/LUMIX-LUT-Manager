@@ -200,6 +200,68 @@ def _fatal(msg: str) -> None:
         pass
 
 
+def _patch_webview_browser_args() -> None:
+    """让 pywebview 合并 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS，而不是覆盖。
+
+    源码运行时修 site-packages；打包版在构建前已经调用过同一函数，
+    exe 内部没有可写的 site-packages，所以 frozen 时直接跳过。
+    带 .lumix-orig 备份、语法校验失败自动回滚、幂等。
+    """
+    if getattr(sys, "frozen", False):
+        return
+    try:
+        import py_compile
+        from webview.platforms import edgechromium
+        p = Path(edgechromium.__file__)
+        original = p.read_text(encoding="utf-8")
+        if "LUMIX_PATCH_GPU_ARGS" in original:
+            return
+        needle = "props.AdditionalBrowserArguments = '--disable-features=ElasticOverscroll'"
+        if needle not in original:
+            return
+        extra = needle + """
+        # LUMIX_PATCH_GPU_ARGS: 合并环境变量，别让上游赋值把 --disable-gpu 覆盖掉
+        _extra_browser_args = os.environ.get(
+            'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', '').strip()
+        if _extra_browser_args:
+            props.AdditionalBrowserArguments += ' ' + _extra_browser_args"""
+        patched = original.replace(needle, extra, 1)
+        bak = p.with_name(p.name + ".lumix-orig")
+        if not bak.exists():
+            bak.write_text(original, encoding="utf-8")
+        try:
+            p.write_text(patched, encoding="utf-8")
+            py_compile.compile(str(p), doraise=True)
+        except Exception:
+            p.write_text(original, encoding="utf-8")       # 校验失败自动回滚
+            raise
+    except Exception:
+        pass          # 补丁失败不挡启动；下面的白屏检查会负责人话提示
+
+
+def _white_check(win) -> None:
+    """启动 7 秒后探一次页面；再过 3 秒复查仍为空，就弹人话提示。"""
+    import time as _t
+    _t.sleep(7)
+    for _ in range(2):
+        try:
+            n = win.evaluate_js("(document.body && document.body.innerText || '').length")
+            if n and int(n) > 5:
+                return
+        except Exception:
+            pass
+        _t.sleep(3)
+    try:
+        ctypes.windll.user32.MessageBoxW(
+            None,
+            "界面未能正常显示。\n\n"
+            "请关闭本程序，改用 --enable-gpu 参数重新启动；"
+            "若仍无法正常显示，请恢复默认的关闭显卡加速模式。",
+            APP_TITLE, 0x40)
+    except Exception:
+        pass
+
+
 def main() -> int:
     if "--bake" in sys.argv:
         return run_bake(sys.argv[sys.argv.index("--bake") + 1:])
@@ -208,13 +270,14 @@ def main() -> int:
     # （「msedgewebview2 has stopped working」，窗口消失）。
     # 默认关闭 GPU 加速与沙箱；想要硬件加速就加 --enable-gpu 启动。
     #
-    # 注意：pywebview 会给 CoreWebView2CreationProperties.AdditionalBrowserArguments
-    # 直接赋值，原生覆盖这个环境变量 —— 所以本机对 pywebview 打了补丁让它合并
-    # （见 _build/patch_pywebview.py）。只设环境变量是不够的。
+    # 注意：pywebview 6.2.1 会给 CoreWebView2CreationProperties.AdditionalBrowserArguments
+    # 直接赋值，原生覆盖这个环境变量 —— 所以启动时用 _patch_webview_browser_args()
+    # 给它打补丁让它合并（带备份、幂等、失败回滚）。只设环境变量是不够的。
     GPU_ARGS = ("--disable-gpu --disable-gpu-compositing "
                 "--disable-features=UseOzonePlatform --no-sandbox")
     os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (
         "" if "--enable-gpu" in sys.argv else GPU_ARGS)
+    _patch_webview_browser_args()       # 源码运行时补丁；打包版在构建前已经打过
 
     if not _acquire_single_instance():
         _info("LUMIX LUT Manager 已经在运行。")
@@ -306,6 +369,7 @@ def main() -> int:
             except OSError:
                 pass
 
+        threading.Thread(target=_white_check, args=(win,), daemon=True).start()
         webview.start(_dom_probe, gui="edgechromium", debug=False,
                       private_mode=False,
                       storage_path=str(_storage_dir()),

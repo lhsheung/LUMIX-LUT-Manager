@@ -158,7 +158,7 @@ def _save(p: Path, obj) -> None:
 SETTING_KEYS = ("auto_update", "cache_samples", "last_sync", "detail_lang",
                 "download_dir", "cache_dir", "download_mode", "target_dir",
                 "checked_at", "skip_version", "win_w", "win_h", "style_order",
-                "download_autosort")
+                "download_autosort", "lut_dir")
 
 # 「格调排列」的出厂顺序（用户 2026-12-08 定稿）：常用机内格调在前，
 # 其余按字母/习惯补在后面。19 项 = STYLE_NAMES 的全部 code。
@@ -185,6 +185,7 @@ def settings() -> dict:
     if not s.get("style_order"):
         s["style_order"] = list(DEFAULT_STYLE_ORDER)
     s.setdefault("download_autosort", False)    # 下载后是否按格调排列，默认关
+    s.setdefault("lut_dir", "")                 # 手动指定的 LUT 目录，重启后恢复
     return s
 
 

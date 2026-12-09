@@ -944,8 +944,15 @@ def pick_files(initial: str = "") -> list[str]:
 
 
 # ────────────────────────────── LUT 状态
-# target 从设置里恢复：重启后不必每次重选 SD 卡
-_state = {"dir": "", "drive": "", "target": str(X.settings().get("target_dir") or "")}
+# target / LUT 目录都从设置里恢复：重启后不必每次重选 SD 卡 / 重挑文件夹
+_state = {
+    "dir": str(X.settings().get("lut_dir") or ""),
+    "drive": "",
+    "target": str(X.settings().get("target_dir") or ""),
+}
+# 上次记住的目录这次不存在了（换了卡/盘符、文件夹被移走）：清掉，让它走自动探测
+if _state["dir"] and not Path(_state["dir"]).is_dir():
+    _state["dir"] = ""
 
 
 def lut_dir() -> Path:
@@ -1697,12 +1704,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not p.is_dir():
                     return self._json({"ok": False, "err": "目录不存在"}, 400)
                 _state["dir"] = str(p)
+                X.save_settings(lut_dir=str(p))       # 记住，重启后恢复
                 return self._json({"ok": True, "state": state_payload()})
 
             if u.path == "/api/lut/pickdir":
                 p = pick_dir(str(d))
                 if p:
                     _state["dir"] = p
+                    X.save_settings(lut_dir=p)         # 记住，重启后恢复
                 return self._json({"ok": bool(p), "dir": p, "state": state_payload()})
 
             if u.path == "/api/target/pick":
