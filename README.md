@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <sub>© 2026 Lau Hing Sheung（保留署名 · Keep the credit）<br>
+  <sub>© 2026 Lau Hing Sheung
   非官方项目，与 Panasonic 无关联 ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager">GitHub 仓库</a> ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases">全部版本</a></sub>
 </p>
 
