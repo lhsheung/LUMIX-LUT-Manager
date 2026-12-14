@@ -37,9 +37,18 @@
 
 ### v1.5.0 更新内容
 
-- **统计口径修正**：「全部」不再只数 LUMIX Lab 本地索引，改为 **LUMIX Lab + 松影俱乐部 + V-Log LUT 仓库**三处实时合计（当前 347 条），格调宫格同步计入仓库条目。
-- **仓库去重**：V-Log LUT 仓库跳过与 LUMIX Lab 重复的目录，并剔除 `recommended/` 中与作者目录同名的副本，条目数由 116 修正为 **76 条**。
-- **来源可核对**：设置页显示三个来源各自的条数与仓库索引抓取时间；索引规则升级后旧缓存自动重抓；松影某一栏目抓取失败时保留上次数据，条数不再忽多忽少。
+**新增**
+- **LUT 查重**：V-Log LUT 仓库按「同名归一化」逐条比对（忽略大小写、空格与下划线），剔除与 LUMIX Lab 官方重复的 `lumix_color_lab_*` 目录，以及 `recommended/` 里与作者目录同名的副本 —— 条目数由 116 修正为 **76 条**，内容级零重复。
+- **来源条数可核对**：设置页显示 LUMIX Lab / 松影俱乐部 / V-Log LUT 仓库各自的条数，以及仓库索引的抓取时间（每 6 小时自动刷新）。
+
+**优化**
+- 「全部」的分面与列表统一按三来源实时合计（当前 **347 条**），格调宫格同步计入仓库条目（VLOG 171），不再只数本地索引。
+- 索引加入版本号：去重规则一旦调整，旧缓存自动判为过期并在后台重抓，不必等满 6 小时。
+
+**修复**
+- 修复新来源加入后「全部」长期停在 210 的问题。
+- 修复仓库条目重复计数（116 → 76），以及仓库没有题材 / 国家字段时被错填成 LUMIX Lab 数据的问题。
+- 修复松影某一栏目抓取失败时整批覆盖、条数忽多忽少的问题（现在保留该栏目上一次的数据）。
 
 ### 功能
 
@@ -112,9 +121,18 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 ### v1.5.0 更新內容
 
-- **統計口徑修正**：「全部」不再只數 LUMIX Lab 本機索引，改為 **LUMIX Lab + 松影俱樂部 + V-Log LUT 倉庫**三處即時合計（目前 347 條），格調方格同步計入倉庫條目。
-- **倉庫去重**：V-Log LUT 倉庫跳過與 LUMIX Lab 重複的目錄，並剔除 `recommended/` 中與作者目錄同名的副本，條目數由 116 修正為 **76 條**。
-- **來源可核對**：設定頁顯示三個來源各自的條數與倉庫索引抓取時間；索引規則升級後舊快取自動重抓；松影某一欄目抓取失敗時保留上次資料，條數不再忽多忽少。
+**新增**
+- **LUT 查重**：V-Log LUT 倉庫按「同名正規化」逐條比對（忽略大小寫、空格與底線），剔除與 LUMIX Lab 官方重複的 `lumix_color_lab_*` 目錄，以及 `recommended/` 中與作者目錄同名的副本 —— 條目數由 116 修正為 **76 條**，內容層級零重複。
+- **來源條數可核對**：設定頁顯示 LUMIX Lab / 松影俱樂部 / V-Log LUT 倉庫各自的條數，以及倉庫索引的抓取時間（每 6 小時自動刷新）。
+
+**優化**
+- 「全部」的分面與清單統一按三個來源即時合計（目前 **347 條**），格調方格同步計入倉庫條目（VLOG 171），不再只數本機索引。
+- 索引加入版本號：去重規則一經調整，舊快取自動判為過期並在背景重抓，不必等滿 6 小時。
+
+**修復**
+- 修復新來源加入後「全部」長期停在 210 的問題。
+- 修復倉庫條目重複計數（116 → 76），以及倉庫沒有題材 / 國家欄位時被誤填成 LUMIX Lab 資料的問題。
+- 修復松影某一欄目抓取失敗時整批覆蓋、條數忽多忽少的問題（現在保留該欄目上一次的資料）。
 
 ### 功能
 
@@ -188,9 +206,18 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 ### v1.5.0 更新內容
 
-- **統計口徑修正**：「全部」唔再淨係數 LUMIX Lab 本機索引，改為 **LUMIX Lab + 松影俱樂部 + V-Log LUT 倉庫**三處即時合計（而家 347 條），格調方格一樣計埋倉庫條目。
-- **倉庫去重**：V-Log LUT 倉庫跳過同 LUMIX Lab 重複嘅目錄，再剷走 `recommended/` 入面同作者目錄同名嘅副本，條目數由 116 改返做 **76 條**。
-- **來源可核對**：設定頁顯示三個來源各自條數同倉庫索引抓取時間；索引規則升級之後舊快取會自動重抓；松影某一欄目抓唔到就保留上次資料，條數唔會再忽多忽少。
+**新增**
+- **LUT 查重**：V-Log LUT 倉庫按「同名正規化」逐條比對（唔理大細楷、空格同底線），剷走同 LUMIX Lab 官方重複嘅 `lumix_color_lab_*` 目錄，同埋 `recommended/` 入面同作者目錄同名嘅副本 —— 條目數由 116 改返做 **76 條**，內容層面零重複。
+- **來源條數可核對**：設定頁顯示 LUMIX Lab / 松影俱樂部 / V-Log LUT 倉庫各自嘅條數，同埋倉庫索引嘅抓取時間（每 6 個鐘自動刷新）。
+
+**優化**
+- 「全部」嘅分面同列表一律按三個來源即時合計（而家 **347 條**），格調方格一樣計埋倉庫條目（VLOG 171），唔再淨係數本機索引。
+- 索引加咗版本號：去重規則一改，舊快取就自動當過期喺後台重抓，唔使等足 6 個鐘。
+
+**修復**
+- 修好新來源加入之後「全部」長期卡住喺 210 嘅問題。
+- 修好倉庫條目重複計數（116 → 76），同埋倉庫冇題材 / 國家欄位時被誤填成 LUMIX Lab 資料嘅問題。
+- 修好松影某一欄目抓唔到就成批覆蓋、條數忽多忽少嘅問題（而家會保留該欄目上一次嘅資料）。
 
 ### 功能
 
@@ -264,9 +291,18 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### What's New in v1.5.0
 
-- **Correct source-wide counts**: "All" no longer counts only the local LUMIX Lab index but adds **LUMIX Lab + Songying Club + the V-Log LUT repository** live (347 entries at present); the style grid includes repository entries too.
-- **Repository de-duplication**: the V-Log LUT repository now skips folders that duplicate LUMIX Lab and drops the copies in `recommended/` that share a name with an author folder — 116 entries corrected to **76**.
-- **Traceable sources**: Settings shows each source's entry count and when the repository index was fetched. Bumping the index rules makes old caches refetch automatically, and a failed Songying category keeps its previous rows instead of shrinking the totals.
+**New**
+- **LUT duplicate check**: the V-Log LUT repository is compared entry by entry on a normalised name (case, spaces and underscores ignored), dropping the `lumix_color_lab_*` folders that duplicate LUMIX Lab and the copies in `recommended/` that share a name with an author folder — 116 entries corrected to **76**, with no byte-identical duplicates left.
+- **Verifiable per-source counts**: Settings shows the entry count of LUMIX Lab / Songying Club / the V-Log LUT repository, plus when the repository index was fetched (auto-refreshed every 6 hours).
+
+**Improvements**
+- Facets and lists under "All" now share one live total across the three sources (currently **347**), and the style grid counts repository entries too (VLOG 171) instead of only the local index.
+- The index is versioned: when the de-duplication rules change, an old cache is treated as stale and refetched in the background instead of waiting out the full 6 hours.
+
+**Fixes**
+- "All" no longer stays stuck at 210 after a new source is added.
+- Repository entries are no longer counted twice (116 → 76), and no longer inherit LUMIX Lab genres or countries when the repository has no such fields.
+- A failing Songying category no longer overwrites the whole batch and makes the totals jump around — the previous rows for that category are kept.
 
 ### Features
 
@@ -340,9 +376,18 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### v1.5.0 更新内容
 
-- **集計口径の修正**：「すべて」は LUMIX Lab のローカル索引だけを数えるのをやめ、**LUMIX Lab + 松影倶楽部 + V-Log LUT リポジトリ**の 3 系統をリアルタイム合算（現在 347 件）に。スタイル別グリッドにもリポジトリの項目が入ります。
-- **リポジトリの重複排除**：V-Log LUT リポジトリは LUMIX Lab と重複するフォルダーを除外し、`recommended/` 内の作者フォルダーと同名のコピーも削除。件数は 116 から **76 件**に修正。
-- **出所を確認できる**：設定画面に 3 系統それぞれの件数とリポジトリ索引の取得時刻を表示。索引ルールを更新すると古いキャッシュは自動で再取得され、松影のいずれかの欄が取得失敗しても前回のデータを保持するため件数が上下しません。
+**新機能**
+- **LUT の重複チェック**：V-Log LUT リポジトリを「名前の正規化」で 1 件ずつ照合（大文字小文字・空白・アンダースコアは無視）し、LUMIX Lab と重複する `lumix_color_lab_*` フォルダーと、`recommended/` 内の作者フォルダーと同名のコピーを除外 —— 件数は 116 から **76 件**に修正、内容レベルでの重複はゼロ。
+- **出所ごとの件数を確認可能**：設定画面に LUMIX Lab / 松影倶楽部 / V-Log LUT リポジトリそれぞれの件数と、リポジトリ索引の取得時刻（6 時間ごとに自動更新）を表示。
+
+**改善**
+- 「すべて」のファセットと一覧を 3 系統のリアルタイム合算（現在 **347 件**）に統一。スタイル別グリッドもリポジトリの項目を数えます（VLOG 171）。
+- 索引にバージョンを付与：重複排除のルールを変更すると、古いキャッシュは期限切れと判断されバックグラウンドで再取得されます（6 時間待つ必要はありません）。
+
+**修正**
+- 新しいソースを追加しても「すべて」が 210 のまま止まる問題を修正。
+- リポジトリ項目の二重カウント（116 → 76）と、リポジトリにジャンル / 国の項目がないのに LUMIX Lab の値が入ってしまう問題を修正。
+- 松影のいずれかの欄の取得に失敗すると全体を上書きして件数が上下する問題を修正（現在はその欄の前回データを保持）。
 
 ### 機能
 
