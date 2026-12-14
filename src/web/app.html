@@ -165,20 +165,22 @@
   .so-list::-webkit-scrollbar{width:11px}
   .so-list::-webkit-scrollbar-thumb{background:#dfe4ec;border-radius:11px;border:3px solid #fff}
   .so-list::-webkit-scrollbar-track{background:transparent}
-  .so-row{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;
+.so-row{display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;
           border-bottom:1px solid #f2f4f7;font-size:12.5px}
-  .so-row:last-child{border-bottom:0}
-  .so-row:hover{background:#f8fafc}
-  .so-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+.so-row:last-child{border-bottom:0}
+.so-row:hover{background:#f8fafc}
+.so-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
            white-space:nowrap;color:var(--ink);cursor:grab}
-  .so-n{flex:0 0 42px;text-align:right;font-size:11px;color:#98a2b3;
-        font-variant-numeric:tabular-nums;letter-spacing:.02em}
-  .so-mv{flex:0 0 auto;width:26px;height:24px;border:0;background:transparent;border-radius:7px;
-         color:#98a2b3;font-size:12px;line-height:1;cursor:default;
+/* 计数与按钮：中文窄（42px / 置顶），英文要容下 “44 entries / Pin to top”，
+   所以用 auto + nowrap，别按字数硬切行 */
+.so-n{flex:0 0 auto;min-width:42px;padding-left:6px;text-align:right;font-size:11px;color:#98a2b3;
+        white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.so-mv{flex:0 0 auto;width:26px;height:24px;border:0;background:transparent;border-radius:7px;
+         color:#98a2b3;font-size:12px;line-height:1;cursor:default;white-space:nowrap;
          transition:background .12s ease,color .12s ease}
-  .so-mv:hover:not([disabled]){background:#eef2f7;color:var(--ink)}
-  .so-mv[disabled]{opacity:.28}
-  .so-mv.so-top{width:46px;font-size:11.5px;letter-spacing:.04em;color:var(--accent)}
+.so-mv:hover:not([disabled]){background:#eef2f7;color:var(--ink)}
+.so-mv[disabled]{opacity:.28}
+.so-mv.so-top{width:auto;min-width:46px;padding:0 7px;font-size:11.5px;letter-spacing:.04em;color:var(--accent)}
   .so-mv.so-top:hover:not([disabled]){background:var(--accent-soft);color:var(--accent)}
   .so-row.drag-src{opacity:.45}
   .so-row.drag-src .so-name{cursor:grabbing}
@@ -494,7 +496,7 @@
       <div class="ph-row">
         <div class="ph-tx">
           <h1>LUMIX LUT Manager</h1>
-          <p>松下 LUMIX 相机的本地 LUT 管理工具 —— 把「逛社区 → 下载 → LUT 格式转换 → 写进 SD 卡」这条链路收进一个窗口。</p>
+          <p>面向松下 LUMIX 相机的 LUT 管理工具。它基于 Luminol 等第三方扩展固件所开放的能力，把 LUMIX Lab 社区的官方 LUT 资源接入本地，完成「浏览 → 筛选 → 下载 → 烘焙成机内 S5L → 装机」的闭环。</p>
         </div>
       </div>
     </div>
@@ -510,11 +512,6 @@
             <li>SD 卡读写、体检、救砖卡制作（需 Luminol 固件能力）</li>
             <li>可指定下载目录与缓存目录，不占系统盘</li>
           </ul>
-        </div>
-        <div class="card">
-          <h3>当前状态</h3>
-          <div class="kv"><span>本地索引</span><code id="abCount">—</code></div>
-          <div class="kv"><span>缓存占用</span><code id="abDisk">—</code></div>
         </div>
         <div class="card">
           <h3>作者</h3>
@@ -727,6 +724,23 @@
     <div class="setwrap">
 
       <section class="sect">
+        <h2>界面语言</h2>
+        <div class="strow">
+          <div class="stl">显示语言</div>
+          <div class="str">
+            <select class="ssel" id="selLang" title="切换界面语言">
+              <option value="system">跟随系统</option>
+              <option value="zh-CN">简体中文</option>
+              <option value="zh-TW">繁體中文</option>
+              <option value="yue">粵語</option>
+              <option value="en">English</option>
+              <option value="ja">日本語</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="sect">
         <h2>版本与更新</h2>
         <div class="strow">
           <div class="stl">检查更新</div>
@@ -771,11 +785,10 @@
           </div>
         </div>
         <div class="strow">
-          <div class="stl">下载后排列</div>
+          <div class="stl">下载自动排列</div>
           <div class="str">
             <label class="rd"><input type="checkbox" id="ckAutoSort">
-              按「格调排列」把新 LUT 放进对应分组</label>
-            <span class="dim">关闭时新 LUT 排在末尾</span>
+              下载后按「格调排列」的顺序自动排列</label>
           </div>
         </div>
       </section>
@@ -799,8 +812,11 @@
           </div>
         </div>
         <div class="strow">
-          <div class="stl">配置与索引</div>
-          <div class="str"><code id="stCount">—</code></div>
+          <div class="stl">缓存清理</div>
+          <div class="str">
+            <button class="b pri" id="btnClearCache">清除缓存</button>
+            <span class="dim">清除已下载的预览图缓存（不影响本地 LUT 与设置）</span>
+          </div>
         </div>
       </section>
 
@@ -838,7 +854,7 @@
       <section class="sect">
         <h2>社区数据</h2>
         <div class="strow">
-          <div class="stl">自动更新索引</div>
+          <div class="stl">自动更新</div>
           <div class="str">
             <select class="ssel" id="selSync">
               <option value="open">每次打开</option>
@@ -860,16 +876,153 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by Lau Hing Sheung · v1.5.0</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by Lau Hing Sheung · v1.5.1</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
   <div class="stylepop" id="stylePop"></div>
   <div class="toast" id="toast"></div>
 
+<script src="/i18n.js"></script>
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+/* ───── 界面多语言 ─────────────────────────────────────────────
+   字典由 /i18n.js 提供：键 = 简体中文原文，值 = 目标语言。
+   渲染后扫描文本节点与 title / placeholder，按「整串命中 → 长片段替换」
+   的顺序翻译；新插入的节点用 MutationObserver 接住。
+   切语言只写设置 + 刷新页面，避免半翻译状态。 */
+const I18N_ATTRS = ["title", "placeholder", "aria-label"];
+const I18N_CJK = /[\u4e00-\u9fff]/;
+let UI_LANG = "zh-CN";
+let SYS_LANG = "zh-CN";           // 系统界面语言，ui_lang=system 时用它
+let _i18nDict = null, _i18nRe = null, _i18nRules = [], _i18nNormDict = null;
+const _i18nDone = new WeakMap();       // 文本节点 → 我们写进去的译文
+const _i18nAttrDone = new WeakMap();   // 元素 → {属性: 已写入的译文}
+let _i18nMO = null;
+
+function _i18nRegex(keys) {
+  const esc = (k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const ks = keys.filter((k) => k.length >= 2);
+  return ks.length ? new RegExp(ks.map(esc).join("|"), "g") : null;
+}
+
+function _i18nNorm(s) { return s.replace(/\s+/g, " ").trim(); }
+
+function _i18nText(raw) {
+  if (!_i18nDict || !raw || !I18N_CJK.test(raw)) return null;
+  const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const leadX = m[1], core = m[2], tailX = m[3];
+  if (!core) return null;
+  const exact = _i18nDict[core];
+  if (exact !== undefined) return exact === core ? null : leadX + exact + tailX;
+  // 多行文案：HTML 里的换行缩进先归一成单空格再查表
+  const norm = _i18nNorm(core);
+  if (norm !== core && _i18nNormDict && _i18nNormDict[norm] !== undefined) {
+    return leadX + _i18nNormDict[norm] + tailX;
+  }
+  let s = _i18nRe ? core.replace(_i18nRe, (hit) => _i18nDict[hit] ?? hit) : core;
+  for (const [re, rep] of _i18nRules) s = s.replace(re, rep);
+  return s === core ? null : leadX + s + tailX;
+}
+
+function _i18nScanText(node) {
+  if (!_i18nDict || !node || node.nodeType !== 3) return;
+  const cur = node.nodeValue;
+  if (_i18nDone.get(node) === cur) return;      // 自己刚写进去的，别再翻一遍
+  const out = _i18nText(cur);
+  if (out !== null && out !== cur) { _i18nDone.set(node, out); node.nodeValue = out; }
+}
+
+function _i18nScanAttrs(el) {
+  if (!_i18nDict || !el || el.nodeType !== 1 || !el.hasAttribute) return;
+  let map = _i18nAttrDone.get(el);
+  if (!map) { map = {}; _i18nAttrDone.set(el, map); }
+  for (const a of I18N_ATTRS) {
+    if (!el.hasAttribute(a)) continue;
+    const cur = el.getAttribute(a);
+    if (map[a] === cur) continue;
+    const out = _i18nText(cur);
+    if (out !== null && out !== cur) { map[a] = out; el.setAttribute(a, out); }
+  }
+}
+
+function _i18nWalk(root) {
+  if (!_i18nDict || !root) return;
+  if (root.nodeType === 3) { _i18nScanText(root); return; }
+  if (root.nodeType !== 1 && root.nodeType !== 11) return;
+  if (root.nodeType === 1) {
+    const tag0 = (root.tagName || "").toUpperCase();
+    if (tag0 === "SCRIPT" || tag0 === "STYLE") return;
+    _i18nScanAttrs(root);
+  }
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode(n) {
+      if (n.nodeType === 1) {
+        const t = (n.tagName || "").toUpperCase();
+        if (t === "SCRIPT" || t === "STYLE") return NodeFilter.FILTER_REJECT;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  let n;
+  while ((n = tw.nextNode())) {
+    if (n.nodeType === 3) _i18nScanText(n); else _i18nScanAttrs(n);
+  }
+}
+
+function _i18nObserve() {
+  if (_i18nMO || !window.MutationObserver) return;
+  _i18nMO = new MutationObserver((list) => {
+    for (const mu of list) {
+      if (mu.type === "characterData") _i18nScanText(mu.target);
+      else if (mu.type === "attributes") _i18nScanAttrs(mu.target);
+      else for (const node of mu.addedNodes) {
+        if (node.nodeType === 1 || node.nodeType === 3) _i18nWalk(node);
+      }
+    }
+  });
+  _i18nMO.observe(document.body, {
+    subtree: true, childList: true, characterData: true, attributes: true,
+    attributeFilter: I18N_ATTRS,
+  });
+}
+
+/* 系统语言兜底：拿不到后端 sys_lang 时按浏览器语言推断 */
+function _detectSystemLang() {
+  const raw = String(((navigator.languages && navigator.languages[0]) || navigator.language || "zh-CN")).toLowerCase();
+  if (raw.startsWith("ja")) return "ja";
+  if (raw.startsWith("zh")) {
+    if (raw.includes("hant") || raw.startsWith("zh-tw")) return "zh-TW";
+    if (raw.startsWith("zh-hk") || raw.startsWith("zh-mo") || raw.includes("yue")) return "yue";
+    return "zh-CN";
+  }
+  return "en";
+}
+function resolveUiLang(v) {
+  if (!v || v === "system") return SYS_LANG || _detectSystemLang();
+  return v;
+}
+
+function applyUiLang(lang) {
+  const known = (window.I18N_LANGS || []).some((x) => x[0] === lang);
+  UI_LANG = known ? lang : "zh-CN";
+  _i18nDict = UI_LANG === "zh-CN" ? null : ((window.I18N || {})[UI_LANG] || null);
+  const keys = _i18nDict ? Object.keys(_i18nDict).sort((a, b) => b.length - a.length) : [];
+  _i18nRe = _i18nDict ? _i18nRegex(keys) : null;
+  _i18nNormDict = null;
+  if (_i18nDict) {
+    _i18nNormDict = {};
+    for (const k of keys) _i18nNormDict[_i18nNorm(k)] = _i18nDict[k];
+  }
+  _i18nRules = (((window.I18N_RULES || {})[UI_LANG]) || [])
+    .map(([p, r]) => [new RegExp(p, "g"), r]);
+  document.documentElement.lang = UI_LANG === "yue" ? "zh-HK" : UI_LANG;
+  if (!_i18nDict) return;
+  _i18nWalk(document.body);
+  _i18nObserve();
+}
 
 const S = {
   rows: [], sel: new Set(), anchor: 0, dir: "", drives: [], sources: [],
@@ -983,22 +1136,25 @@ function gradient(seed) {
   return `linear-gradient(115deg,hsl(${a} 18% 22%),hsl(${a} 26% 46%) 38%,hsl(${(a+40)%360} 32% 68%) 64%,hsl(${b} 18% 26%))`;
 }
 
+/* 预览图一律走本地缓存接口：本地命中直接返回，只有本地没有
+   （或来源换了新图 URL）才联网拉一次并落盘。 */
+function cacheImg(p) {
+  const s = p || "";
+  if (!s) return "";
+  const enc = encodeURIComponent(s).replace(/[!'()*]/g,
+    c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  return `/api/thumb?p=${enc}`;
+}
+
 /* LUT 缩略：有 Lab/松影 预览图就用图，否则退回渐变 */
 function lutThumb(r) {
   const p = r.preview || "";
-  if (p) {
-    const url = p.startsWith("http") ? p : "https://lumix-base.jpn.panasonic.com" + p;
-    return `background-image:url('${url}');background-size:cover;background-position:center`;
-  }
+  if (p) return `background-image:url('${cacheImg(p)}');background-size:cover;background-position:center`;
   return `background:${gradient(r.title || r.file)}`;
 }
 
 /* LUT 预览图 URL（供前后对比 <img> 使用，与 LUT 页 labImg 同一前缀） */
-function lutImg(p) {
-  const s = p || "";
-  if (!s) return "";
-  return s.startsWith("http") ? s : LAB_HOST + s;
-}
+function lutImg(p) { return cacheImg(p); }
 
 function render() {
   const tb = $("#rows");
@@ -2235,7 +2391,8 @@ const V = { mode: "grid", view: "discover", sel: null, selItem: null, rows: [], 
             favs: new Set(), creatorName: "", creatorIcon: "",
             hotRows: [], rndRows: [], recentRows: [] };
 
-const labImg = p => (p ? (p.startsWith("http") ? p : LAB_HOST + p) : "");
+/* 社区/仓库预览图同样先读本地缓存，不直接打远端图床 */
+const labImg = p => cacheImg(p);
 const gLabel = g => (g === "movie" ? "视频" : g === "still" ? "照片" : (g || "—"));
 
 /* ── 搜索历史（本地） ── */
@@ -2908,6 +3065,8 @@ async function loadSettings() {
   SET.paths = r.paths || {};
   SET.drives = r.drives || [];
   $("#setVer").textContent = "v" + SET.ver;
+  const selLang = $("#selLang");
+  if (selLang) selLang.value = SET.s.ui_lang || "system";
   $("#inDl").value = SET.paths.download || "";
   $("#inCache").value = SET.paths.cache || "";
   $("#cacheHint").textContent = SET.paths.cache_restart ? "（重启程序后生效）" : "";
@@ -2916,17 +3075,6 @@ async function loadSettings() {
   if (ckSort) ckSort.checked = !!SET.s.download_autosort;
   $("#selSync").value = SET.s.auto_update || "1d";
   $("#lastSync").textContent = "上次同步 " + (r.last_sync_text || "—");
-  const sc = r.src_counts || {};
-  const ghTime = r.gh_index_time ? new Date(r.gh_index_time * 1000) : null;
-  const pad2 = n => String(n).padStart(2, "0");
-  const ghText = ghTime
-    ? `索引抓取于 ${pad2(ghTime.getMonth() + 1)}-${pad2(ghTime.getDate())} ` +
-      `${pad2(ghTime.getHours())}:${pad2(ghTime.getMinutes())} · 每 6 小时自动刷新`
-    : "仓库索引尚未抓取";
-  $("#stCount").textContent =
-    `LUMIX Lab ${sc.lab || 0} 条 · 松影 ${sc.sy || 0} 条 · V-Log 仓库 ${sc.gh || 0} 条 · ${ghText} · ` +
-    `已标格调 ${r.enriched || 0} · 待补 ${r.pending_enrich || 0} · ` +
-    `预览缓存 ${((r.disk_bytes || 0) / 1048576).toFixed(1)} MB`;
   $("#stLutDir").textContent = SET.paths.lut_dir || "—";
   $$('input[name="dlmode"]').forEach(el => { el.checked = (SET.s.download_mode || "") === el.value; });
   renderDrives();
@@ -2970,8 +3118,6 @@ async function saveSetting(patch, quiet) {
 async function loadAbout() {
   const r = await api("/api/settings", {});
   SET.ver = r.version || SET.ver;
-  $("#abCount").textContent = `${r.count || 0} 条 LUT · ${r.enriched || 0} 条已标格调`;
-  $("#abDisk").textContent = ((r.disk_bytes || 0) / 1048576).toFixed(1) + " MB";
   $("#abVer").innerHTML = `<span>当前版本</span><code>v${esc(r.version || "")}</code>`;
 }
 
@@ -3171,8 +3317,23 @@ for (const [sel, kind] of [["#inDl", "download"], ["#inCache", "cache"]]) {
   });
 }
 $("#ckThumb").addEventListener("change", () => saveSetting({ cache_samples: $("#ckThumb").checked }));
+$("#btnClearCache").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/cache/clear", {});
+    if (r && r.err) { toast(r.err); return; }
+    toast("已清除缓存 " + (((r && r.freed) || 0) / 1048576).toFixed(1) + " MB");
+  } catch (err) {
+    toast("清除缓存失败：" + (err && err.message));
+  }
+});
 $("#ckAutoSort").addEventListener("change", () => saveSetting({ download_autosort: $("#ckAutoSort").checked }));
 $("#selSync").addEventListener("change", () => saveSetting({ auto_update: $("#selSync").value }));
+/* 界面语言：写进设置后整页刷新，已渲染的文本按新语言重翻一遍 */
+$("#selLang").addEventListener("change", async (e) => {
+  const v = e.target.value;
+  try { await saveSetting({ ui_lang: v }, true); } catch (_) {}
+  location.reload();
+});
 
 async function refreshDrives() {
   const r = await api("/api/drives", {});
@@ -3504,6 +3665,12 @@ document.addEventListener("DOMContentLoaded", () => document.body.classList.add(
 })();
 
 (async () => {
+  // 先读界面语言再渲染，否则会先闪一下中文
+  try {
+    const s0 = await api("/api/settings", {});
+    SYS_LANG = String(s0.sys_lang || "").trim() || _detectSystemLang();
+    applyUiLang(resolveUiLang((s0.settings || {}).ui_lang));
+  } catch (_) {}
   try {
     const st = await api("/api/state");
     if (st && st.rows) {

@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
   <sub>Windows 10 / 11 x64 · 需要 Microsoft Edge WebView2</sub>
 </p>
 
@@ -35,20 +35,17 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.5.0 更新内容
+### v1.5.1 更新内容
 
 **新增**
-- **LUT 查重**：V-Log LUT 仓库按「同名归一化」逐条比对（忽略大小写、空格与下划线），剔除与 LUMIX Lab 官方重复的 `lumix_color_lab_*` 目录，以及 `recommended/` 里与作者目录同名的副本 —— 条目数由 116 修正为 **76 条**，内容级零重复。
-- **来源条数可核对**：设置页显示 LUMIX Lab / 松影俱乐部 / V-Log LUT 仓库各自的条数，以及仓库索引的抓取时间（每 6 小时自动刷新）。
+- **多语言界面**：支持简体中文、繁體中文、粵語、English、日本語，默认跟随系统语言，也可在设置页第一项手动切换，重启后保留。
 
 **优化**
-- 「全部」的分面与列表统一按三来源实时合计（当前 **347 条**），格调宫格同步计入仓库条目（VLOG 171），不再只数本地索引。
-- 索引加入版本号：去重规则一旦调整，旧缓存自动判为过期并在后台重抓，不必等满 6 小时。
+- **预览图本地缓存优先**：社区、仓库与 LUT 列表的预览图直接读取本地缓存，不再每次打开页面都联网拉取；只有本地没有缓存、或来源更新导致图片地址变化时才下载一次并写入缓存，同一张图同时被多处请求也只下载一次；设置页提供一键「清除缓存」按钮，可清空已缓存的预览图。
+- 英文等多语言界面下设置页「格调排列」行排版不再拥挤换行。
 
 **修复**
-- 修复新来源加入后「全部」长期停在 210 的问题。
-- 修复仓库条目重复计数（116 → 76），以及仓库没有题材 / 国家字段时被错填成 LUMIX Lab 数据的问题。
-- 修复松影某一栏目抓取失败时整批覆盖、条数忽多忽少的问题（现在保留该栏目上一次的数据）。
+- 修复此前部分预览图绕过本地缓存、重复请求远端图床的问题。
 
 ### 功能
 
@@ -75,7 +72,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -119,20 +116,17 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.5.0 更新內容
+### v1.5.1 更新內容
 
 **新增**
-- **LUT 查重**：V-Log LUT 倉庫按「同名正規化」逐條比對（忽略大小寫、空格與底線），剔除與 LUMIX Lab 官方重複的 `lumix_color_lab_*` 目錄，以及 `recommended/` 中與作者目錄同名的副本 —— 條目數由 116 修正為 **76 條**，內容層級零重複。
-- **來源條數可核對**：設定頁顯示 LUMIX Lab / 松影俱樂部 / V-Log LUT 倉庫各自的條數，以及倉庫索引的抓取時間（每 6 小時自動刷新）。
+- **多語言介面**：支援簡體中文、繁體中文、粵語、English、日本語，預設跟隨系統語言，也可在設定頁第一項手動切換，重啟後保留。
 
 **優化**
-- 「全部」的分面與清單統一按三個來源即時合計（目前 **347 條**），格調方格同步計入倉庫條目（VLOG 171），不再只數本機索引。
-- 索引加入版本號：去重規則一經調整，舊快取自動判為過期並在背景重抓，不必等滿 6 小時。
+- **預覽圖本機快取優先**：社群、倉庫與 LUT 清單的預覽圖直接讀取本機快取，不再每次開啟頁面都連網下載；只有本機沒有快取、或來源更新導致圖片網址改變時才下載一次並寫入快取，同一張圖同時被多處請求也只下載一次；設定頁提供一鍵「清除快取」按鈕，可清空已快取的預覽圖。
+- 英文等多語言介面下設定頁「格調排列」列排版不再擁擠換行。
 
 **修復**
-- 修復新來源加入後「全部」長期停在 210 的問題。
-- 修復倉庫條目重複計數（116 → 76），以及倉庫沒有題材 / 國家欄位時被誤填成 LUMIX Lab 資料的問題。
-- 修復松影某一欄目抓取失敗時整批覆蓋、條數忽多忽少的問題（現在保留該欄目上一次的資料）。
+- 修復先前部分預覽圖繞過本機快取、重複請求遠端圖床的問題。
 
 ### 功能
 
@@ -160,7 +154,7 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -204,20 +198,17 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.5.0 更新內容
+### v1.5.1 更新內容
 
 **新增**
-- **LUT 查重**：V-Log LUT 倉庫按「同名正規化」逐條比對（唔理大細楷、空格同底線），剷走同 LUMIX Lab 官方重複嘅 `lumix_color_lab_*` 目錄，同埋 `recommended/` 入面同作者目錄同名嘅副本 —— 條目數由 116 改返做 **76 條**，內容層面零重複。
-- **來源條數可核對**：設定頁顯示 LUMIX Lab / 松影俱樂部 / V-Log LUT 倉庫各自嘅條數，同埋倉庫索引嘅抓取時間（每 6 個鐘自動刷新）。
+- **多語言介面**：支援簡體中文、繁體中文、粵語、English、日本語，預設跟隨系統語言，亦可以喺設定頁第一項手動切換，重開之後都會保留。
 
 **優化**
-- 「全部」嘅分面同列表一律按三個來源即時合計（而家 **347 條**），格調方格一樣計埋倉庫條目（VLOG 171），唔再淨係數本機索引。
-- 索引加咗版本號：去重規則一改，舊快取就自動當過期喺後台重抓，唔使等足 6 個鐘。
+- **預覽圖本機快取優先**：社群、倉庫同 LUT 清單嘅預覽圖直接讀本機快取，唔使每次開頁面都上網拉；淨係本機冇快取、或者來源更新令圖片網址變咗，先至下載一次再寫入快取，同一張圖同時俾幾處請求都只會下載一次；設定頁有一鍵「清除快取」掣，可以清走已快取嘅預覽圖。
+- 英文等多語言介面下，設定頁「格調排列」嗰行排版唔再擠到要換行。
 
 **修復**
-- 修好新來源加入之後「全部」長期卡住喺 210 嘅問題。
-- 修好倉庫條目重複計數（116 → 76），同埋倉庫冇題材 / 國家欄位時被誤填成 LUMIX Lab 資料嘅問題。
-- 修好松影某一欄目抓唔到就成批覆蓋、條數忽多忽少嘅問題（而家會保留該欄目上一次嘅資料）。
+- 修好之前部分預覽圖繞過本機快取、重複請求遠端圖床嘅問題。
 
 ### 功能
 
@@ -245,7 +236,7 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -289,20 +280,17 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.5.0
+### What's New in v1.5.1
 
 **New**
-- **LUT duplicate check**: the V-Log LUT repository is compared entry by entry on a normalised name (case, spaces and underscores ignored), dropping the `lumix_color_lab_*` folders that duplicate LUMIX Lab and the copies in `recommended/` that share a name with an author folder — 116 entries corrected to **76**, with no byte-identical duplicates left.
-- **Verifiable per-source counts**: Settings shows the entry count of LUMIX Lab / Songying Club / the V-Log LUT repository, plus when the repository index was fetched (auto-refreshed every 6 hours).
+- **Multilingual UI**: Simplified Chinese, Traditional Chinese, Cantonese, English and Japanese. Follows the system language by default; you can also switch manually from the first item on the Settings page, and the choice is kept across restarts.
 
 **Improvements**
-- Facets and lists under "All" now share one live total across the three sources (currently **347**), and the style grid counts repository entries too (VLOG 171) instead of only the local index.
-- The index is versioned: when the de-duplication rules change, an old cache is treated as stale and refetched in the background instead of waiting out the full 6 hours.
+- **Local-cache-first preview images**: preview images in the community, repository and LUT lists are read straight from the local cache instead of being fetched over the network on every page open. A download happens only when there is no local copy, or when an update changes the image URL; concurrent requests for the same image share one download. A one-click "Clear cache" button in Settings empties the cached preview images.
+- The "Style order" rows in Settings no longer wrap awkwardly in English and other languages.
 
 **Fixes**
-- "All" no longer stays stuck at 210 after a new source is added.
-- Repository entries are no longer counted twice (116 → 76), and no longer inherit LUMIX Lab genres or countries when the repository has no such fields.
-- A failing Songying category no longer overwrites the whole batch and makes the totals jump around — the previous rows for that category are kept.
+- Fixed some preview images bypassing the local cache and hitting the remote image host repeatedly.
 
 ### Features
 
@@ -330,7 +318,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -374,20 +362,17 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.5.0 更新内容
+### v1.5.1 更新内容
 
 **新機能**
-- **LUT の重複チェック**：V-Log LUT リポジトリを「名前の正規化」で 1 件ずつ照合（大文字小文字・空白・アンダースコアは無視）し、LUMIX Lab と重複する `lumix_color_lab_*` フォルダーと、`recommended/` 内の作者フォルダーと同名のコピーを除外 —— 件数は 116 から **76 件**に修正、内容レベルでの重複はゼロ。
-- **出所ごとの件数を確認可能**：設定画面に LUMIX Lab / 松影倶楽部 / V-Log LUT リポジトリそれぞれの件数と、リポジトリ索引の取得時刻（6 時間ごとに自動更新）を表示。
+- **多言語インターフェース**：簡体字中国語・繁体字中国語・広東語・English・日本語に対応。既定ではシステムの言語に従い、設定画面の最初の項目から手動で切り替えることもできます。再起動後も保持されます。
 
 **改善**
-- 「すべて」のファセットと一覧を 3 系統のリアルタイム合算（現在 **347 件**）に統一。スタイル別グリッドもリポジトリの項目を数えます（VLOG 171）。
-- 索引にバージョンを付与：重複排除のルールを変更すると、古いキャッシュは期限切れと判断されバックグラウンドで再取得されます（6 時間待つ必要はありません）。
+- **プレビュー画像のローカルキャッシュ優先**：コミュニティ・リポジトリ・LUT 一覧のプレビュー画像はローカルキャッシュから直接読み込み、ページを開くたびにネットワークから取得しません。ローカルに無い場合や、更新で画像 URL が変わった場合だけ一度ダウンロードしてキャッシュへ保存します。同じ画像への同時リクエストも 1 回のダウンロードで済みます。設定画面の「キャッシュをクリア」ボタンで、保存済みのプレビュー画像を一括削除できます。
+- 英語など多言語の設定画面で「スタイル順」の行が窮屈に折り返さなくなりました。
 
 **修正**
-- 新しいソースを追加しても「すべて」が 210 のまま止まる問題を修正。
-- リポジトリ項目の二重カウント（116 → 76）と、リポジトリにジャンル / 国の項目がないのに LUMIX Lab の値が入ってしまう問題を修正。
-- 松影のいずれかの欄の取得に失敗すると全体を上書きして件数が上下する問題を修正（現在はその欄の前回データを保持）。
+- 一部のプレビュー画像がローカルキャッシュを通らず、リモートの画像ホストへ繰り返しアクセスしていた問題を修正しました。
 
 ### 機能
 
@@ -415,7 +400,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 

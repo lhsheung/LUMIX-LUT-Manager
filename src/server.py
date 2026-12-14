@@ -73,7 +73,9 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.5.0"
+APP_VER = "1.5.1"
+# 界面语言白名单：前端字典 src/web/i18n.js 里必须有同名字典
+UI_LANGS = ("zh-CN", "zh-TW", "yue", "en", "ja")
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
 GENRE_LABEL = {"movie": "视频", "still": "照片"}
 GH_OWNER = "lhsheung"
@@ -1778,8 +1780,37 @@ def _lab_enrich_worker(max_: int | None = None) -> None:
 # ────────────────────────────── 样张缩略图缓存（对应「离线样张缓存」设置）
 def _thumb_path(p: str) -> Path:
     h = hashlib.sha1(p.encode("utf-8")).hexdigest()[:24]
-    ext = ".png" if p.lower().endswith(".png") else ".jpg"
+    ext = ".png" if urlparse(p).path.lower().endswith(".png") else ".jpg"
     return THUMB_DIR / (h + ext)
+
+
+# 同一个 URL 同时被多张卡片/多页请求时只下载一次
+_thumb_locks: dict[str, threading.Lock] = {}
+_thumb_locks_guard = threading.Lock()
+
+
+def _thumb_lock(p: str) -> threading.Lock:
+    with _thumb_locks_guard:
+        lk = _thumb_locks.get(p)
+        if lk is None:
+            lk = threading.Lock()
+            _thumb_locks[p] = lk
+        return lk
+
+
+def _img_ctype(data: bytes, p: str) -> str:
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    low = urlparse(p).path.lower()
+    if low.endswith(".png"):
+        return "image/png"
+    if low.endswith(".webp"):
+        return "image/webp"
+    return "image/jpeg"
 
 
 def _thumb_fetch(p: str) -> bytes:
@@ -1895,6 +1926,44 @@ def _thumbs_bytes() -> int:
         return sum(p.stat().st_size for p in THUMB_DIR.iterdir() if p.is_file())
     except Exception:
         return 0
+
+
+def _system_lang() -> str:
+    """按 Windows 当前用户的界面语言挑一个可用的界面语言。"""
+    try:
+        if os.name == "nt":
+            lid = ctypes.windll.kernel32.GetUserDefaultUILanguage()
+            prim, sub = lid & 0x3FF, (lid >> 10) & 0x3F
+            if prim == 0x04:                 # 中文
+                if sub == 0x01:              # 台湾
+                    return "zh-TW"
+                if sub in (0x03, 0x05):      # 香港 / 澳门
+                    return "yue"
+                return "zh-CN"
+            if prim == 0x11:                 # 日语
+                return "ja"
+            if prim == 0x09:                 # 英语
+                return "en"
+    except Exception:
+        pass
+    return "en"
+
+
+def _clear_cache_files() -> dict:
+    """一键清除预览图缓存（不动本地 LUT、设置与目录库）。"""
+    freed = 0
+    try:
+        if THUMB_DIR.is_dir():
+            for p in list(THUMB_DIR.iterdir()):
+                try:
+                    if p.is_file():
+                        freed += p.stat().st_size
+                        p.unlink()
+                except OSError:
+                    pass
+    except Exception:
+        pass
+    return {"ok": True, "freed": freed, "disk_bytes": _thumbs_bytes()}
 
 
 def _mk_filter(a: dict) -> "catalog.Filter":
@@ -2097,9 +2166,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "err": "bad path"}, 400)
         cache_on = bool(X.settings().get("cache_samples"))
         f = _thumb_path(p)
-        ctype = "image/png" if p.lower().endswith(".png") else "image/jpeg"
-        if cache_on and f.is_file():
-            return self._bytes(f.read_bytes(), ctype)
+        # 本地缓存优先：有就直接回本地文件，不联网、不重新拉图。
+        # 缓存键是来源图片 URL 的哈希；来源更新后 URL 变化会落到新键，
+        # 只有本地缺失（新条目 / 新图片地址）才联网拉一次并写盘。
+        try:
+            if f.is_file():
+                data = f.read_bytes()
+                if data:
+                    return self._bytes(data, _img_ctype(data, p),
+                                       "public, max-age=2592000")
+        except OSError:
+            pass
         if not cache_on:
             url = p if p.startswith("http") else LAB_IMG_HOST + p
             self.send_response(302)
@@ -2107,16 +2184,29 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
-        try:
-            data = _thumb_fetch(p)
-        except Exception as exc:
-            return self._json({"ok": False, "err": str(exc)}, 502)
-        try:
-            THUMB_DIR.mkdir(parents=True, exist_ok=True)
-            f.write_bytes(data)
-        except OSError:
-            pass
-        return self._bytes(data, ctype)
+        with _thumb_lock(p):
+            try:
+                if f.is_file():
+                    data = f.read_bytes()
+                    if data:
+                        return self._bytes(data, _img_ctype(data, p),
+                                           "public, max-age=2592000")
+            except OSError:
+                pass
+            try:
+                data = _thumb_fetch(p)
+            except Exception as exc:
+                return self._json({"ok": False, "err": str(exc)}, 502)
+            if data:
+                try:
+                    THUMB_DIR.mkdir(parents=True, exist_ok=True)
+                    tmp = f.with_name(f.name + f".tmp-{threading.get_ident()}")
+                    tmp.write_bytes(data)
+                    os.replace(tmp, f)
+                except OSError:
+                    pass
+            return self._bytes(data, _img_ctype(data, p),
+                               "public, max-age=2592000")
 
     def _body(self) -> dict:
         n = int(self.headers.get("Content-Length") or 0)
@@ -2135,6 +2225,9 @@ class Handler(BaseHTTPRequestHandler):
         q = parse_qs(u.query)
         if u.path == "/" or u.path == "/index.html":
             return self._file("app.html")
+        if u.path == "/i18n.js":
+            # 界面多语言字典（不预载进 exe 的「社区数据」是另一回事：这是界面文案，随包发布）
+            return self._file("i18n.js")
         if u.path == "/api/state":
             return self._json(state_payload())
         if u.path == "/api/ping":
@@ -2565,6 +2658,9 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/update/check":
                 return self._json(check_update())
 
+            if u.path == "/api/cache/clear":
+                return self._json(_clear_cache_files())
+
             if u.path == "/api/settings":
                 if a:
                     # 目录允许手输/粘贴：先规范化再试建。建不出来就不落盘 ——
@@ -2584,6 +2680,13 @@ class Handler(BaseHTTPRequestHandler):
                             return self._json(
                                 {"ok": False, "err": f"{label}无法使用：{exc}"}, 400)
                         a[key] = str(p)
+                    # 界面语言：只接受白名单（前端 select 给的也是这几个），非法值不落盘
+                    if "ui_lang" in a:
+                        lang = str(a.get("ui_lang") or "").strip()
+                        if lang == "system" or lang in UI_LANGS:
+                            a["ui_lang"] = lang
+                        else:
+                            a.pop("ui_lang", None)
                     # 格调分组顺序：只接受字符串数组，去空、去重、统一大写
                     if "style_order" in a:
                         raw = a.get("style_order")
@@ -2605,6 +2708,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": True, "settings": s, "paths": _paths_payload()})
                 return self._json({"ok": True, "settings": X.settings(),
                                    "version": APP_VER,
+                                   "sys_lang": _system_lang(),
                                    "style_order_default": list(X.DEFAULT_STYLE_ORDER),
                                    "paths": _paths_payload(),
                                    "drives": _drive_rows(),

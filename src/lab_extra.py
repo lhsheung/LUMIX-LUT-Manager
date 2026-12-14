@@ -157,6 +157,7 @@ def _save(p: Path, obj) -> None:
 
 
 SETTING_KEYS = ("auto_update", "cache_samples", "last_sync", "detail_lang",
+                "ui_lang",
                 "download_dir", "cache_dir", "download_mode", "target_dir",
                 "checked_at", "skip_version", "win_w", "win_h", "style_order",
                 "download_autosort", "lut_dir", "lut_dir_history")
@@ -178,6 +179,7 @@ def settings() -> dict:
     s.setdefault("cache_samples", True)         # 默认开（原项目 Prefs.cacheSamples 默认 true）
     s.setdefault("last_sync", 0)
     s.setdefault("detail_lang", "")
+    s.setdefault("ui_lang", "system")     # 界面语言：system=跟随系统，或 server.UI_LANGS 之一
     s.setdefault("download_dir", str(LUT_OUT))  # .cube 落盘目录
     s.setdefault("cache_dir", str(CACHE))       # 索引库与缩略图缓存目录
     s.setdefault("download_mode", "")           # ""=还没选过，sd=转换后写入卡，folder=只存文件夹
