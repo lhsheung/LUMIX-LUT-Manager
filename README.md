@@ -18,12 +18,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
   <sub>Windows 10 / 11 x64 · 需要 Microsoft Edge WebView2</sub>
 </p>
 
 <p align="center">
-  <sub>© 2026 Lau Hing Sheung
+  <sub>© 2026 Lau Hing Sheung（保留署名 · Keep the credit）<br>
   非官方项目，与 Panasonic 无关联 ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager">GitHub 仓库</a> ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases">全部版本</a></sub>
 </p>
 
@@ -35,11 +35,11 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.4.5 更新内容
+### v1.5.0 更新内容
 
-- **下载查重**：下载前按命名比对（编号 / 机内名 / 标题，忽略大小写与空格），本机下载记录和内存卡上现有条目一起查，已下过会先问「是否还要继续下载」；卡没插也能判断。
-- **按格调大类排序**：点「格调」列头就按大类分组排序；设置页可以调整各格调的先后（拖拽、置顶、↑↓），也能一键写回内存卡。
-- **体验优化**：列头点击排序（同资源管理器）、多选与右键批量操作、删除后槽位自动重编号、「应用排序到卡」把当前顺序写回相机。
+- **统计口径修正**：「全部」不再只数 LUMIX Lab 本地索引，改为 **LUMIX Lab + 松影俱乐部 + V-Log LUT 仓库**三处实时合计（当前 347 条），格调宫格同步计入仓库条目。
+- **仓库去重**：V-Log LUT 仓库跳过与 LUMIX Lab 重复的目录，并剔除 `recommended/` 中与作者目录同名的副本，条目数由 116 修正为 **76 条**。
+- **来源可核对**：设置页显示三个来源各自的条数与仓库索引抓取时间；索引规则升级后旧缓存自动重抓；松影某一栏目抓取失败时保留上次数据，条数不再忽多忽少。
 
 ### 功能
 
@@ -66,7 +66,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -110,11 +110,11 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.4.5 更新內容
+### v1.5.0 更新內容
 
-- **下載查重**：下載前按命名比對（編號 / 機內名 / 標題，忽略大小寫與空格），本機下載記錄和記憶卡上現有條目一起查，已下過會先問「是否還要繼續下載」；沒插卡也能判斷。
-- **按格調大類排序**：點「格調」列頭即按大類分組排序；設定頁可調整各格調的先後（拖曳、置頂、↑↓），也能一鍵寫回記憶卡。
-- **體驗優化**：列頭點擊排序（同檔案總管）、多選與右鍵批次操作、刪除後槽位自動重新編號、「套用排序到卡」把目前順序寫回相機。
+- **統計口徑修正**：「全部」不再只數 LUMIX Lab 本機索引，改為 **LUMIX Lab + 松影俱樂部 + V-Log LUT 倉庫**三處即時合計（目前 347 條），格調方格同步計入倉庫條目。
+- **倉庫去重**：V-Log LUT 倉庫跳過與 LUMIX Lab 重複的目錄，並剔除 `recommended/` 中與作者目錄同名的副本，條目數由 116 修正為 **76 條**。
+- **來源可核對**：設定頁顯示三個來源各自的條數與倉庫索引抓取時間；索引規則升級後舊快取自動重抓；松影某一欄目抓取失敗時保留上次資料，條數不再忽多忽少。
 
 ### 功能
 
@@ -142,7 +142,7 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -186,11 +186,11 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.4.5 更新內容
+### v1.5.0 更新內容
 
-- **下載查重**：下載前按命名比對（編號 / 機內名 / 標題，唔理大細楷同空格），本機下載記錄同卡入面現有嘅一齊查，下過會先問「係咪仲要再下載」；唔插卡都查到。
-- **按格調大類排序**：點「格調」列頭就按大類分組排；設定頁可以調邊個格調前後（拖、置頂、↑↓），仲可以一次過寫返落卡。
-- **體驗優化**：列頭點擊排序（同檔案總管一樣）、多選同右鍵批量操作、刪除之後槽位自動重新編號、「套用排序到卡」將目前順序寫返相機。
+- **統計口徑修正**：「全部」唔再淨係數 LUMIX Lab 本機索引，改為 **LUMIX Lab + 松影俱樂部 + V-Log LUT 倉庫**三處即時合計（而家 347 條），格調方格一樣計埋倉庫條目。
+- **倉庫去重**：V-Log LUT 倉庫跳過同 LUMIX Lab 重複嘅目錄，再剷走 `recommended/` 入面同作者目錄同名嘅副本，條目數由 116 改返做 **76 條**。
+- **來源可核對**：設定頁顯示三個來源各自條數同倉庫索引抓取時間；索引規則升級之後舊快取會自動重抓；松影某一欄目抓唔到就保留上次資料，條數唔會再忽多忽少。
 
 ### 功能
 
@@ -218,7 +218,7 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -262,11 +262,11 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.4.5
+### What's New in v1.5.0
 
-- **Duplicate check before download**: matches by number / on-camera name / title (ignoring case and spaces) against both local history and what is already on the card, and asks before downloading again — works with the card unplugged.
-- **Sort by photo-style groups**: click the "Style" column header to group and sort by style; reorder the groups in Settings (drag, pin to top, up/down) and write the order back to the card in one click.
-- **UX polish**: click-to-sort column headers (like Explorer), multi-select and right-click batch actions, automatic slot renumbering after delete, and "Apply sort to card" to write the current order back.
+- **Correct source-wide counts**: "All" no longer counts only the local LUMIX Lab index but adds **LUMIX Lab + Songying Club + the V-Log LUT repository** live (347 entries at present); the style grid includes repository entries too.
+- **Repository de-duplication**: the V-Log LUT repository now skips folders that duplicate LUMIX Lab and drops the copies in `recommended/` that share a name with an author folder — 116 entries corrected to **76**.
+- **Traceable sources**: Settings shows each source's entry count and when the repository index was fetched. Bumping the index rules makes old caches refetch automatically, and a failed Songying category keeps its previous rows instead of shrinking the totals.
 
 ### Features
 
@@ -294,7 +294,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -338,11 +338,11 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.4.5 更新内容
+### v1.5.0 更新内容
 
-- **ダウンロードの重複チェック**：番号 / カメラ内表示名 / タイトルで照合（大文字小文字・空白は無視）。ローカル履歴とカード内の既存項目の両方を確認し、既にある場合は「もう一度ダウンロードしますか」と確認します。カードを挿さなくても判定できます。
-- **写真スタイル別の並べ替え**：「スタイル」列ヘッダーをクリックするとスタイルごとにグループ化して並べ替え。設定画面で各スタイルの順序を変更（ドラッグ / 先頭へ / ↑↓）でき、その順序をカードへ書き戻せます。
-- **操作感の改善**：列ヘッダーのクリックで並べ替え（エクスプローラーと同じ）、複数選択と右クリックの一括操作、削除後のスロット自動振り直し、「並べ替えをカードに適用」で現在の順序を書き戻し。
+- **集計口径の修正**：「すべて」は LUMIX Lab のローカル索引だけを数えるのをやめ、**LUMIX Lab + 松影倶楽部 + V-Log LUT リポジトリ**の 3 系統をリアルタイム合算（現在 347 件）に。スタイル別グリッドにもリポジトリの項目が入ります。
+- **リポジトリの重複排除**：V-Log LUT リポジトリは LUMIX Lab と重複するフォルダーを除外し、`recommended/` 内の作者フォルダーと同名のコピーも削除。件数は 116 から **76 件**に修正。
+- **出所を確認できる**：設定画面に 3 系統それぞれの件数とリポジトリ索引の取得時刻を表示。索引ルールを更新すると古いキャッシュは自動で再取得され、松影のいずれかの欄が取得失敗しても前回のデータを保持するため件数が上下しません。
 
 ### 機能
 
@@ -370,7 +370,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-v1.4.5-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.4.5/LUMIX-LUT-Manager-v1.4.5-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.5.0-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.0/LUMIX-LUT-Manager-v1.5.0-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 

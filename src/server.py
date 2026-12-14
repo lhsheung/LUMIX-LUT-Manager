@@ -34,6 +34,7 @@ import catalog
 import cardio
 import lab
 import lab_extra as X
+import native_pick
 
 def _resolve_base() -> Path:
     """工作区根。
@@ -72,7 +73,7 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.4.5"
+APP_VER = "1.5.0"
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
 GENRE_LABEL = {"movie": "视频", "still": "照片"}
 GH_OWNER = "lhsheung"
@@ -179,6 +180,38 @@ def s5l_write_title(p: Path, title: str) -> None:
     p.write_bytes(bytes(raw))
 
 
+# ── LUT 文件类型：S5L 是相机槽位文件（二进制头/槽位编号）；cube/vlt 是源 LUT（文本）
+LUT_EXTS = (".s5l", ".cube", ".vlt")
+
+
+def lut_kind(name: str) -> str:
+    """按扩展名判定 LUT 类型：s5l / cube / vlt / ""（非 LUT）。"""
+    return Path(name).suffix.lower().lstrip(".") if Path(name).suffix.lower() in LUT_EXTS else ""
+
+
+def is_s5l(name: str) -> bool:
+    return lut_kind(name) == "s5l"
+
+
+def cube_write_title(p: Path, title: str) -> bool:
+    """改 cube/vlt 头部的 `TITLE "..."` 行；没有就插到最前面。
+    源文件是纯文本，不能套用 S5L 的 0x10 二进制头写法。"""
+    try:
+        raw = p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    line = f'TITLE "{title.replace(chr(34), "")}"'
+    if re.search(r'^\s*TITLE\s+"[^"]*"', raw, re.I | re.M):
+        out = re.sub(r'^\s*TITLE\s+"[^"]*"', line, raw, count=1, flags=re.I | re.M)
+    else:
+        out = line + "\n" + raw
+    try:
+        p.write_text(out, encoding="utf-8")
+        return True
+    except OSError:
+        return False
+
+
 def _fit_title(s: str) -> str:
     """把机内显示名裁到 S5L 头标题位以内（UTF-8 安全，不劈断多字节字符）。"""
     return s.encode("utf-8")[:S5L_TITLE_LEN - 1].decode("utf-8", "ignore")
@@ -226,6 +259,24 @@ def _unique_title(d: Path, title: str, exclude: str = "") -> str:
             used.add((s5l_read(p)["title"] or "").strip())
         except Exception:
             pass
+    if title not in used:
+        return title
+    n = 2
+    while True:
+        suffix = f"-{n}"
+        room = S5L_TITLE_LEN - 1 - len(suffix.encode("utf-8"))
+        cand = title.encode("utf-8")[:room].decode("utf-8", "ignore") + suffix
+        if cand not in used:
+            return cand
+        n += 1
+
+
+def _dedupe_title(used: set[str], title: str) -> str:
+    """在「已用机内名」集合里给 title 找唯一名（撞名追加 -2/-3…，仍限制标题位字节内）。
+
+    与 _unique_title 的区别：不扫磁盘，直接用调用方维护的动态集合，改名后立即占位，
+    这样同一批 S5L 与 cube/vlt 一起改名时不会互相撞车。
+    """
     if title not in used:
         return title
     n = 2
@@ -304,22 +355,38 @@ def _fill_creator_icons() -> None:
 
 
 def lut_sync_meta() -> dict:
-    """批量把社区能对上的信息（编号 / 格调 / 预览图）写回 _MAP.TXT。"""
+    """批量把社区能对上的信息（编号 / 格调 / 预览图）写回 _MAP.TXT。
+
+    S5L 与 cube/vlt 都参与：源文件同样能按社区标题 / 格调对齐。
+    """
     d = lut_dir()
     if not d.is_dir():
         return {"ok": False, "err": f"LUT 目录不存在：{d}"}
     idx = _community_index()
     m = map_read(d)
-    files = sorted(d.glob("*.S5L"))
+    files = [p for p in d.rglob("*")
+             if p.is_file() and lut_kind(p.name)
+             and not p.name.startswith("__")
+             and "__" not in p.relative_to(d).parts]
+    files.sort(key=lambda p: str(p.relative_to(d)).lower())
     matched = updated = 0
     for p in files:
-        rec = m.setdefault(p.name, {"orig": "", "fmt": "S5L", "grid": "", "src": "",
-                                    "ts": "", "style": "", "preview": "",
-                                    "preview_before": "", "code": ""})
-        try:
-            title = (s5l_read(p)["title"] or "").strip()
-        except Exception:
-            title = ""
+        rel = p.relative_to(d).as_posix()
+        kind = lut_kind(p.name)
+        rec = m.setdefault(rel, {"orig": "", "fmt": kind.upper(), "grid": "", "src": "",
+                                 "ts": "", "style": "", "preview": "",
+                                 "preview_before": "", "code": ""})
+        if kind == "s5l":
+            try:
+                title = (s5l_read(p)["title"] or "").strip()
+            except Exception:
+                title = ""
+        else:
+            try:
+                meta = cube_meta(p.read_bytes())
+            except Exception:
+                meta = {}
+            title = (rec.get("machine_name") or meta.get("title") or p.stem).strip()
         cine = _match_community(title, rec.get("style", ""), rec.get("code", ""), idx)
         if not cine:
             continue
@@ -399,10 +466,18 @@ def apply_style(files: list[str], style: str, rename: bool = True) -> dict:
         if not rename:
             continue
         p = d / f
-        try:
-            cur = (s5l_read(p)["title"] or "").strip()
-        except Exception:
-            continue
+        if is_s5l(f):
+            try:
+                cur = (s5l_read(p)["title"] or "").strip()
+            except Exception:
+                continue
+        else:
+            # cube/vlt：显示名优先取映射表里记过的，其次文件 TITLE 头，再退文件名
+            try:
+                cur = (rec.get("machine_name") or cube_meta(p.read_bytes()).get("title")
+                       or p.stem).strip()
+            except Exception:
+                cur = (rec.get("machine_name") or p.stem).strip()
         # 清空格调时，机内名恢复成原始文件名；有格调则去掉旧前缀保留名字
         if not st:
             base = _clean_cube_title(Path(rec.get("orig") or "").stem) or \
@@ -412,13 +487,21 @@ def apply_style(files: list[str], style: str, rename: bool = True) -> dict:
         if not base:
             continue
         want = _fit_title(_with_style_prefix(st, base))
-        new = _unique_title(d, want, exclude=f)
-        if new and new != cur:
-            try:
-                s5l_write_title(p, new)
-                renamed += 1
-            except Exception:
-                pass
+        if is_s5l(f):
+            new = _unique_title(d, want, exclude=f)
+            if new and new != cur:
+                try:
+                    s5l_write_title(p, new)
+                    renamed += 1
+                except Exception:
+                    pass
+        else:
+            # 源文件不改文件名（无槽位概念）；只把「格调-名字」写进 TITLE 行 + 映射表
+            if want and want != cur:
+                if cube_write_title(p, want):
+                    rec["machine_name"] = want
+                    m[f] = rec
+                    renamed += 1
     if changed or renamed:
         map_write(d, m)
     return {"ok": True, "changed": changed, "renamed": renamed}
@@ -441,26 +524,43 @@ def _strip_style_prefix(name: str) -> str:
 
 
 def lut_rename_auto() -> dict:
-    """把机内显示名统一成 `格调-名字`。
+    """把机内显示名统一成 `格调-名字`（「一键改名 / 基准格调命名」）。
 
     格调优先用本机记录（用户在属性面板自己设的），其次社区条目 —— 这样社区里
     没有的 LUT 也能靠用户自定义的格调生成规范机内名。
-    只改 S5L 头里的标题（0x10 起 24 字节，CRC 覆盖区从 0x40 开始，不受影响）。
+    - S5L：改二进制头标题（0x10 起 24 字节，CRC 覆盖区从 0x40 开始，不受影响）。
+    - cube/vlt：只改 TITLE 行与映射表 machine_name，文件名与槽位排序都不动
+      （源文件没有相机槽位概念，绝不参与 NNN.S5L 重编号）。
     """
     d = lut_dir()
     if not d.is_dir():
         return {"ok": False, "err": f"LUT 目录不存在：{d}"}
     idx = _community_index()
     m = map_read(d)
-    files = sorted(d.glob("*.S5L"))
+    # 递归扫描：S5L 与 cube/vlt 源文件都参与基准格调命名（含用户分类的子目录）
+    files = [p for p in d.rglob("*")
+             if p.is_file() and lut_kind(p.name)
+             and not p.name.startswith("__")
+             and "__" not in p.relative_to(d).parts]
+    files.sort(key=lambda p: (0 if _is_root_s5l(d, p) else 1,
+                              str(p.relative_to(d)).lower()))
     matched = 0
-    plan: list[tuple[Path, dict, str, str, dict]] = []
+    plan: list[tuple[Path, str, dict, str, str, dict, str]] = []
     for p in files:
-        rec = m.get(p.name, {})
-        try:
-            cur = (s5l_read(p)["title"] or "").strip()
-        except Exception:
-            continue
+        rel = p.relative_to(d).as_posix()
+        rec = m.get(rel, {})
+        kind = lut_kind(p.name)
+        if kind == "s5l":
+            try:
+                cur = (s5l_read(p)["title"] or "").strip()
+            except Exception:
+                continue
+        else:
+            try:
+                meta = cube_meta(p.read_bytes())
+            except Exception:
+                meta = {}
+            cur = (rec.get("machine_name") or meta.get("title") or p.stem).strip()
         cine = _match_community(cur, rec.get("style", ""), rec.get("code", ""), idx)
         if cine:
             matched += 1
@@ -476,17 +576,43 @@ def lut_rename_auto() -> dict:
             continue
         want = _fit_title(_with_style_prefix(st, base))
         if want and want != cur:
-            plan.append((p, rec, cur, want, cine or {}))
+            plan.append((p, rel, rec, cur, want, cine or {}, kind))
+
+    # 目录内当前已用显示名（S5L 头标题 + cube/vlt 机器名），改名时动态去重
+    used: set[str] = set()
+    for p in files:
+        rel = p.relative_to(d).as_posix()
+        if is_s5l(p.name):
+            try:
+                t = (s5l_read(p)["title"] or "").strip()
+            except Exception:
+                t = ""
+        else:
+            t = (m.get(rel, {}).get("machine_name") or "").strip()
+        if t:
+            used.add(t)
+    for _p, _rel, _rec, cur, _w, _c, _k in plan:
+        used.discard(cur)                 # 待改的旧名先释放，避免自己挡自己
 
     changed = []
-    for p, rec, cur, want, cine in plan:
-        new = _unique_title(d, want, exclude=p.name)  # 排除自身，后改的自动避让
-        if new == cur:                   # 避让后正好等于原名，无需再写
+    for p, rel, rec, cur, want, cine, kind in plan:
+        new = _dedupe_title(used, want)
+        used.add(new)                     # 改名后立即占位，后改的自动避让
+        if new == cur:                    # 避让后正好等于原名，无需再写
             continue
-        try:
-            s5l_write_title(p, new)
-        except Exception:
-            continue
+        if kind == "s5l":
+            try:
+                s5l_write_title(p, new)
+            except Exception:
+                used.discard(new)
+                used.add(cur)
+                continue
+        else:
+            if not cube_write_title(p, new):
+                used.discard(new)
+                used.add(cur)
+                continue
+            rec["machine_name"] = new     # 源文件不改文件名，显示名记进映射表
         # 改名同时把格调/编号落到映射表（社区有就用社区的，没有保留本机设定）
         for k, src in (("style", "style"), ("code", "code")):
             if (rec.get(k) or "").strip():
@@ -494,7 +620,8 @@ def lut_rename_auto() -> dict:
             v = (cine.get(src) or "").strip()
             if v:
                 rec[k] = v
-        changed.append({"file": p.name, "from": cur, "to": new})
+        m[rel] = rec
+        changed.append({"file": rel, "from": cur, "to": new})
     if changed:
         map_write(d, m)
     return {"ok": True, "total": len(files), "matched": matched,
@@ -522,6 +649,7 @@ def map_read(d: Path) -> dict:
             "preview": (c[7].strip() if len(c) > 7 else ""),
             "preview_before": (c[8].strip() if len(c) > 8 else ""),
             "code": (c[9].strip() if len(c) > 9 else ""),
+            "machine_name": (c[10].strip() if len(c) > 10 else ""),
         }
     return out
 
@@ -533,7 +661,8 @@ def map_write(d: Path, m: dict) -> None:
         rows.append("\t".join([k, r.get("orig", ""), r.get("fmt", ""), r.get("grid", ""),
                                r.get("src", ""), r.get("ts", ""),
                                r.get("style", ""), r.get("preview", ""),
-                               r.get("preview_before", ""), r.get("code", "")]).rstrip("\t"))
+                               r.get("preview_before", ""), r.get("code", ""),
+                               r.get("machine_name", "")]).rstrip("\t"))
     (d / MAP_NAME).write_text("\n".join(rows) + ("\n" if rows else ""), encoding="utf-8")
 
 
@@ -590,7 +719,8 @@ def apply_order(d: Path, order: list[str]) -> None:
     异常时把已改名的还原回去。reorder / delete / 下载后排列共用。
     """
     repair_mv(d)                              # 先救回上次中断留下的临时文件
-    order = [n for n in order if (d / n).is_file()]
+    # 排序 / 重编号只作用于相机槽位文件 S5L；cube/vlt 源文件绝不能被改名成 NNN.S5L
+    order = [n for n in order if is_s5l(n) and (d / n).is_file()]
     if not order:
         list_rebuild(d)
         return
@@ -626,7 +756,8 @@ def sort_lut_by_style(d: Path) -> None:
     """
     order = [str(x).upper() for x in (X.settings().get("style_order") or [])]
     rank = {c: i for i, c in enumerate(order)}
-    rows = lut_rows()
+    # 只重排相机槽位文件（S5L）；cube/vlt 源文件不参与槽位编号
+    rows = [r for r in lut_rows() if is_s5l(r["file"])]
     if len(rows) < 2:
         return
 
@@ -901,33 +1032,15 @@ def native_open_files(initial: str = "") -> list[str]:
 
 
 def native_pick_dir(initial: str = "") -> str:
-    """选目录（SHBrowseForFolderW）。"""
-    class _BROWSEINFO(ctypes.Structure):
-        _fields_ = [("hwndOwner", ctypes.c_void_p), ("pidlRoot", ctypes.c_void_p),
-                    ("pszDisplayName", ctypes.c_wchar_p), ("lpszTitle", ctypes.c_wchar_p),
-                    ("ulFlags", ctypes.c_uint), ("lpfn", ctypes.c_void_p),
-                    ("lParam", ctypes.c_void_p), ("iImage", ctypes.c_int)]
+    """选目录：交给 native_pick.pick_folder（IFileDialog，资源管理器式窗口）。
 
-    class _GUID(ctypes.Structure):
-        _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16),
-                    ("c", ctypes.c_uint16), ("d", ctypes.c_ubyte * 8)]
-
-    shell32 = ctypes.windll.shell32
-    ole32 = ctypes.windll.ole32
-    ole32.CoInitialize(None)
-    disp = ctypes.create_unicode_buffer(260)
-    bi = _BROWSEINFO()
-    bi.pszDisplayName = ctypes.cast(disp, ctypes.c_wchar_p)
-    bi.lpszTitle = "选择 LUT 文件夹"
-    bi.ulFlags = 0x00000001 | 0x00000040          # RETURNONLYFSDIRS | EDITBOX
-    pidl = shell32.SHBrowseForFolderW(ctypes.byref(bi))
-    if not pidl:
+    HEAD 里那版是 SHBrowseForFolderW 树形框，用户已明确说不好用，不能回退到它。
+    具体坑位与取值规则都写在 native_pick.py 顶部注释里，那边是唯一实现。
+    """
+    try:
+        return native_pick.pick_folder(initial, "选择 LUT 文件夹", "选择此文件夹")
+    except Exception:
         return ""
-    path = ctypes.create_unicode_buffer(1024)
-    got = shell32.SHGetPathFromIDListW(pidl, path)
-    ole32.CoTaskMemFree(ctypes.c_void_p(pidl))
-    return path.value if got else ""
-
 
 def pick_dir(initial: str = "") -> str:
     """选目录。打包后没有独立解释器，必须走 Windows 原生对话框，否则会拿 exe 当解释器跑。"""
@@ -958,12 +1071,17 @@ if _state["dir"] and not Path(_state["dir"]).is_dir():
 def lut_dir() -> Path:
     if _state["dir"]:
         return Path(_state["dir"])
+    # 插着带 LUT 目录的卡就优先用卡；没有卡时默认就是「下载目录」——
+    # 用户下载的 cube/vlt 直接落在这里，LUT 管理器打开就能看到、能管理。
     drives = list_drives()
     for d in drives:
         p = Path(d["root"]) / "LUT"
         if p.is_dir():
             return p
-    return BASE / "LUT"
+    try:
+        return X.lut_out()
+    except Exception:
+        return BASE / "LUT"
 
 
 def lut_rows() -> list[dict]:
@@ -973,34 +1091,71 @@ def lut_rows() -> list[dict]:
     repair_mv(d)                 # 自愈：把上次重排中断的 __mvNNN.S5L 改回原编号
     m = map_read(d)
     rows = []
-    for p in sorted(d.glob("*.S5L")):
-        rec = m.get(p.name, {})
-        try:
-            info = s5l_read(p)
-            bad = False
-        except Exception:
-            info = {"title": "", "grid": 0, "size": p.stat().st_size, "crc_ok": False}
-            bad = True
+    # 本地管理不只认相机槽位 S5L：源 LUT（.cube/.vlt）也要能列举、查看、设格调。
+    # 递归扫描子目录（用户可能把 LUT 分类放在下级文件夹）。
+    # file 用「相对 d 的路径」，子目录重名也不冲突；S5L 在根目录才有机内槽位。
+    files = [p for p in d.rglob("*")
+             if p.is_file() and lut_kind(p.name)
+             and not p.name.startswith("__")
+             and "__" not in p.relative_to(d).parts]      # __mv/__lab_tmp 等中转目录/文件不算
+    files.sort(key=lambda p: (0 if _is_root_s5l(d, p) else 1, str(p.relative_to(d)).lower()))
+    for p in files:
+        rel = p.relative_to(d).as_posix()
+        rec = m.get(rel, {})
+        kind = lut_kind(p.name)
+        bad = False
+        if kind == "s5l":
+            try:
+                info = s5l_read(p)
+                title = info["title"]
+                grid = info["grid"]
+                crc = info["crc_ok"]
+            except Exception:
+                title, grid, crc = "", 0, False
+                bad = True
+            # 只有根目录的 S5L 是相机真实槽位；子目录里的 S5L 无法上机，不给槽位号
+            slot = p.stem if p.parent == d else "—"
+            fmt = rec.get("fmt") or "S5L"
+        else:
+            # cube/vlt 是文本源 LUT：标题取 cube 的 TITLE 头，缺失则用文件名；
+            # 机内名（map 里的显示名）优先，让用户改名/设格调后能立即看到。
+            try:
+                meta = cube_meta(p.read_bytes())
+            except Exception:
+                meta = {"title": "", "grid": 0, "style": ""}
+                bad = True
+            title = rec.get("machine_name") or meta.get("title") or p.stem
+            grid = meta.get("grid") or 0
+            crc = True                       # 源文件无 S5L CRC 校验，不标红叉
+            slot = "—"                       # 源文件没有相机槽位
+            fmt = rec.get("fmt") or kind.upper()
         preview = rec.get("preview", "")
         preview_before = rec.get("preview_before", "")
         # 与社区索引对齐：缺编号/格调/预览图时回查一次（按编号 → 完整名 → 去格调前缀）。
         if not preview or not preview_before or not rec.get("style") or not rec.get("code"):
-            cine = _match_community((info.get("title") or "").strip(),
+            cine = _match_community((title or "").strip(),
                                     rec.get("style", ""), rec.get("code", ""),
                                     _community_index())
             if cine:
                 preview = preview or cine.get("thumb", "")
                 preview_before = preview_before or cine.get("thumb_before", "")
         rows.append({
-            "file": p.name, "slot": p.stem, "title": info["title"],
-            "orig": rec.get("orig", ""), "fmt": rec.get("fmt", ""),
-            "grid": info["grid"], "size": info["size"], "crc": info["crc_ok"],
+            "file": rel, "name": p.name,
+            "sub": "" if p.parent == d else p.parent.relative_to(d).as_posix(),
+            "slot": slot, "title": title, "kind": kind,
+            "orig": rec.get("orig", ""), "fmt": fmt,
+            "grid": grid, "size": p.stat().st_size, "crc": crc,
             "src": rec.get("src", ""), "ts": rec.get("ts", ""),
             "style": rec.get("style", ""), "preview": preview,
             "preview_before": preview_before,
             "bad": bad,
         })
     return rows
+
+
+def _is_root_s5l(d: Path, p: Path) -> bool:
+    """根目录下、文件名是纯数字的 S5L —— 才是相机真正会读的槽位。"""
+    return p.parent == d and is_s5l(p.name) and p.stem.isdigit()
 
 
 def state_payload() -> dict:
@@ -1026,6 +1181,7 @@ def state_payload() -> dict:
         "target": target,
         "lut_dir": str(d),
         "lut_exists": d.is_dir(),
+        "lut_dir_history": X.settings().get("lut_dir_history") or [],
         "rows": rows,
         "sources": [{"name": k, "n": v} for k, v in sorted(srcs.items(), key=lambda x: -x[1])],
         "styles": [{"name": k, "n": v} for k, v in sorted(stys.items(), key=lambda x: -x[1])],
@@ -1141,6 +1297,31 @@ def _touch() -> None:
         _bye_at[0] = 0.0            # 有人在用，取消关停
 
 
+def _app_window_alive() -> bool:
+    """界面上还有没有那个主窗口（按标题找，和单实例判定同一口径）。"""
+    try:
+        u32 = ctypes.windll.user32
+        found = []
+
+        def _cb(hwnd, _):
+            if not u32.IsWindowVisible(hwnd):
+                return True
+            n = u32.GetWindowTextLengthW(hwnd)
+            if not n:
+                return True
+            b = ctypes.create_unicode_buffer(n + 1)
+            u32.GetWindowTextW(hwnd, b, n + 1)
+            if b.value.strip() == "LUMIX LUT Manager":
+                found.append(hwnd)
+            return True
+
+        u32.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p,
+                                           ctypes.c_void_p)(_cb), 0)
+        return bool(found)
+    except Exception:
+        return True          # 查不到就当还活着，宁可多留一会儿也不要误杀
+
+
 def _watchdog() -> None:
     while True:
         time.sleep(2)
@@ -1148,6 +1329,11 @@ def _watchdog() -> None:
         if _bye_at[0] and _last_ping[0] <= _bye_at[0] and now - _bye_at[0] > 8:
             os._exit(0)
         if _last_ping[0] and not _bye_at[0] and now - _last_ping[0] > 300:
+            # 最小化或被完全遮挡时 WebView2 会把页面定时器冻结，ping 断掉
+            # 并不等于窗口关了 —— 窗口还在就继续活着，别把进程自己杀掉。
+            if _app_window_alive():
+                _last_ping[0] = now
+                continue
             os._exit(0)
 
 
@@ -1175,6 +1361,131 @@ def cube_meta(raw: bytes) -> dict:
     }
 
 
+def import_lut_keep(paths: list[str], d: Path | None = None) -> dict:
+    """不转换：把 .cube / .vlt 原样复制进 LUT 目录，作为源文件管理。
+
+    不改文件名（重名自动加 -2）、不占相机槽位、不参与槽位排序；
+    同时把标题 / 格调 / 网格登进 _MAP.TXT，列表里能直接看到并继续编辑。
+    """
+    d = d or lut_dir()
+    if not d.is_dir():
+        return {"ok": False, "err": f"LUT 目录不存在：{d}"}
+    import datetime
+    m = map_read(d)
+    ok = fail = 0
+    log: list[str] = []
+    taken = {p.name for p in d.iterdir() if p.is_file()}
+    for src in paths:
+        sp = Path(src)
+        if lut_kind(sp.name) not in ("cube", "vlt"):
+            fail += 1
+            log.append(f"{sp.name}：只有 .cube / .vlt 可以按源文件导入")
+            continue
+        name = sp.name
+        if name in taken:
+            stem, suf = sp.stem, sp.suffix
+            k = 2
+            while f"{stem}-{k}{suf}" in taken:
+                k += 1
+            name = f"{stem}-{k}{suf}"
+        try:
+            shutil.copy2(sp, d / name)
+        except OSError as exc:
+            fail += 1
+            log.append(f"{sp.name}：{exc.strerror or exc}")
+            continue
+        try:
+            meta = cube_meta((d / name).read_bytes())
+        except Exception:
+            meta = {"title": "", "grid": 0, "style": ""}
+        m[name] = {
+            "orig": sp.name, "fmt": sp.suffix.lstrip(".").upper(),
+            "grid": str(meta.get("grid") or ""),
+            "src": sp.parent.name,
+            "ts": datetime.date.today().isoformat(),
+            "style": meta.get("style") or "",
+            "machine_name": (_clean_cube_title(meta.get("title") or "") or sp.stem),
+        }
+        taken.add(name)
+        ok += 1
+    map_write(d, m)
+    return {"ok": True, "okn": ok, "fail": fail, "log": log}
+
+
+def import_from_gh(rel: str, title: str = "", style: str = "", creator: str = "",
+                   preview: str = "", mode: str = "") -> dict:
+    """从 V-Log 仓库在线拉一份 LUT（优先 cube）→ 落地到 LUT 目录。
+
+    folder：源文件直落 LUT 目录，不改名、不占槽位、不排序（与社区下载一致）。
+    sd：转成 S5L 排进机内槽位。
+    """
+    if not rel:
+        return {"ok": False, "err": "缺少仓库文件路径"}
+    d = lut_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        raw = X.gh_download(rel)
+    except Exception as exc:
+        return {"ok": False, "err": f"下载失败：{type(exc).__name__}: {exc}"}
+    name = Path(rel).name
+    ext = Path(rel).suffix.lstrip(".").upper()
+    meta = cube_meta(raw)
+    grid = 17 if meta["grid"] <= 17 else 33
+    st = (style or meta.get("style") or "VLOG").strip()
+    base = (_clean_cube_title(title) or _clean_cube_title(meta.get("title") or "")
+            or Path(rel).stem)
+    full = _fit_title(_with_style_prefix(st, base))
+    folder_mode = (mode or X.settings().get("download_mode") or "") == "folder"
+
+    if folder_mode:
+        save = d / name
+        if save.exists():
+            save = d / f"{Path(rel).stem}-{int(time.time())}{Path(rel).suffix}"
+        save.write_bytes(raw)
+        m = map_read(d)
+        import datetime
+        m[save.name] = {
+            "orig": name, "fmt": ext, "grid": str(grid),
+            "src": f"V-Log LUT 仓库 · {creator or 'changyun233'}",
+            "ts": datetime.date.today().isoformat(), "style": st,
+            "preview": preview, "machine_name": base,
+        }
+        map_write(d, m)
+        return {"folder_only": True, "file": save.name, "title": base, "style": st}
+
+    tmp = d / "__gh_tmp.cube"
+    tmp.write_bytes(raw)
+    used = {int(x.stem) for x in d.glob("*.S5L") if x.stem.isdigit()}
+    slot = 1
+    while slot in used:
+        slot += 1
+    dst = d / f"{slot:03d}.S5L"
+    full = _unique_title(d, full)
+    bake = REPO / "tools" / "bake_s5l.py"
+    try:
+        cp = _run(_tool_py(bake) + ["--input", str(tmp), "--out", str(dst),
+                                    "--size", str(grid), "--title", full])
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+    if cp.returncode != 0 or not dst.is_file():
+        return {"ok": False, "err": (cp.stderr or cp.stdout or "转换失败")[-300:]}
+    m = map_read(d)
+    import datetime
+    m[dst.name] = {
+        "orig": name, "fmt": ext, "grid": str(grid),
+        "src": f"V-Log LUT 仓库 · {creator or 'changyun233'}",
+        "ts": datetime.date.today().isoformat(), "style": st,
+        "preview": preview, "preview_before": "", "code": "",
+    }
+    map_write(d, m)
+    list_rebuild(d)
+    return {"slot": slot, "file": dst.name, "title": full, "style": st,
+            "grid": grid, "orig": name}
+
+
 def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
                     mode: str = "") -> dict:
     """下载官方包 → 取 cube → 转成 S5L → 排下一个空槽 → 记录来源与格调。
@@ -1199,10 +1510,13 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
             or Path(name).stem)
     title = _fit_title(_with_style_prefix(style, base))
 
-    # 忠实行为（原项目 Downloader.fetchAndSave + DlSql.recordDownload）：
-    # 把 .cube 存到公共 Downloads/LUMIX_LUT 并记入下载记录（不只转换进相机槽位）。
-    X.lut_out().mkdir(parents=True, exist_ok=True)
-    out_cube = X.lut_out() / name
+    folder_mode = (mode or X.settings().get("download_mode") or "") == "folder"
+
+    # 落盘位置：不转换模式直接存进 LUT 目录（=下载目录，管理器立刻可见）；
+    # 转换模式仍存一份到下载目录备查。
+    save_dir = d if folder_mode else X.lut_out()
+    save_dir.mkdir(parents=True, exist_ok=True)
+    out_cube = save_dir / name
     out_cube.write_bytes(cube)
     X.record_download({"code": code, "cube_name": name, "bytes": len(cube),
                        "display_path": str(out_cube),
@@ -1210,8 +1524,20 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
                        "machine_name": title,      # 机内名，供下次「按命名查重」
                        "creator_name": creator_name})
 
-    if (mode or X.settings().get("download_mode") or "") == "folder":
-        # 「只存下载文件夹」模式：落盘即完成，不动相机槽位、不做转换
+    if folder_mode:
+        # 「不做转换，直接下载」模式：cube/vlt 已在 LUT 目录，可立即管理，不碰相机槽位。
+        # 把社区元数据（格调/编号/标题/预览）登进 _MAP.TXT，让「一键改名（基准格调命名）」
+        # 能匹配到格调、列表也能直接显示规范机内名；只登记，不排序、不占槽位。
+        m = map_read(d)
+        import datetime
+        m[name] = {
+            "orig": name, "fmt": name.rsplit(".", 1)[-1].upper(), "grid": str(grid),
+            "src": f"LUMIX Lab · {creator_name or creator_code or code}",
+            "ts": datetime.date.today().isoformat(),
+            "style": style, "preview": preview, "preview_before": preview_before,
+            "code": code, "machine_name": base,     # 列表先显示社区标题，一键改名再加格调前缀
+        }
+        map_write(d, m)
         return {"folder_only": True, "file": name, "path": str(out_cube),
                 "title": base, "style": style}
 
@@ -1357,18 +1683,28 @@ def _sy_download(a: dict) -> dict:
     preview = a.get("preview", "")
     files, zip_url = X.songying_fetch(cat, preview)
     folder_only = (a.get("mode") or X.settings().get("download_mode") or "") == "folder"
-    X.lut_out().mkdir(parents=True, exist_ok=True)
-    saved, baked = [], []
     d = lut_dir()
+    # 不转换模式直接落到 LUT 目录（=下载目录，管理器立刻可见）；转换模式落下载目录备查
+    save_dir = d if folder_only else X.lut_out()
+    save_dir.mkdir(parents=True, exist_ok=True)
+    saved, baked = [], []
     used = {int(x.stem) for x in d.glob("*.S5L") if x.stem.isdigit()}
     m = map_read(d)
     import datetime
     slot = 1
     for name, raw in files:
-        out = X.lut_out() / name
+        out = save_dir / name
         out.write_bytes(raw)
         saved.append(str(out))
         if folder_only:
+            # 不转换：cube/vlt 直落 LUT 目录，登记格调/标题供「一键改名」用（不排序、不占槽位）
+            meta = cube_meta(raw)
+            style_f = meta["style"]
+            base_f = _clean_cube_title(meta["title"]) or Path(name).stem
+            m[name] = {"orig": name, "fmt": name.rsplit(".", 1)[-1].upper(),
+                       "grid": str(meta["grid"]), "src": f"松影俱乐部 · {cat}",
+                       "ts": datetime.date.today().isoformat(), "style": style_f,
+                       "preview": a.get("preview", ""), "machine_name": base_f}
             continue
         meta = cube_meta(raw)
         grid = 17 if meta["grid"] <= 17 else 33
@@ -1403,7 +1739,7 @@ def _sy_download(a: dict) -> dict:
     for name, raw in files:
         X.record_download({"code": (a.get("code") or ("sy:" + cat + ":" + name)),
                            "cube_name": name, "bytes": len(raw),
-                           "display_path": str(X.lut_out() / name),
+                           "display_path": str(save_dir / name),
                            "title": a.get("title", ""),
                            "machine_name": a.get("title", ""),
                            "creator_name": ""})
@@ -1419,6 +1755,14 @@ def _lab_sync_worker() -> None:
     try:
         lab.sync_catalog()
         X.save_settings(last_sync=time.time())
+    except Exception:
+        pass
+    # 列表接口不带格调，格调只在详情接口里。同步完必须接着补一次，
+    # 否则「同步索引」结束后格调分类一直是空的（前端就是按这个状态等的）。
+    try:
+        if catalog.pending_enrich_count():
+            lab.enrich()
+            lab.mark_enriched_lang(lab.lang())
     except Exception:
         pass
 
@@ -1496,6 +1840,18 @@ def _run_sync(enrich_too: bool = True) -> int:
 
 def _auto_sync_start() -> None:
     """启动时按「自动更新」设置决定是否同步一次。"""
+    # 松影列表预热：放后台抓，不挡启动、也不挡前台列表接口（缓存旧了就丢后台重抓）
+    try:
+        threading.Thread(target=X.sy_items, kwargs={"force": True}, daemon=True).start()
+    except Exception:
+        pass
+    # 上次退出时「补格调」没跑完（列表同步了但详情还没补）：启动后接着补，
+    # 否则格调分类会一直空着，用户点多少次同步都没用。
+    try:
+        if catalog.pending_enrich_count():
+            threading.Thread(target=_lab_enrich_worker, daemon=True).start()
+    except Exception:
+        pass
     try:
         if not X.should_auto_sync():
             return
@@ -1556,6 +1912,118 @@ def _mk_filter(a: dict) -> "catalog.Filter":
     f.sort = catalog.SORT_TITLE if a.get("sort") == "name" else catalog.SORT_DOWNLOADS
     f.enrichedOnly = bool(a.get("enriched_only"))
     return f
+
+
+def _all_source_rows() -> list[dict]:
+    """全来源行：LUMIX Lab 本地索引 + 松影 + V-Log 仓库。
+
+    统计口径必须是这三处之和。只用 catalog.count() 会永远显示 210，
+    加进来的两个在线来源不会被算进去，看起来像写死的数。
+    """
+    out: list[dict] = []
+    try:
+        out += catalog.ranking(99999, "")
+    except Exception:
+        pass
+    for loader in (X.sy_items, X.gh_items):
+        try:
+            out += loader()
+        except Exception:
+            pass
+    return out
+
+
+def _source_counts() -> dict:
+    """三个来源各自的条数（Lab 本地索引 / 松影 / V-Log 仓库）。"""
+    def _n(fn):
+        try:
+            return len(fn())
+        except Exception:
+            return 0
+    return {"lab": catalog.count(), "sy": _n(X.sy_items), "gh": _n(X.gh_items)}
+
+
+def _row_hit(r: dict, f, skip: str = "") -> bool:
+    """通用筛选判定；skip 是「本维度自己不算」（算分面计数时用）。"""
+    if skip != "genre" and f.genres:
+        want = {s.upper() for s in f.genres}
+        if str(r.get("genre") or "").upper() not in want:
+            return False
+    if skip != "style" and f.styles:
+        want = {s.upper() for s in f.styles}
+        if str(r.get("style") or "").upper() not in want:
+            return False
+    if skip != "country" and f.countries:
+        want = {s.upper() for s in f.countries}
+        if str(r.get("country") or "").upper() not in want:
+            return False
+    if getattr(f, "creator", ""):
+        c = f.creator.lower()
+        if c not in str(r.get("creator_code") or "").lower() and \
+           c not in str(r.get("creator_name") or "").lower():
+            return False
+    if getattr(f, "keyword", ""):
+        kw = f.keyword.lower()
+        hay = " ".join(str(r.get(k) or "")
+                       for k in ("title", "creator_name", "code", "style", "genre"))
+        if kw not in hay.lower():
+            return False
+    return True
+
+
+def _facet_counts(rows: list[dict], f, dim: str) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for r in rows:
+        if not _row_hit(r, f, skip=dim):
+            continue
+        k = str(r.get(dim) or "").strip()
+        if k:
+            out[k] = out.get(k, 0) + 1
+    return out
+
+
+def _gh_apply(rows: list[dict], f) -> list[dict]:
+    """把 GitHub 仓库条目套上与 LUMIX Lab 相同的筛选口径。
+
+    仓库侧只有标题、作者、文件名、格调这几项，题材/国家没有对应字段：
+    这两类筛选一旦选中，结果必然为空（分面计数同样返回 0），不做假数据。
+    """
+    out = rows
+    if getattr(f, "genres", None) or getattr(f, "countries", None):
+        return []
+    if getattr(f, "styles", None):
+        want = {s.lower() for s in f.styles}
+        out = [r for r in out if str(r.get("style") or "").lower() in want]
+    if getattr(f, "creator", ""):
+        cw = f.creator.lower()
+        if cw.startswith("gh:"):            # 仓库作者用 gh:<目录名> 作为作者编号
+            target = cw[3:]
+            out = [r for r in out if str(r.get("gh_author") or "").lower() == target]
+        else:
+            out = [r for r in out
+                   if cw in str(r.get("creator_name") or "").lower()
+                   or cw in str(r.get("gh_author") or "").lower()]
+    if getattr(f, "keyword", ""):
+        kw = f.keyword.lower()
+
+        def _hit(r: dict) -> bool:
+            hay = " ".join(str(r.get(k) or "")
+                           for k in ("title", "creator_name", "gh_author", "gh_file", "style"))
+            return kw in hay.lower()
+
+        out = [r for r in out if _hit(r)]
+    return out
+
+
+def _gh_rows(src: str) -> list[dict]:
+    """按来源参数取仓库条目：gh = 全部，gh:<author> = 该作者目录。"""
+    try:
+        rows = X.gh_items()
+    except Exception:
+        return []
+    if src.startswith("gh:") and len(src) > 3:
+        return [r for r in rows if r.get("gh_author") == src[3:]]
+    return rows
 
 
 def _set_clipboard(text: str) -> None:
@@ -1704,14 +2172,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not p.is_dir():
                     return self._json({"ok": False, "err": "目录不存在"}, 400)
                 _state["dir"] = str(p)
-                X.save_settings(lut_dir=str(p))       # 记住，重启后恢复
+                X.remember_lut_dir(str(p))            # 记住 + 记入最近目录（最多 5 条）
                 return self._json({"ok": True, "state": state_payload()})
 
             if u.path == "/api/lut/pickdir":
                 p = pick_dir(str(d))
                 if p:
                     _state["dir"] = p
-                    X.save_settings(lut_dir=p)         # 记住，重启后恢复
+                    X.remember_lut_dir(p)             # 记住 + 记入最近目录（最多 5 条）
                 return self._json({"ok": bool(p), "dir": p, "state": state_payload()})
 
             if u.path == "/api/target/pick":
@@ -1736,9 +2204,21 @@ class Handler(BaseHTTPRequestHandler):
                 title = (a.get("title") or "").strip()
                 if not title:
                     return self._json({"ok": False, "err": "名字不能为空"}, 400)
-                if len(title.encode("utf-8")) > S5L_TITLE_LEN - 1:
-                    return self._json({"ok": False, "err": "超过 23 字节"}, 400)
-                s5l_write_title(f, title)
+                if is_s5l(f.name):
+                    # S5L 机内名是相机头里的 24 字节（23 字节有效）
+                    if len(title.encode("utf-8")) > S5L_TITLE_LEN - 1:
+                        return self._json({"ok": False, "err": "超过 23 字节"}, 400)
+                    s5l_write_title(f, title)
+                else:
+                    # cube/vlt 是文本源 LUT：改 TITLE 行，并把显示名记进映射表
+                    if not cube_write_title(f, title):
+                        return self._json({"ok": False, "err": "写入标题失败"}, 500)
+                    rel = a["file"]
+                    m = map_read(d)
+                    rec = m.get(rel, {})
+                    rec["machine_name"] = title
+                    m[rel] = rec
+                    map_write(d, m)
                 return self._json({"ok": True, "state": state_payload()})
 
             if u.path == "/api/lut/source":
@@ -1837,22 +2317,29 @@ class Handler(BaseHTTPRequestHandler):
                 m = map_read(d)
                 rows = ["槽位\t机内显示名\t原始文件\t格式\t网格\t来源\t字节\t校验"]
                 for r in lut_rows():
+                    chk = "—" if r.get("kind") != "s5l" else ("OK" if r["crc"] else "X")
                     rows.append(f"{r['slot']}\t{r['title']}\t{r['orig'] or '-'}\t"
                                 f"{r['fmt'] or '-'}\t{r['grid'] or '?'}\t{r['src'] or '-'}\t"
-                                f"{r['size']:,}\t{'OK' if r['crc'] else 'X'}")
+                                f"{r['size']:,}\t{chk}")
                 out = d / EXPORT_NAME
                 out.write_text("\n".join(rows) + "\n", encoding="utf-8-sig")
                 return self._json({"ok": True, "path": str(out)})
 
             if u.path == "/api/lut/import":
+                import_mode = str(a.get("mode") or "convert").strip().lower()
                 paths = a.get("paths") or pick_files(str(d))
                 if not paths:
                     return self._json({"ok": False, "err": "未选择文件"})
-                bake = REPO / "tools" / "bake_s5l.py"
                 m = map_read(d)
+                import datetime
+                if import_mode == "keep":
+                    r = import_lut_keep(paths)
+                    if r.get("ok"):
+                        r["state"] = state_payload()
+                    return self._json(r)
+                bake = REPO / "tools" / "bake_s5l.py"
                 used = {int(p.stem) for p in d.glob("*.S5L") if p.stem.isdigit()}
                 slot, ok, fail, log = 1, 0, 0, []
-                import datetime
                 for src in paths:
                     while slot in used:
                         slot += 1
@@ -1923,6 +2410,15 @@ class Handler(BaseHTTPRequestHandler):
 
             if u.path == "/api/sy/list":
                 return self._json({"ok": True, "rows": X.songying_list(a.get("cat", "25周年专属"))})
+
+            if u.path == "/api/gh/download":
+                return self._json(import_from_gh(
+                    rel=(a.get("rel") or "").strip(),
+                    title=(a.get("title") or "").strip(),
+                    style=(a.get("style") or "").strip(),
+                    creator=(a.get("creator") or "").strip(),
+                    preview=(a.get("preview") or "").strip(),
+                    mode=str(a.get("mode") or "")))
 
             if u.path == "/api/sy/download":
                 return self._json(self._sy_download(a))
@@ -2116,7 +2612,11 @@ class Handler(BaseHTTPRequestHandler):
                                    "count": catalog.count(),
                                    "enriched": catalog.enriched_count(),
                                    "pending_enrich": catalog.pending_enrich_count(),
-                                   "disk_bytes": _thumbs_bytes()})
+                                   "disk_bytes": _thumbs_bytes(),
+                                   # 三个来源各自的实时条数 + 仓库索引抓取时间，
+                                   # 设置页直接显示，避免再被当成「写死的统计」
+                                   "src_counts": _source_counts(),
+                                   "gh_index_time": X.gh_index_time()})
 
             if u.path == "/api/lab/suggest":
                 return self._json({"ok": True, "rows": X.suggest(a.get("kw", ""))})
@@ -2129,6 +2629,52 @@ class Handler(BaseHTTPRequestHandler):
 
             if u.path == "/api/lab/facets":
                 f = _mk_filter(a)
+                # 来源是 V-Log 仓库时，分面必须跟着换，否则右侧数字是 LUMIX Lab 的，
+                # 和列表里的条目对不上。
+                src = a.get("src", "")
+                if src == "gh" or src.startswith("gh:"):
+                    rows = _gh_rows(src)
+                    sc: dict[str, int] = {}
+                    for r in rows:
+                        s0 = str(r.get("style") or "").strip()
+                        if s0:
+                            sc[s0] = sc.get(s0, 0) + 1
+                    styles = [{"name": k, "n": v}
+                              for k, v in sorted(sc.items(), key=lambda x: -x[1])]
+                    return self._json({"ok": True, "genres": [], "styles": styles,
+                                       "countries": [], "total": len(rows),
+                                       "enriched": len(rows)})
+                # 「全部」必须是三个来源之和。原来只数 catalog（LUMIX Lab 本地库），
+                # 所以加了松影和 V-Log 仓库之后仍然显示 210，看着像写死的数。
+                if src in ("", "all"):
+                    rows = _all_source_rows()
+                    gcounts = _facet_counts(rows, f, "genre")
+                    genres = [{"name": k, "n": v, "label": GENRE_LABEL.get(k, k)}
+                              for k, v in sorted(gcounts.items(), key=lambda x: -x[1])]
+                    if not genres:           # 首次同步前库里还没有数据
+                        genres = [{"name": k, "label": v, "n": 0}
+                                  for k, v in GENRE_LABEL.items()]
+                    styles = [{"name": k, "n": v}
+                              for k, v in sorted(_facet_counts(rows, f, "style").items(),
+                                                 key=lambda x: -x[1])]
+                    countries = [{"name": k, "n": v}
+                                 for k, v in sorted(_facet_counts(rows, f, "country").items(),
+                                                    key=lambda x: -x[1])]
+                    return self._json({"ok": True, "genres": genres, "styles": styles,
+                                       "countries": countries,
+                                       "total": sum(1 for r in rows if _row_hit(r, f)),
+                                       "enriched": catalog.enriched_count()})
+                # 松影条目本身没有题材/格调/国家字段，分面只能给总数，不能拿 Lab 的数顶上
+                if src == "sy" or src.startswith("sy:"):
+                    try:
+                        sy_rows = X.sy_items()
+                    except Exception:
+                        sy_rows = []
+                    if src.startswith("sy:") and len(src) > 3:
+                        sy_rows = [r for r in sy_rows if r.get("cat") == src[3:]]
+                    return self._json({"ok": True, "genres": [], "styles": [],
+                                       "countries": [], "total": len(sy_rows),
+                                       "enriched": 0})
                 # 题材不写死：以本地库实际出现的 genre_code 为准；已知值给中文标签，
                 # 出现新值就直接显示原始 code，不至于因为字典没更新就消失。
                 gcounts = catalog.facet_counts(f, "genre")
@@ -2148,9 +2694,27 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/lab/query":
                 f = _mk_filter(a)
                 f.limit = int(a.get("limit", 400))
-                rows = catalog.query(f)
                 src = a.get("src", "")
-                # 「来源」筛选：lab = 只 LUMIX Lab；sy / sy:栏目 = 松影；空 = 两者都出
+                # 「来源」筛选：gh = V-Log 仓库（在线实时拉取）；lab = LUMIX Lab；
+                # sy / sy:栏目 = 松影；空 / all = lab + 松影 + 仓库
+                if src == "gh" or src.startswith("gh:"):
+                    rows = _gh_apply(_gh_rows(src), f)
+                    if a.get("sort") == "name":
+                        rows.sort(key=lambda r: (r.get("title") or "").lower())
+                    else:                        # 仓库无下载量，按作者 + 标题稳定排序
+                        rows.sort(key=lambda r: (r.get("creator_name") or "",
+                                                 (r.get("title") or "").lower()))
+                    hit = len(rows)
+                    if f.limit:
+                        rows = rows[:f.limit]
+                    # pending：索引还没抓到过，前端要提示「正在拉取」并自动重试
+                    try:
+                        pending = X.gh_pending()
+                    except Exception:
+                        pending = False
+                    return self._json({"ok": True, "total": hit, "rows": rows,
+                                       "pending": pending})
+                rows = catalog.query(f)
                 if src != "lab":
                     try:
                         sy = X.sy_items()
@@ -2161,8 +2725,12 @@ class Handler(BaseHTTPRequestHandler):
                         rows = [r for r in sy if r.get("cat") == cat]
                     elif src in ("sy",):
                         rows = sy
-                    else:                       # "" / all → lab 结果 + 全部松影
+                    else:                       # "" / all → lab + 松影 + V-Log 仓库
                         rows = rows + sy
+                        try:
+                            rows = rows + X.gh_items()
+                        except Exception:
+                            pass
                     name_sort = a.get("sort") == "name"
                     rows.sort(key=(lambda r: (r.get("title") or "").lower())
                               if name_sort else (lambda r: r.get("downloads") or 0),
@@ -2183,6 +2751,21 @@ class Handler(BaseHTTPRequestHandler):
                                    "rows": catalog.recent_rows(int(a.get("n", 8)))})
 
             if u.path == "/api/lab/creators":
+                # 来源是 V-Log 仓库时，作者榜按仓库目录聚合，不能混用 LUMIX Lab 的作者
+                _csrc = a.get("src", "")
+                if _csrc == "gh" or _csrc.startswith("gh:"):
+                    _rows = _gh_rows(_csrc)
+                    _agg: dict[str, dict] = {}
+                    for _r in _rows:
+                        _k = str(_r.get("creator_code") or "")
+                        _it = _agg.get(_k)
+                        if _it is None:
+                            _it = {"code": _k, "name": _r.get("creator_name") or "",
+                                   "count": 0, "downloads": 0, "icon": ""}
+                            _agg[_k] = _it
+                        _it["count"] += 1
+                    _out = sorted(_agg.values(), key=lambda c: -c["count"])
+                    return self._json({"ok": True, "rows": _out[:int(a.get("limit", 50))]})
                 # 作者头像懒回填：本地库里有作者还缺头像时，向官方拉一次全量作者表（10 分钟内最多一次）
                 _fill_creator_icons()
                 f = _mk_filter(a)
@@ -2207,7 +2790,15 @@ class Handler(BaseHTTPRequestHandler):
                                    "codes": sorted(catalog.fav_codes())})
 
             if u.path == "/api/lab/style_stats":
-                return self._json({"ok": True, "rows": catalog.style_stats(),
+                # 三个来源一起算：仓库 86 条都是 VLOG，不并进来就永远显示 95
+                st: dict[str, list[int]] = {}
+                for r in _all_source_rows():
+                    k = str(r.get("style") or "").strip().upper()
+                    if not k:
+                        continue
+                    c, d = st.get(k, [0, 0])
+                    st[k] = [c + 1, d + int(r.get("downloads") or 0)]
+                return self._json({"ok": True, "rows": st,
                                    "enriched": catalog.enriched_count()})
 
             if u.path == "/api/lab/countries_stats":
@@ -2225,6 +2816,12 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/lab/sync":
                 if lab.sync_state()["running"]:
                     return self._json({"ok": True, "msg": "已在同步中", **lab.sync_state()})
+                # 同步索引时顺手把 V-Log 仓库索引也刷一遍（后台线程，不拖慢返回）
+                try:
+                    threading.Thread(target=X.gh_items, kwargs={"block": True},
+                                     daemon=True).start()
+                except Exception:
+                    pass
                 threading.Thread(target=_lab_sync_worker, daemon=True).start()
                 return self._json({"ok": True, "msg": "已开始同步"})
 
