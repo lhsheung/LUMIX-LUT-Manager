@@ -159,6 +159,17 @@ def detail(bid: str) -> dict:
     return json.loads(mf.read_text(encoding="utf-8"))
 
 
+def backup_lut_dir(bid: str) -> Path:
+    """返回该备份里的 LUT 文件夹路径（供转移/导出）；没有则报错。"""
+    d = BACKUP_ROOT / _safe_id(bid)
+    if not (d / "manifest.json").is_file():
+        raise ValueError("这个备份不存在或已损坏")
+    ld = d / "LUT"
+    if not ld.is_dir():
+        raise ValueError("这个备份里没有 LUT 文件夹")
+    return ld
+
+
 def restore(bid: str, target: str, parts: list[str] | None = None) -> dict:
     """把备份写进另一张卡。默认写 MODS + LUT。
 

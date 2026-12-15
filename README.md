@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
   <sub>Windows 10 / 11 x64 · 需要 Microsoft Edge WebView2</sub>
 </p>
 
@@ -35,17 +35,20 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.5.1 更新内容
+### v1.5.2 更新内容
 
 **新增**
-- **多语言界面**：支持简体中文、繁體中文、粵語、English、日本語，默认跟随系统语言，也可在设置页第一项手动切换，重启后保留。
+- **备份 LUT 转移**：SD 卡备份列表新增「转移 LUT」，选择目标文件夹后可三种方式导出：
+  - **按原备份**：原样复制备份里的 LUT 文件夹（含 `S5L.TXT` / `_MAP.TXT`）
+  - **还原成 .cube**：把备份里的 `.S5L` 逐条反推转成 `.cube`
+  - **还原成 .S5L**：按槽位号写出 `.S5L`，备份里的 cube/vlt 自动烘焙
 
 **优化**
-- **预览图本地缓存优先**：社区、仓库与 LUT 列表的预览图直接读取本地缓存，不再每次打开页面都联网拉取；只有本地没有缓存、或来源更新导致图片地址变化时才下载一次并写入缓存，同一张图同时被多处请求也只下载一次；设置页提供一键「清除缓存」按钮，可清空已缓存的预览图。
-- 英文等多语言界面下设置页「格调排列」行排版不再拥挤换行。
+- 每条 LUT 单独记录下载状态：下载一条时切到别的 LUT，按钮不再错误显示「下载中…」；下载操作排队串行，避免互撞槽位 / 映射表。
 
 **修复**
-- 修复此前部分预览图绕过本地缓存、重复请求远端图床的问题。
+- 修复本地目录模式（不做转换，直接下载 `.cube` / `.vlt`）下载后没有格调改名的问题：现在机内显示名和 cube `TITLE` 都会写成「格调-标题」。
+- 修复 V-Log 仓库下载完成后提示失败，以及松影俱乐部下载接口报错的问题。
 
 ### 功能
 
@@ -72,7 +75,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -116,17 +119,20 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.5.1 更新內容
+### v1.5.2 更新內容
 
 **新增**
-- **多語言介面**：支援簡體中文、繁體中文、粵語、English、日本語，預設跟隨系統語言，也可在設定頁第一項手動切換，重啟後保留。
+- **備份 LUT 轉移**：SD 卡備份清單新增「轉移 LUT」，選擇目標資料夾後可三種方式匯出：
+  - **按原備份**：原樣複製備份裡的 LUT 資料夾（含 `S5L.TXT` / `_MAP.TXT`）
+  - **還原成 .cube**：把備份裡的 `.S5L` 逐條反推轉成 `.cube`
+  - **還原成 .S5L**：按槽位號寫出 `.S5L`，備份裡的 cube/vlt 自動烘焙
 
 **優化**
-- **預覽圖本機快取優先**：社群、倉庫與 LUT 清單的預覽圖直接讀取本機快取，不再每次開啟頁面都連網下載；只有本機沒有快取、或來源更新導致圖片網址改變時才下載一次並寫入快取，同一張圖同時被多處請求也只下載一次；設定頁提供一鍵「清除快取」按鈕，可清空已快取的預覽圖。
-- 英文等多語言介面下設定頁「格調排列」列排版不再擁擠換行。
+- 每條 LUT 單獨記錄下載狀態：下載一條時切到別的 LUT，按鈕不再錯誤顯示「下載中…」；下載操作排隊串行，避免互撞槽位 / 映射表。
 
 **修復**
-- 修復先前部分預覽圖繞過本機快取、重複請求遠端圖床的問題。
+- 修復本機目錄模式（不做轉換，直接下載 `.cube` / `.vlt`）下載後沒有格調改名的問題：現在機內顯示名和 cube `TITLE` 都會寫成「格調-標題」。
+- 修復 V-Log 倉庫下載完成後提示失敗，以及松影俱樂部下載介面報錯的問題。
 
 ### 功能
 
@@ -154,7 +160,7 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -198,17 +204,20 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.5.1 更新內容
+### v1.5.2 更新內容
 
 **新增**
-- **多語言介面**：支援簡體中文、繁體中文、粵語、English、日本語，預設跟隨系統語言，亦可以喺設定頁第一項手動切換，重開之後都會保留。
+- **備份 LUT 轉移**：SD 卡備份清單加咗「轉移 LUT」，揀好目標資料夾之後可以三種方式匯出：
+  - **按原備份**：原樣複製備份入面嘅 LUT 資料夾（包 `S5L.TXT` / `_MAP.TXT`）
+  - **還原成 .cube**：將備份入面嘅 `.S5L` 逐條反推轉做 `.cube`
+  - **還原成 .S5L**：按槽位號寫出 `.S5L`，備份入面嘅 cube/vlt 自動烘焙
 
 **優化**
-- **預覽圖本機快取優先**：社群、倉庫同 LUT 清單嘅預覽圖直接讀本機快取，唔使每次開頁面都上網拉；淨係本機冇快取、或者來源更新令圖片網址變咗，先至下載一次再寫入快取，同一張圖同時俾幾處請求都只會下載一次；設定頁有一鍵「清除快取」掣，可以清走已快取嘅預覽圖。
-- 英文等多語言介面下，設定頁「格調排列」嗰行排版唔再擠到要換行。
+- 每條 LUT 分開記下載狀態：下載一條時轉去睇第二條 LUT，個掣唔會再錯顯示「下載中…」；下載會排隊逐條做，唔會撞槽位 / 映射表。
 
 **修復**
-- 修好之前部分預覽圖繞過本機快取、重複請求遠端圖床嘅問題。
+- 修好本機目錄模式（唔轉換，直接下載 `.cube` / `.vlt`）下載完冇格調改名嘅問題：而家機內顯示名同 cube `TITLE` 都會寫成「格調-標題」。
+- 修好 V-Log 倉庫下載完之後提示失敗，同埋松影俱樂部下載接口報錯嘅問題。
 
 ### 功能
 
@@ -236,7 +245,7 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -280,17 +289,20 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.5.1
+### What's New in v1.5.2
 
 **New**
-- **Multilingual UI**: Simplified Chinese, Traditional Chinese, Cantonese, English and Japanese. Follows the system language by default; you can also switch manually from the first item on the Settings page, and the choice is kept across restarts.
+- **Backup LUT transfer**: SD card backup entries now have a "Transfer LUT" action. Pick a destination folder, then export in one of three ways:
+  - **Original backup**: copy the backed-up LUT folder as-is (including `S5L.TXT` / `_MAP.TXT`)
+  - **Restore as .cube**: convert each `.S5L` in the backup back into a `.cube`
+  - **Restore as .S5L**: write `.S5L` files numbered by slot; cube/vlt files in the backup are baked automatically
 
 **Improvements**
-- **Local-cache-first preview images**: preview images in the community, repository and LUT lists are read straight from the local cache instead of being fetched over the network on every page open. A download happens only when there is no local copy, or when an update changes the image URL; concurrent requests for the same image share one download. A one-click "Clear cache" button in Settings empties the cached preview images.
-- The "Style order" rows in Settings no longer wrap awkwardly in English and other languages.
+- Download state is tracked per LUT: switching to another LUT while one is downloading no longer shows a stale "Downloading…" button. Downloads run one at a time so slots and mapping files don't collide.
 
 **Fixes**
-- Fixed some preview images bypassing the local cache and hitting the remote image host repeatedly.
+- Folder-mode downloads (no conversion, saving `.cube` / `.vlt` directly) now apply the style rename as well: both the in-app display name and the cube `TITLE` are written as `STYLE-Title`.
+- Fixed the V-Log repository reporting failure after a successful download, and errors from the Songying Club download endpoint.
 
 ### Features
 
@@ -318,7 +330,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -362,17 +374,20 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.5.1 更新内容
+### v1.5.2 更新内容
 
 **新機能**
-- **多言語インターフェース**：簡体字中国語・繁体字中国語・広東語・English・日本語に対応。既定ではシステムの言語に従い、設定画面の最初の項目から手動で切り替えることもできます。再起動後も保持されます。
+- **バックアップ LUT の転送**：SD カードのバックアップ一覧に「LUT を転送」を追加。保存先フォルダーを選ぶと 3 通りの書き出しができます：
+  - **元のバックアップ**：バックアップ内の LUT フォルダーをそのままコピー（`S5L.TXT` / `_MAP.TXT` を含む）
+  - **.cube に復元**：バックアップ内の `.S5L` を 1 件ずつ逆変換して `.cube` に
+  - **.S5L に復元**：スロット番号付きで `.S5L` を書き出し、cube/vlt は自動でベイク
 
 **改善**
-- **プレビュー画像のローカルキャッシュ優先**：コミュニティ・リポジトリ・LUT 一覧のプレビュー画像はローカルキャッシュから直接読み込み、ページを開くたびにネットワークから取得しません。ローカルに無い場合や、更新で画像 URL が変わった場合だけ一度ダウンロードしてキャッシュへ保存します。同じ画像への同時リクエストも 1 回のダウンロードで済みます。設定画面の「キャッシュをクリア」ボタンで、保存済みのプレビュー画像を一括削除できます。
-- 英語など多言語の設定画面で「スタイル順」の行が窮屈に折り返さなくなりました。
+- LUT ごとにダウンロード状態を個別管理：1 件のダウンロード中に別の LUT へ切り替えても「ダウンロード中…」が残らなくなりました。ダウンロードは順番待ちで実行され、スロットやマップファイルの競合を防ぎます。
 
 **修正**
-- 一部のプレビュー画像がローカルキャッシュを通らず、リモートの画像ホストへ繰り返しアクセスしていた問題を修正しました。
+- ローカルフォルダーモード（変換せず `.cube` / `.vlt` を直接保存）でもスタイル改名が反映されるように修正：アプリ内表示名と cube の `TITLE` が「STYLE-タイトル」になります。
+- V-Log リポジトリのダウンロード成功後に失敗と表示される問題と、松影倶楽部ダウンロード API のエラーを修正しました。
 
 ### 機能
 
@@ -400,7 +415,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-v1.5.1-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.1/LUMIX-LUT-Manager-v1.5.1-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 

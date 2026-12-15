@@ -73,7 +73,7 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.5.1"
+APP_VER = "1.5.2"
 # 界面语言白名单：前端字典 src/web/i18n.js 里必须有同名字典
 UI_LANGS = ("zh-CN", "zh-TW", "yue", "en", "ja")
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）
@@ -83,6 +83,9 @@ GH_REPO = "LUMIX-LUT-Manager"
 GH_URL = f"https://github.com/{GH_OWNER}/{GH_REPO}"
 GH_API = f"https://api.github.com/repos/{GH_OWNER}/{GH_REPO}"
 LUMINOL_URL = "https://github.com/LumiMod/Luminol"
+
+# 下载写盘（取槽位 / 写 _MAP.TXT / 烘焙）一次只允许一条，避免两条同时下载撞槽位
+_DL_LOCK = threading.Lock()
 
 
 # ────────────────────────────── 无控制台子进程
@@ -292,6 +295,23 @@ def _dedupe_title(used: set[str], title: str) -> str:
 
 
 # ────────────────────────────── 本机 LUT ↔ 社区条目对齐
+def _folder_machine_name(m: dict, key: str, style: str, base: str) -> str:
+    """本地源文件（cube/vlt）下载：机内显示名也按「格调-名字」记进映射表。
+
+    与 S5L 下载一致；同一目录内重名自动追加 -2/-3。key 是即将写入的映射键，
+    先排除它自己的旧记录，重复下载同一条时不会被自己挤成 -2。
+    """
+    want = _fit_title(_with_style_prefix(style, base))
+    used = set()
+    for k, rec in (m or {}).items():
+        if k == key:
+            continue
+        t = (rec.get("machine_name") or "").strip()
+        if t:
+            used.add(t)
+    return _dedupe_title(used, want)
+
+
 # 本机机内名只有两种形态：社区标题，或 `格调-标题`；且都被 _fit_title 截到 23 字节。
 # 所以索引键一律用「截断后的大写名」，否则被截断的老条目永远匹配不上。
 _idx_cache = {"ts": 0.0, "by_title": {}, "by_code": {}}
@@ -1445,15 +1465,21 @@ def import_from_gh(rel: str, title: str = "", style: str = "", creator: str = ""
             save = d / f"{Path(rel).stem}-{int(time.time())}{Path(rel).suffix}"
         save.write_bytes(raw)
         m = map_read(d)
+        full_title = _folder_machine_name(m, save.name, st, base)
+        try:
+            cube_write_title(save, full_title)
+        except Exception:
+            pass
         import datetime
         m[save.name] = {
             "orig": name, "fmt": ext, "grid": str(grid),
             "src": f"V-Log LUT 仓库 · {creator or 'changyun233'}",
             "ts": datetime.date.today().isoformat(), "style": st,
-            "preview": preview, "machine_name": base,
+            "preview": preview, "machine_name": full_title,
         }
         map_write(d, m)
-        return {"folder_only": True, "file": save.name, "title": base, "style": st}
+        return {"ok": True, "folder_only": True, "file": save.name,
+                "title": full_title, "style": st}
 
     tmp = d / "__gh_tmp.cube"
     tmp.write_bytes(raw)
@@ -1484,7 +1510,7 @@ def import_from_gh(rel: str, title: str = "", style: str = "", creator: str = ""
     }
     map_write(d, m)
     list_rebuild(d)
-    return {"slot": slot, "file": dst.name, "title": full, "style": st,
+    return {"ok": True, "slot": slot, "file": dst.name, "title": full, "style": st,
             "grid": grid, "orig": name}
 
 
@@ -1528,20 +1554,25 @@ def import_from_lab(code: str, creator_name: str = "", creator_code: str = "",
 
     if folder_mode:
         # 「不做转换，直接下载」模式：cube/vlt 已在 LUT 目录，可立即管理，不碰相机槽位。
-        # 把社区元数据（格调/编号/标题/预览）登进 _MAP.TXT，让「一键改名（基准格调命名）」
-        # 能匹配到格调、列表也能直接显示规范机内名；只登记，不排序、不占槽位。
+        # 把社区元数据（格调/编号/标题/预览）登进 _MAP.TXT；机内显示名直接按「格调-名字」
+        # 写入 TITLE 与映射表（与转换模式一致，列表/一键改名都能看到规范名）。
         m = map_read(d)
+        full_title = _folder_machine_name(m, name, style, base)
+        try:
+            cube_write_title(out_cube, full_title)
+        except Exception:
+            pass
         import datetime
         m[name] = {
             "orig": name, "fmt": name.rsplit(".", 1)[-1].upper(), "grid": str(grid),
             "src": f"LUMIX Lab · {creator_name or creator_code or code}",
             "ts": datetime.date.today().isoformat(),
             "style": style, "preview": preview, "preview_before": preview_before,
-            "code": code, "machine_name": base,     # 列表先显示社区标题，一键改名再加格调前缀
+            "code": code, "machine_name": full_title,
         }
         map_write(d, m)
         return {"folder_only": True, "file": name, "path": str(out_cube),
-                "title": base, "style": style}
+                "title": full_title, "style": style}
 
     tmp = d / "__lab_tmp.cube"
     tmp.write_bytes(cube)
@@ -1694,19 +1725,27 @@ def _sy_download(a: dict) -> dict:
     m = map_read(d)
     import datetime
     slot = 1
+    full_titles: dict[str, str] = {}
     for name, raw in files:
         out = save_dir / name
         out.write_bytes(raw)
         saved.append(str(out))
         if folder_only:
-            # 不转换：cube/vlt 直落 LUT 目录，登记格调/标题供「一键改名」用（不排序、不占槽位）
+            # 不转换：cube/vlt 直落 LUT 目录，登记格调/标题（不排序、不占槽位）；
+            # 机内显示名同样按「格调-名字」写入 TITLE 行 + 映射表。
             meta = cube_meta(raw)
             style_f = meta["style"]
             base_f = _clean_cube_title(meta["title"]) or Path(name).stem
+            full_f = _folder_machine_name(m, name, style_f, base_f)
+            try:
+                cube_write_title(out, full_f)
+            except Exception:
+                pass
             m[name] = {"orig": name, "fmt": name.rsplit(".", 1)[-1].upper(),
                        "grid": str(meta["grid"]), "src": f"松影俱乐部 · {cat}",
                        "ts": datetime.date.today().isoformat(), "style": style_f,
-                       "preview": a.get("preview", ""), "machine_name": base_f}
+                       "preview": a.get("preview", ""), "machine_name": full_f}
+            full_titles[name] = full_f
             continue
         meta = cube_meta(raw)
         grid = 17 if meta["grid"] <= 17 else 33
@@ -1743,7 +1782,7 @@ def _sy_download(a: dict) -> dict:
                            "cube_name": name, "bytes": len(raw),
                            "display_path": str(save_dir / name),
                            "title": a.get("title", ""),
-                           "machine_name": a.get("title", ""),
+                           "machine_name": full_titles.get(name) or a.get("title", ""),
                            "creator_name": ""})
     if not folder_only and baked and X.settings().get("download_autosort"):
         try:
@@ -1964,6 +2003,244 @@ def _clear_cache_files() -> dict:
     except Exception:
         pass
     return {"ok": True, "freed": freed, "disk_bytes": _thumbs_bytes()}
+
+
+# ────────────────────────────── 备份 LUT 转移（按原备份 / .cube / .S5L）
+_INVALID_FN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_S5L_FLAG_YCBCR33 = 0x04
+_S5L_BEEF_SIZE = 2944
+
+
+def _safe_fn(name: str, fallback: str = "LUT") -> str:
+    t = _INVALID_FN.sub("_", str(name or "").strip()).strip(" .")
+    t = re.sub(r"\s+", " ", t)
+    return t[:90] or fallback
+
+
+def _uniq_out(dest: Path, stem: str, ext: str) -> Path:
+    p = dest / f"{stem}{ext}"
+    if not p.exists():
+        return p
+    n = 2
+    while True:
+        q = dest / f"{stem}-{n}{ext}"
+        if not q.exists():
+            return q
+        n += 1
+
+
+def _s5l_to_cube_text(raw: bytes, title: str = "", style: str = "") -> tuple[str, int]:
+    """把 S5L 里的 Direct-YCbCr 3D-LUT 反推成 RGB .cube 文本。
+
+    S5L 存的是 YCbCr→YCbCr 网格（17^3 / 33^3，8-bit 打包）；这里用同一套
+    BT.601 Full-Range 公式做 RGB→YCbCr、三线性插值、再转回 RGB。
+    受 8-bit 量化与 YCbCr 网格限制，属于有损还原（与原 cube 可能有小偏差）。
+    """
+    if len(raw) < 64:
+        raise ValueError("S5L 文件过短")
+    magic, _ver, flags, _crc = struct.unpack_from("<4I", raw, 0)
+    if magic != S5L_MAGIC:
+        raise ValueError("不是 S5L1 容器")
+    n = 33 if (flags & _S5L_FLAG_YCBCR33) else 17
+    expected = 64 + _S5L_BEEF_SIZE + n * n * n * 4
+    if len(raw) != expected:
+        raise ValueError(f"S5L 大小不符（{len(raw)} != {expected}）")
+    tb = raw[S5L_TITLE_OFF:S5L_TITLE_OFF + S5L_TITLE_LEN].split(b"\x00", 1)[0]
+    title = (title or tb.decode("utf-8", "replace")).strip()
+    step = 8.0 if n == 33 else 16.0
+    last_lo = (n - 2) * step
+    last_w = 255.0 - last_lo
+    nn = n * n
+    words = struct.unpack_from(f"<{n * n * n}I", raw, 64 + _S5L_BEEF_SIZE)
+
+    def coord(v: float) -> float:
+        if v < 0.0:
+            v = 0.0
+        elif v > 255.0:
+            v = 255.0
+        u = v / step if v <= last_lo else (n - 2) + (v - last_lo) / last_w
+        return n - 1.0 if u > n - 1 else u
+
+    lines = [f'TITLE "{title.replace(chr(34), "")}"', f"LUT_3D_SIZE {n}"]
+    if style:
+        lines.append(f"#LUMIXPHOTOSTYLE {style.strip().upper()}")
+    lines.append("")
+    scale = 255.0 / (n - 1)
+    for bi in range(n):
+        b = bi * scale
+        for gi in range(n):
+            g = gi * scale
+            for ri in range(n):
+                r = ri * scale
+                uy = coord(0.299 * r + 0.587 * g + 0.114 * b)
+                ub = coord(-0.168736 * r - 0.331264 * g + 0.5 * b + 128.0)
+                uc = coord(0.5 * r - 0.418688 * g - 0.081312 * b + 128.0)
+                y0 = int(uy); b0 = int(ub); c0 = int(uc)
+                if y0 > n - 2: y0 = n - 2
+                if b0 > n - 2: b0 = n - 2
+                if c0 > n - 2: c0 = n - 2
+                fy = uy - y0; fb = ub - b0; fc = uc - c0
+                Y = Cb = Cr = 0.0
+                for dc, wc in ((0, 1.0 - fc), (1, fc)):
+                    if wc <= 0.0:
+                        continue
+                    bc = (c0 + dc) * nn
+                    for db, wb in ((0, 1.0 - fb), (1, fb)):
+                        wcb = wc * wb
+                        if wcb <= 0.0:
+                            continue
+                        bb = bc + (b0 + db) * n
+                        for wy, v in ((1.0 - fy, words[bb + y0]), (fy, words[bb + y0 + 1])):
+                            w = wcb * wy
+                            if w <= 0.0:
+                                continue
+                            Y += w * (v & 0xFF)
+                            Cb += w * ((v >> 8) & 0xFF)
+                            Cr += w * ((v >> 16) & 0xFF)
+                ro = Y + 1.402 * (Cr - 128.0)
+                go = Y - 0.344136 * (Cb - 128.0) - 0.714136 * (Cr - 128.0)
+                bo = Y + 1.772 * (Cb - 128.0)
+                ro = 0.0 if ro < 0 else (255.0 if ro > 255 else ro)
+                go = 0.0 if go < 0 else (255.0 if go > 255 else go)
+                bo = 0.0 if bo < 0 else (255.0 if bo > 255 else bo)
+                lines.append(f"{ro / 255.0:.5f} {go / 255.0:.5f} {bo / 255.0:.5f}")
+    return "\n".join(lines) + "\n", n
+
+
+def _transfer_backup_lut(bid: str, mode: str, dest: str) -> dict:
+    """把备份里的 LUT 文件夹转移到目标目录：原样 / .cube / .S5L。"""
+    src = cardio.backup_lut_dir(bid)
+    if mode not in ("original", "cube", "s5l"):
+        raise ValueError("不支持的还原格式")
+    raw_dest = str(dest or "").strip().strip('"')
+    if not raw_dest:
+        raise ValueError("请选择目标目录")
+    dst = Path(os.path.expandvars(os.path.expanduser(raw_dest)))
+    try:
+        dst.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise ValueError(f"目标目录不可用：{exc}")
+    if not dst.is_dir():
+        raise ValueError("目标目录不可用")
+    sres, dres = src.resolve(), dst.resolve()
+    if sres == dres or sres in dres.parents or dres in sres.parents:
+        raise ValueError("目标目录不能与备份目录互相包含")
+
+    if mode == "original":
+        # 按原备份：连 S5L.TXT / _MAP.TXT / 子目录一起原样复制（同名覆盖）
+        files = [p.relative_to(src).as_posix() for p in src.rglob("*") if p.is_file()]
+        shutil.copytree(src, dst, dirs_exist_ok=True)
+        return {"ok": True, "mode": mode, "dest": str(dst), "count": len(files),
+                "files": files[:60], "skipped": []}
+
+    m = map_read(src)
+    made: list[str] = []
+    skipped: list[str] = []
+    if mode == "cube":
+        for p in sorted(src.rglob("*"), key=lambda x: str(x).lower()):
+            if not p.is_file():
+                continue
+            kind = lut_kind(p.name)
+            rel = p.relative_to(src).as_posix()
+            rec = m.get(rel) or m.get(p.name) or {}
+            if kind == "s5l":
+                try:
+                    info = s5l_read(p)
+                    title = (rec.get("machine_name") or info.get("title") or p.stem).strip()
+                    style = (rec.get("style") or "").strip()
+                    text, _grid = _s5l_to_cube_text(p.read_bytes(), title, style)
+                    out = _uniq_out(dst, _safe_fn(title, p.stem), ".cube")
+                    out.write_text(text, encoding="utf-8", newline="\n")
+                    made.append(out.name)
+                except Exception as exc:
+                    skipped.append(f"{rel}: {exc}")
+            elif kind == "cube":
+                out = _uniq_out(dst, _safe_fn(p.stem, p.stem), ".cube")
+                shutil.copy2(p, out)
+                made.append(out.name)
+            elif kind == "vlt":
+                skipped.append(f"{rel}: .vlt 暂不转 .cube")
+        return {"ok": True, "mode": mode, "dest": str(dst), "count": len(made),
+                "files": made[:60], "skipped": skipped[:20]}
+
+    # mode == "s5l"：S5L 按新槽位号写出（标题撞名自动 -2），cube/vlt 现场烘焙成 S5L
+    used_slots = {int(x.stem) for x in dst.glob("*.S5L") if x.stem.isdigit()}
+    used_titles: set[str] = set()
+    for x in dst.glob("*.S5L"):
+        try:
+            used_titles.add((s5l_read(x)["title"] or "").strip())
+        except Exception:
+            pass
+    slot = 1
+
+    def next_slot() -> int:
+        nonlocal slot
+        while slot in used_slots:
+            slot += 1
+        used_slots.add(slot)
+        return slot
+
+    bake = REPO / "tools" / "bake_s5l.py"
+    for p in sorted(src.rglob("*"), key=lambda x: str(x).lower()):
+        if not p.is_file():
+            continue
+        kind = lut_kind(p.name)
+        rel = p.relative_to(src).as_posix()
+        rec = m.get(rel) or m.get(p.name) or {}
+        if kind == "s5l":
+            try:
+                raw = p.read_bytes()
+                info = s5l_read(p)
+                title = (rec.get("machine_name") or info.get("title") or "").strip()
+                if title:
+                    title = _fit_title(title)
+                    title = _dedupe_title(used_titles, title)
+                else:
+                    title = (info.get("title") or "").strip()
+                buf = bytearray(raw)
+                tb = title.encode("utf-8")[:S5L_TITLE_LEN - 1]
+                buf[S5L_TITLE_OFF:S5L_TITLE_OFF + S5L_TITLE_LEN] = tb + b"\x00" * (S5L_TITLE_LEN - len(tb))
+                out = dst / f"{next_slot():03d}.S5L"
+                out.write_bytes(bytes(buf))
+                if title:
+                    used_titles.add(title)
+                made.append(out.name)
+            except Exception as exc:
+                skipped.append(f"{rel}: {exc}")
+        elif kind in ("cube", "vlt"):
+            try:
+                raw = p.read_bytes()
+                meta = cube_meta(raw)
+                grid = 17 if meta["grid"] <= 17 else 33
+                title = (rec.get("machine_name") or meta.get("title") or p.stem).strip()
+                style = (rec.get("style") or meta.get("style") or "").strip()
+                if style:
+                    base = _clean_cube_title(_strip_style_prefix(title)) or title
+                    title = _with_style_prefix(style, base)
+                title = _dedupe_title(used_titles, _fit_title(title))
+                out = dst / f"{next_slot():03d}.S5L"
+                fd, tmp = tempfile.mkstemp(prefix="__transfer_", suffix=p.suffix, dir=str(dst))
+                try:
+                    with os.fdopen(fd, "wb") as fh:
+                        fh.write(raw)
+                    cp = _run(_tool_py(bake) + ["--input", tmp, "--out", str(out),
+                                                "--size", str(grid), "--title", title])
+                finally:
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+                if cp.returncode != 0 or not out.is_file():
+                    skipped.append(f"{rel}: 烘焙失败")
+                    continue
+                used_titles.add(title)
+                made.append(out.name)
+            except Exception as exc:
+                skipped.append(f"{rel}: {exc}")
+    if made:
+        list_rebuild(dst)
+    return {"ok": True, "mode": mode, "dest": str(dst), "count": len(made),
+            "files": made[:60], "skipped": skipped[:20]}
 
 
 def _mk_filter(a: dict) -> "catalog.Filter":
@@ -2505,16 +2782,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "rows": X.songying_list(a.get("cat", "25周年专属"))})
 
             if u.path == "/api/gh/download":
-                return self._json(import_from_gh(
-                    rel=(a.get("rel") or "").strip(),
-                    title=(a.get("title") or "").strip(),
-                    style=(a.get("style") or "").strip(),
-                    creator=(a.get("creator") or "").strip(),
-                    preview=(a.get("preview") or "").strip(),
-                    mode=str(a.get("mode") or "")))
+                with _DL_LOCK:
+                    res = import_from_gh(
+                        rel=(a.get("rel") or "").strip(),
+                        title=(a.get("title") or "").strip(),
+                        style=(a.get("style") or "").strip(),
+                        creator=(a.get("creator") or "").strip(),
+                        preview=(a.get("preview") or "").strip(),
+                        mode=str(a.get("mode") or ""))
+                return self._json(res)
 
             if u.path == "/api/sy/download":
-                return self._json(self._sy_download(a))
+                with _DL_LOCK:
+                    res = _sy_download(a)
+                return self._json(res)
 
             if u.path == "/api/lab/downloads":
                 return self._json({"ok": True, "rows": X.downloads()})
@@ -2619,6 +2900,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "err": str(exc)}, 400)
                 return self._json(r)
 
+            if u.path == "/api/card/transfer_lut":
+                try:
+                    r = _transfer_backup_lut(str(a.get("id") or ""),
+                                             str(a.get("mode") or ""),
+                                             str(a.get("dest") or ""))
+                except Exception as exc:
+                    return self._json({"ok": False, "err": str(exc)}, 400)
+                return self._json(r)
+
             if u.path == "/api/card/open":
                 p = Path(str(a.get("path") or cardio.BACKUP_ROOT))
                 if not p.is_dir():
@@ -2631,6 +2921,7 @@ class Handler(BaseHTTPRequestHandler):
                 kind = a.get("kind", "")
                 initial = {"download": str(X.lut_out()),
                            "cache": str(catalog.CACHE_DIR),
+                           "transfer": str(lut_dir()),
                            "target": _state.get("target") or ""}.get(kind, "")
                 p = pick_dir(initial)
                 return self._json({"ok": bool(p), "path": p})
@@ -2955,8 +3246,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "row": lab.detail(a["code"])})
 
             if u.path == "/api/lab/download":
-                info = import_from_lab(a["code"], a.get("creator_name", ""),
-                                       a.get("creator_code", ""), a.get("mode", ""))
+                with _DL_LOCK:
+                    info = import_from_lab(a["code"], a.get("creator_name", ""),
+                                           a.get("creator_code", ""), a.get("mode", ""))
                 return self._json({"ok": True, "info": info, "state": state_payload()})
 
             if u.path == "/api/run":

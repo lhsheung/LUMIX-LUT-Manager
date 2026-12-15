@@ -876,7 +876,7 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by Lau Hing Sheung · v1.5.1</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by Lau Hing Sheung · v1.5.2</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
   <div class="stylepop" id="stylePop"></div>
@@ -1980,6 +1980,7 @@ async function renderBackups() {
         <span class="bkn">${((x.total_bytes || 0) / 1048576).toFixed(1)} MB</span>
         <span class="bkgo">
           <button class="b ghost sm" data-bkopen="${esc(x.id)}">打开</button>
+          <button class="b ghost sm" data-bktr="${esc(x.id)}">转移 LUT</button>
           <button class="b sm" data-bkput="${esc(x.id)}">写入目标卡</button>
         </span>
       </div>`;
@@ -2028,6 +2029,56 @@ async function putBackup(id) {
     toast("写入失败：" + ((e && e.message) || e), 4200);
   } finally {
     btns.forEach(b => { b.disabled = false; b.textContent = "写入目标卡"; });
+  }
+}
+
+function askBackupTransfer() {
+  return new Promise(resolve => {
+    const box = $("#setBox"), mask = $("#setMask");
+    box.innerHTML = `
+      <div class="sh"><b>转移备份 LUT</b><span class="grow"></span><span class="x" id="btX">✕</span></div>
+      <div style="padding:14px 16px 4px;font-size:12px;line-height:1.75;color:var(--ink2)">
+        <p style="margin:0 0 10px">选择导出格式，然后选择目标文件夹。</p>
+        <ul style="margin:0 0 12px;padding-left:18px">
+          <li>按原备份：原样复制备份里的 LUT 文件夹（含 S5L.TXT / _MAP.TXT，同名覆盖）。</li>
+          <li>还原成 .cube：逐条把备份里的 S5L 转成 .cube 文件。</li>
+          <li>还原成 .S5L：按槽位号写出 .S5L，cube/vlt 会自动烘焙。</li>
+        </ul>
+        <div style="display:flex;gap:8px;justify-content:flex-end;padding-bottom:14px">
+          <button class="b ghost" id="btCancel">取消</button>
+          <button class="b" id="btOrig">按原备份</button>
+          <button class="b" id="btCube">还原成 .cube</button>
+          <button class="b pri" id="btS5l">还原成 .S5L</button>
+        </div>
+      </div>`;
+    mask.classList.add("on");
+    const done = v => { mask.classList.remove("on"); resolve(v); };
+    $("#btX").onclick = () => done("");
+    $("#btCancel").onclick = () => done("");
+    $("#btOrig").onclick = () => done("original");
+    $("#btCube").onclick = () => done("cube");
+    $("#btS5l").onclick = () => done("s5l");
+  });
+}
+
+async function transferBackup(id) {
+  const mode = await askBackupTransfer();
+  if (!mode) return;
+  let pk;
+  try {
+    pk = await api("/api/pickdir", { kind: "transfer" });
+  } catch (e) {
+    toast("选择目录失败：" + ((e && e.message) || e), 4200);
+    return;
+  }
+  if (!pk.ok || !pk.path) { toast("未选择目标目录"); return; }
+  toast("正在转移备份 LUT…", 4000);
+  try {
+    const r = await api("/api/card/transfer_lut", { id, mode, dest: pk.path }, 600000);
+    if (!r.ok) { toast(r.err || "转移失败", 4600); return; }
+    toast(`已转移 ${r.count || 0} 个文件到 ${r.dest}`, 4600);
+  } catch (e) {
+    toast("转移失败：" + ((e && e.message) || e), 4600);
   }
 }
 
@@ -2334,6 +2385,8 @@ if (_lutOpen) _lutOpen.addEventListener("click", async () => {
 
 /* SD 卡备份区：内容由 renderSteps 动态重建，所以用事件委托 */
 document.addEventListener("click", e => {
+  const tr = e.target.closest("[data-bktr]");
+  if (tr) { transferBackup(tr.dataset.bktr); return; }
   const put = e.target.closest("[data-bkput]");
   if (put) { putBackup(put.dataset.bkput); return; }
   const op = e.target.closest("[data-bkopen]");
@@ -2389,7 +2442,7 @@ const V = { mode: "grid", view: "discover", sel: null, selItem: null, rows: [], 
             facets: null, syncing: false, hist: [], settings: {}, search: null,
             rankBoard: "lut", discoverGenre: "", stylesExpanded: true, randomOpen: true,
             favs: new Set(), creatorName: "", creatorIcon: "",
-            hotRows: [], rndRows: [], recentRows: [] };
+            hotRows: [], rndRows: [], recentRows: [], dl: new Set() };
 
 /* 社区/仓库预览图同样先读本地缓存，不直接打远端图床 */
 const labImg = p => cacheImg(p);
@@ -2761,6 +2814,17 @@ function renderLab() {
   renderFilterBar();
 }
 
+/* 每条 LUT 单独记下载状态：详情面板只对「当前这条」显示下载中，
+   切到别的 LUT 时按钮恢复可点，不会被前一条的下载状态串台。 */
+function syncLabDownloadBtn() {
+  const btn = $("#labDownloadBtn");
+  if (!btn) return;
+  const r = V.shownItem || selectedLabRow();
+  const busy = !!(r && V.dl.has(r.code));
+  btn.disabled = busy;
+  btn.textContent = busy ? "下载中…" : "下载 .cube";
+}
+
 /* ── 详情（三种对比态） ── */
 function renderDetail(r) {
   if (!r) return;
@@ -2787,7 +2851,7 @@ function renderDetail(r) {
     <div style="display:flex;gap:6px;margin-bottom:10px">${chips}</div>
     <div class="ov">${esc(r.overview || "（官方未提供简介）")}</div>`;
   if (!noBefore) bindCompare($("#labForm .cmp"));
-  $("#labDownloadBtn").disabled = false;
+  syncLabDownloadBtn();
   $("#labAuthorBtn").disabled = !r.creator_code;
   { const fv = $("#labFavBtn"); if (fv) {
       const on = V.favs.has(r.code);
@@ -3464,8 +3528,9 @@ async function doLabDownload(mode) {
       return;
     }
   }
-  const btn = $("#labDownloadBtn");
-  btn.disabled = true; btn.textContent = "下载中…";
+  if (V.dl.has(r.code)) return;
+  V.dl.add(r.code);
+  syncLabDownloadBtn();
   try {
     if (r.kind === "gh") {
       const res = await api("/api/gh/download", {
@@ -3503,7 +3568,10 @@ async function doLabDownload(mode) {
       } else toast(res.err || "下载失败");
     }
   } catch (err) { toast("下载失败：" + err.message); }
-  btn.disabled = false; btn.textContent = "下载 .cube";
+  finally {
+    V.dl.delete(r.code);
+    syncLabDownloadBtn();
+  }
 }
 
 /* 安装到 SD 卡：本地有 S5L 就复制，只有 .cube 就现场烘焙 */
