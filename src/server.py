@@ -73,7 +73,7 @@ EEPBACKUP = BASE / "my_s5_eeprom_backup"
 OFFICIAL_FW = BASE / "luminol-build" / "firmware" / "S5___V29.bin"
 CONFIRM_TOKEN = "UNLOCK_S5_V29"
 
-APP_VER = "1.5.2"
+APP_VER = "1.5.3"
 # 界面语言白名单：前端字典 src/web/i18n.js 里必须有同名字典
 UI_LANGS = ("zh-CN", "zh-TW", "yue", "en", "ja")
 # 题材中文标签：只是显示用的映射，题材本身取自本地库实际数据（见 /api/lab/facets）

@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
   <sub>Windows 10 / 11 x64 · 需要 Microsoft Edge WebView2</sub>
 </p>
 
@@ -35,20 +35,10 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.5.2 更新内容
-
-**新增**
-- **备份 LUT 转移**：SD 卡备份列表新增「转移 LUT」，选择目标文件夹后可三种方式导出：
-  - **按原备份**：原样复制备份里的 LUT 文件夹（含 `S5L.TXT` / `_MAP.TXT`）
-  - **还原成 .cube**：把备份里的 `.S5L` 逐条反推转成 `.cube`
-  - **还原成 .S5L**：按槽位号写出 `.S5L`，备份里的 cube/vlt 自动烘焙
+### v1.5.3 更新内容
 
 **优化**
-- 每条 LUT 单独记录下载状态：下载一条时切到别的 LUT，按钮不再错误显示「下载中…」；下载操作排队串行，避免互撞槽位 / 映射表。
-
-**修复**
-- 修复本地目录模式（不做转换，直接下载 `.cube` / `.vlt`）下载后没有格调改名的问题：现在机内显示名和 cube `TITLE` 都会写成「格调-标题」。
-- 修复 V-Log 仓库下载完成后提示失败，以及松影俱乐部下载接口报错的问题。
+- **默认 LUT 目录记忆**：把 `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 加入「LUT 目录」下拉的默认选项，始终保留在最近目录里（最多 5 条中占 1 位），最近用过的其他目录再多也不会把它挤掉。
 
 ### 功能
 
@@ -75,7 +65,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -119,20 +109,10 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.5.2 更新內容
-
-**新增**
-- **備份 LUT 轉移**：SD 卡備份清單新增「轉移 LUT」，選擇目標資料夾後可三種方式匯出：
-  - **按原備份**：原樣複製備份裡的 LUT 資料夾（含 `S5L.TXT` / `_MAP.TXT`）
-  - **還原成 .cube**：把備份裡的 `.S5L` 逐條反推轉成 `.cube`
-  - **還原成 .S5L**：按槽位號寫出 `.S5L`，備份裡的 cube/vlt 自動烘焙
+### v1.5.3 更新內容
 
 **優化**
-- 每條 LUT 單獨記錄下載狀態：下載一條時切到別的 LUT，按鈕不再錯誤顯示「下載中…」；下載操作排隊串行，避免互撞槽位 / 映射表。
-
-**修復**
-- 修復本機目錄模式（不做轉換，直接下載 `.cube` / `.vlt`）下載後沒有格調改名的問題：現在機內顯示名和 cube `TITLE` 都會寫成「格調-標題」。
-- 修復 V-Log 倉庫下載完成後提示失敗，以及松影俱樂部下載介面報錯的問題。
+- **預設 LUT 目錄記憶**：把 `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 加入「LUT 目錄」下拉的預設選項，永遠保留在最近目錄裡（最多 5 條中佔 1 位），最近用過的其他目錄再多也不會把它擠掉。
 
 ### 功能
 
@@ -160,7 +140,7 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -204,20 +184,10 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.5.2 更新內容
-
-**新增**
-- **備份 LUT 轉移**：SD 卡備份清單加咗「轉移 LUT」，揀好目標資料夾之後可以三種方式匯出：
-  - **按原備份**：原樣複製備份入面嘅 LUT 資料夾（包 `S5L.TXT` / `_MAP.TXT`）
-  - **還原成 .cube**：將備份入面嘅 `.S5L` 逐條反推轉做 `.cube`
-  - **還原成 .S5L**：按槽位號寫出 `.S5L`，備份入面嘅 cube/vlt 自動烘焙
+### v1.5.3 更新內容
 
 **優化**
-- 每條 LUT 分開記下載狀態：下載一條時轉去睇第二條 LUT，個掣唔會再錯顯示「下載中…」；下載會排隊逐條做，唔會撞槽位 / 映射表。
-
-**修復**
-- 修好本機目錄模式（唔轉換，直接下載 `.cube` / `.vlt`）下載完冇格調改名嘅問題：而家機內顯示名同 cube `TITLE` 都會寫成「格調-標題」。
-- 修好 V-Log 倉庫下載完之後提示失敗，同埋松影俱樂部下載接口報錯嘅問題。
+- **預設 LUT 目錄記憶**：將 `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 加入「LUT 目錄」下拉嘅預設選項，一直保留喺最近目錄入面（最多 5 條入面佔 1 位），最近用過嘅其他目錄再多都唔會將佢擠走。
 
 ### 功能
 
@@ -245,7 +215,7 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -289,20 +259,10 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.5.2
-
-**New**
-- **Backup LUT transfer**: SD card backup entries now have a "Transfer LUT" action. Pick a destination folder, then export in one of three ways:
-  - **Original backup**: copy the backed-up LUT folder as-is (including `S5L.TXT` / `_MAP.TXT`)
-  - **Restore as .cube**: convert each `.S5L` in the backup back into a `.cube`
-  - **Restore as .S5L**: write `.S5L` files numbered by slot; cube/vlt files in the backup are baked automatically
+### What's New in v1.5.3
 
 **Improvements**
-- Download state is tracked per LUT: switching to another LUT while one is downloading no longer shows a stale "Downloading…" button. Downloads run one at a time so slots and mapping files don't collide.
-
-**Fixes**
-- Folder-mode downloads (no conversion, saving `.cube` / `.vlt` directly) now apply the style rename as well: both the in-app display name and the cube `TITLE` are written as `STYLE-Title`.
-- Fixed the V-Log repository reporting failure after a successful download, and errors from the Songying Club download endpoint.
+- **Default LUT folder memory**: `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` is now a built-in entry in the LUT folder dropdown. It always stays in the recent list (reserving one of the five slots) and cannot be pushed out by newer folders.
 
 ### Features
 
@@ -330,7 +290,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -374,20 +334,10 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.5.2 更新内容
-
-**新機能**
-- **バックアップ LUT の転送**：SD カードのバックアップ一覧に「LUT を転送」を追加。保存先フォルダーを選ぶと 3 通りの書き出しができます：
-  - **元のバックアップ**：バックアップ内の LUT フォルダーをそのままコピー（`S5L.TXT` / `_MAP.TXT` を含む）
-  - **.cube に復元**：バックアップ内の `.S5L` を 1 件ずつ逆変換して `.cube` に
-  - **.S5L に復元**：スロット番号付きで `.S5L` を書き出し、cube/vlt は自動でベイク
+### v1.5.3 更新内容
 
 **改善**
-- LUT ごとにダウンロード状態を個別管理：1 件のダウンロード中に別の LUT へ切り替えても「ダウンロード中…」が残らなくなりました。ダウンロードは順番待ちで実行され、スロットやマップファイルの競合を防ぎます。
-
-**修正**
-- ローカルフォルダーモード（変換せず `.cube` / `.vlt` を直接保存）でもスタイル改名が反映されるように修正：アプリ内表示名と cube の `TITLE` が「STYLE-タイトル」になります。
-- V-Log リポジトリのダウンロード成功後に失敗と表示される問題と、松影倶楽部ダウンロード API のエラーを修正しました。
+- **既定の LUT フォルダーを記憶**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` を「LUT フォルダー」ドロップダウンの既定項目に追加しました。最近の一覧（最大 5 件）に常に残り、他のフォルダーが増えても押し出されません。
 
 ### 機能
 
@@ -415,7 +365,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-v1.5.2-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.2/LUMIX-LUT-Manager-v1.5.2-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 

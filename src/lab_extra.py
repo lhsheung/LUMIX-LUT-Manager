@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import threading
 import time
@@ -163,6 +164,33 @@ SETTING_KEYS = ("auto_update", "cache_samples", "last_sync", "detail_lang",
                 "download_autosort", "lut_dir", "lut_dir_history")
 
 LUT_DIR_HISTORY_MAX = 5
+# 默认目录记忆：DaVinci Resolve 的 LUT 目录，始终保留在「LUT 目录」下拉里
+DEFAULT_LUT_DIR_HISTORY = (r"C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT",)
+
+
+def _merge_lut_history(hist) -> list[str]:
+    """最近目录（新的在前）+ 内置默认目录，去重后不超过 LUT_DIR_HISTORY_MAX。
+
+    默认目录始终保留；最近目录超限时裁掉最旧的，不会把默认项挤出去。
+    """
+    src = hist if isinstance(hist, list) else []
+    out: list[str] = []
+    seen: set[str] = set()
+    for x in list(src) + list(DEFAULT_LUT_DIR_HISTORY):
+        p = str(x or "").strip()
+        if not p:
+            continue
+        k = os.path.normcase(os.path.normpath(p))
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(p)
+    if len(out) > LUT_DIR_HISTORY_MAX:
+        dkeys = {os.path.normcase(os.path.normpath(x)) for x in DEFAULT_LUT_DIR_HISTORY}
+        defaults = [p for p in out if os.path.normcase(os.path.normpath(p)) in dkeys]
+        others = [p for p in out if os.path.normcase(os.path.normpath(p)) not in dkeys]
+        out = others[:max(0, LUT_DIR_HISTORY_MAX - len(defaults))] + defaults
+    return out
 
 # 「格调排列」的出厂顺序（用户 2026-12-08 定稿）：常用机内格调在前，
 # 其余按字母/习惯补在后面。19 项 = STYLE_NAMES 的全部 code。
@@ -191,19 +219,19 @@ def settings() -> dict:
         s["style_order"] = list(DEFAULT_STYLE_ORDER)
     s.setdefault("download_autosort", False)    # 下载后是否按格调排列，默认关
     s.setdefault("lut_dir", "")                 # 手动指定的 LUT 目录，重启后恢复
-    if not isinstance(s.get("lut_dir_history"), list):
-        s["lut_dir_history"] = []               # 最近用过的 LUT 目录，最多 5 条
+    # 最近用过的 LUT 目录（最多 5 条），内置 DaVinci Resolve LUT 目录作默认项
+    s["lut_dir_history"] = _merge_lut_history(s.get("lut_dir_history"))
     return s
 
 
 def remember_lut_dir(path: str) -> list[str]:
-    """记一条最近使用的 LUT 目录（去重、最近的在前、最多 5 条）。"""
+    """记一条最近使用的 LUT 目录（去重、最近的在前、最多 5 条，默认目录始终保留）。"""
     p = str(path or "").strip()
     if not p:
         return settings().get("lut_dir_history") or []
     hist = [x for x in (settings().get("lut_dir_history") or []) if x and x != p]
     hist.insert(0, p)
-    hist = hist[:LUT_DIR_HISTORY_MAX]
+    hist = _merge_lut_history(hist)
     save_settings(lut_dir_history=hist, lut_dir=p)
     return hist
 
