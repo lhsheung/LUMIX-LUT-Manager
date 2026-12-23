@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <sub>© 2026 Lau Hing Sheung（保留署名 · Keep the credit）<br>
+  <sub>© 2026 Lau Hing Sheung<br>
   非官方项目，与 Panasonic 无关联 ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager">GitHub 仓库</a> ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases">全部版本</a></sub>
 </p>
 
@@ -95,9 +95,6 @@
 ### 许可
 
 MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
-
-> **署名与出处**：允许 fork、修改与再分发，但请保留作者署名「Lau Hing Sheung」、本仓库链接与版权声明；衍生版本不得删除或替换署名，也不得宣称由他人原创。软件界面内的作者署名（关于页、状态栏）同样适用。
-
 
 本项目仅用于个人学习，通过公开接口访问数据；不托管、不打包、不分发任何 LUT 文件，所有下载均直连官方接口。与 Panasonic 及 LUMIX Lab 无任何关联。「LUMIX」为 Panasonic 的商标，此处仅作描述性使用。
 
@@ -171,9 +168,6 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
-> **署名與出處**：允許 fork、修改與再分發，但請保留作者署名「Lau Hing Sheung」、本倉庫連結與版權聲明；衍生版本不得刪除或替換署名，也不得宣稱由他人原創。軟件介面內的作者署名（關於頁、狀態列）同樣適用。
-
-
 本專案僅供個人學習，透過公開介面存取資料；不託管、不打包、不分發任何 LUT 檔案，所有下載均直連官方介面。與 Panasonic 及 LUMIX Lab 無任何關聯。「LUMIX」為 Panasonic 的商標，此處僅作描述性使用。
 
 ---
@@ -245,9 +239,6 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 ### 授權
 
 MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
-
-> **署名同出處**：可以 fork、改同再分發，但要保留作者署名「Lau Hing Sheung」、呢個倉庫嘅連結同版權聲明；衍生版本唔可以刪走或者換咗署名，亦唔可以話係自己原創。軟件介面入面嘅作者署名（關於頁、狀態列）一樣適用。
-
 
 本項目只作個人學習用途，透過公開接口攞資料；唔託管、唔打包、唔分發任何 LUT 檔案，所有下載都係直連官方接口。同 Panasonic 及 LUMIX Lab 完全無關。「LUMIX」係 Panasonic 嘅商標，呢度只係描述性使用。
 
@@ -321,9 +312,6 @@ You can uninstall it from Windows "Apps & features".
 
 MIT, see [LICENSE](LICENSE). **Copyright © 2026 Lau Hing Sheung.**
 
-> **Attribution**: Forking, modifying and redistributing are permitted, but you must keep the author credit "Lau Hing Sheung", the link to this repository, and this copyright notice. Derivative versions must not remove or replace the credit, nor claim original authorship. The in-app credit (About page, status bar) is covered by the same rule.
-
-
 This project is for personal learning only. It accesses data through public APIs; it does not host, bundle, or redistribute any LUT files, and all downloads connect directly to the official APIs. Not affiliated with Panasonic or LUMIX Lab. "LUMIX" is a trademark of Panasonic and is used here descriptively only.
 
 ---
@@ -395,8 +383,5 @@ Windows の「アプリと機能」からアンインストールできます。
 ### ライセンス
 
 MIT、[LICENSE](LICENSE) を参照。**Copyright © 2026 Lau Hing Sheung.**
-
-> **クレジット表記**：フォーク・改変・再配布は可能ですが、作者名「Lau Hing Sheung」、本リポジトリへのリンク、この著作権表示を必ず残してください。派生版でクレジットを削除・差し替えたり、独自制作だと主張したりしないでください。アプリ内の作者表記（About ページ、ステータスバー）も同様です。
-
 
 本プロジェクトは個人の学習目的のみです。公開 API を通じてデータを取得しており、LUT ファイルの保管・同梱・再配布は行いません。ダウンロードはすべて公式 API へ直接接続します。Panasonic および LUMIX Lab とは一切関係ありません。「LUMIX」は Panasonic の商標であり、ここでは記述的な目的でのみ使用しています。
