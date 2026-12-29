@@ -94,13 +94,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Upload arm64 DMG to Pre-release
-        if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v1.5.3-macos')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+      - name: Upload arm64 DMG to Release
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
-          python scripts/gh_upload_asset.py "dist/mac/macos-arm64/LUMIX-LUT-Manager-v1.5.3-macos-arm64.dmg"
+          DMG=$(ls dist/mac/macos-arm64/*.dmg | head -1)
+          test -f "$DMG"
+          python scripts/gh_upload_release_asset.py "$DMG"
 
   build-intel:
     runs-on: macos-15-intel
@@ -171,10 +173,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Upload x86_64 DMG to Pre-release
-        if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v1.5.3-macos')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+      - name: Upload x86_64 DMG to Release
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
-          python scripts/gh_upload_asset.py "dist/mac/macos-x86_64/LUMIX-LUT-Manager-v1.5.3-macos-x86_64.dmg"
+          DMG=$(ls dist/mac/macos-x86_64/*.dmg | head -1)
+          test -f "$DMG"
+          python scripts/gh_upload_release_asset.py "$DMG"

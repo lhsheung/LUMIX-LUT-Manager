@@ -55,7 +55,11 @@ def main() -> int:
     plat_tag = sys.argv[1] if len(sys.argv) > 1 else (
         "macos-arm64" if platform.machine() == "arm64" else "macos-x86_64")
     target_arch = "arm64" if plat_tag == "macos-arm64" else "x86_64"
-    version = "1.5.3"
+    import re
+    m = re.search(r'^APP_VER\s*=\s*"([^"]+)"', (ROOT / "src" / "server.py").read_text(encoding="utf-8"), re.M)
+    if not m:
+        raise SystemExit("无法从 src/server.py 读取 APP_VER")
+    version = m.group(1)
     app_name = "LUMIX LUT Manager"
 
     bake = ROOT / "luminol-build" / "Luminol" / "tools" / "bake_s5l.py"
