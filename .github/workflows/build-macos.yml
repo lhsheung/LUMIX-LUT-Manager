@@ -19,9 +19,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: macos-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-arm64:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -99,10 +103,7 @@ jobs:
           python scripts/gh_upload_asset.py "dist/mac/macos-arm64/LUMIX-LUT-Manager-v1.5.3-macos-arm64.dmg"
 
   build-intel:
-    needs: build-arm64
-    if: ${{ needs.build-arm64.result == 'success' }}
     runs-on: macos-15-intel
-    continue-on-error: true
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
