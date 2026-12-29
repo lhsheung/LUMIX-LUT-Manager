@@ -3,7 +3,12 @@
   <a href="#繁體中文">繁體中文</a> ·
   <a href="#中文粤语">繁体中文（粤语）</a> ·
   <a href="#english">English</a> ·
-  <a href="#日本語">日本語</a>
+  <a href="#日本語">日本語</a> ·
+  <a href="#한국어">한국어</a> ·
+  <a href="#español">Español</a> ·
+  <a href="#русский">Русский</a> ·
+  <a href="#العربية">العربية</a> ·
+  <a href="#indonesia">Indonesia</a>
 </p>
 
 <h1 align="center">LUMIX LUT Manager</h1>
@@ -467,3 +472,313 @@ Windows の「アプリと機能」からアンインストールできます。
 MIT、[LICENSE](LICENSE) を参照。**Copyright © 2026 Lau Hing Sheung.**
 
 本プロジェクトは個人の学習目的のみです。公開 API を通じてデータを取得しており、LUT ファイルの保管・同梱・再配布は行いません。ダウンロードはすべて公式 API へ直接接続します。Panasonic および LUMIX Lab とは一切関係ありません。「LUMIX」は Panasonic の商標であり、ここでは記述的な目的でのみ使用しています。
+
+
+---
+
+## 한국어
+
+Panasonic LUMIX 카메라용 **LUT 관리 도구**입니다. 데스크톱에서 로컬 LUT( daVinci Resolve LUT 폴더 포함)를 관리할 수 있으며, [Luminol](https://github.com/LumiMod/Luminol) 등 서드파티 커스텀 펌웨어가 제공하는 기능을 바탕으로 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 커뮤니티의 공식 LUT 리소스를 로컬로 가져와「탐색 → 필터 → 다운로드 → 카메라 내 S5L 베이킹 → 설치」전체 흐름을 완성합니다.
+
+> 비공식 프로젝트이며 Panasonic과 어떠한 관련도 없습니다. 데이터는 LUMIX Lab 공개 API에서 가져오며, 본 프로젝트는 **LUT 파일을 포함하거나 재배포하지 않습니다**.
+
+### v1.5.4 업데이트
+
+**추가**
+- **다국어 UI**: 기본적으로 시스템 언어를 따르며, 설정 첫 항목에서 간체·번체·광둥어·English·日本語를 전환할 수 있습니다.
+- **미리보기 로컬 캐시**: 캐시된 이미지는 로컬에서 읽고 새 항목이나 이미지 URL 변경 시에만 연결합니다. 설정에서「캐시 지우기」를 지원합니다.
+- **백업 LUT 전송**: SD 카드 백업을 원본 / `.cube` 복원 / `.S5L` 복원 형식으로 지정 폴더에 내보낼 수 있습니다.
+- **기본 LUT 폴더 기억**: `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT`를 폴더 목록에 항상 유지합니다.
+- **제거 시 정리 옵션**: 모든 캐시와 생성물을 한 번에 지우거나 캐시·WebView2 데이터·SD 백업·설정을 개별 선택할 수 있습니다. 자신의 LUT 폴더는 삭제하지 않습니다.
+- **macOS 지원**: Apple Silicon / Intel용 `.dmg`를 제공합니다(상단 다운로드 참조). 커뮤니티 탐색·다운로드, S5L 베이킹, 로컬 LUT 관리, SD 카드 설치 및 백업 전송을 지원하며「설치 및 유지보수」는 Windows WinUSB 드라이버에 의존하므로 Windows 전용입니다.
+
+**개선**
+- 다운로드 상태를 LUT별로 관리하여 다른 LUT로 전환해도「다운로드 중」이 남지 않습니다.
+- 폴더 직접 저장 `.cube` / `.vlt`에도 스타일 표시명을 적용하고 `TITLE`을 기록합니다.
+- 설정 및 정보 화면 문구를 정리했습니다.
+
+**수정**
+- 3개 소스 집계 및 저장소 중복 제거(116 → 76건, 총 347건).
+-松影 클럽 한 카테고리 실패 시 기존 캐시를 유지합니다.
+- 저장소 다운로드 성공 후 오보 및 인덱스 규칙 변경 시 캐시 자동 재수집을 수정했습니다.
+
+### 기능
+
+- **LUMIX 커뮤니티**: 인기 랭킹, 스타일 그리드, 작가 랭킹, 최근 추가, 즐겨찾기, 소스/장르/스타일/국가 다중 필터, 실시간 검색, 원클릭 다운로드
+- **LUT 관리**: 로컬 S5L 목록, 카메라 표시명 변경, 정렬, 삭제, `S5L.TXT` 재구성, 대응표 내보내기, 스타일 태그
+- **바로 사용**: `.cube` 다운로드 시 `.S5L`로 자동 변환 및 스타일명 자동 부여
+- **네이티브 데스크톱 창**: WebView2 기반 실제 데스크톱 창(브라우저 래퍼 아님)
+
+### 설치
+
+상단의 Windows 설치판(`setup.exe`) 또는 휴대용(`portable.zip`), macOS `.dmg`(Apple Silicon / Intel)를 내려받으세요. 자세한 첫 실행 안내는 [首次使用须知 / First-run notes](docs/FIRST_RUN.md)를 참고하세요.
+
+### 사용법
+
+1. 실행 후「LUMIX 커뮤니티」에서 첫 동기화를 기다립니다(「인덱스 동기화」버튼도 가능).
+2. 항목을 선택해 `.cube`를 다운로드하면 자동으로 S5L로 변환되어 로컬 슬롯에 배치됩니다.
+3.「LUT 관리」에서 이름과 순서를 조정한 뒤 `S5L.TXT`와 `*.S5L`을 카메라의 `LUT\` 폴더에 복사합니다.
+
+### 환경
+
+- Windows 10 / 11 x64 + Microsoft Edge **WebView2 런타임**(Windows 11 기본 포함)
+- macOS 12+ (Apple Silicon / Intel)
+
+### 참고 / 감사
+
+- **[MangDao/LumixLutSearch](https://github.com/MangDao/LumixLutSearch)** — LUMIX Lab 클라이언트 및 로컬 카탈로그 로직 이식
+- **[LumiMod/Luminol](https://github.com/LumiMod/Luminol)** — S5L LUT 컨테이너 형식 및 카메라 측 기능
+- **[changyun233/Lumix-V-log-LUTs](https://github.com/changyun233/Lumix-V-log-LUTs)**, **[Lucas-Qh-Lai/lumix-s5-all-in-one](https://github.com/Lucas-Qh-Lai/lumix-s5-all-in-one)** — 참고 자료
+- LUMIX Lab 공개 API 및 松影俱樂部 공개 페이지
+
+### 라이선스
+
+MIT, [LICENSE](LICENSE) 참조. **Copyright © 2026 Lau Hing Sheung.**
+
+
+---
+
+## Español
+
+Una **herramienta de gestión de LUT** para cámaras Panasonic LUMIX: permite gestionar LUT locales en el escritorio (incluida la carpeta LUT de DaVinci Resolve) y, a través de las capacidades abiertas por firmware personalizado de terceros como [Luminol](https://github.com/LumiMod/Luminol), integra los LUT oficiales de la comunidad [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) para completar el ciclo «explorar → filtrar → descargar → hornear a S5L interno → instalar».
+
+> Proyecto no oficial, sin relación con Panasonic. Los datos provienen de las API públicas de LUMIX Lab; este proyecto **no incluye ni redistribuye ningún archivo LUT**.
+
+### Novedades en v1.5.4
+
+**Añadido**
+- **Interfaz multilingüe**: sigue el idioma del sistema por defecto; cambiable en el primer elemento de Ajustes (chino simplificado, tradicional, cantonés, English, 日本語).
+- **Caché local de miniaturas**: las imágenes en caché se leen localmente; solo se descargan las nuevas o cambiadas. Botón «Borrar caché» en Ajustes.
+- **Transferencia de copias de seguridad**: exporte una copia de SD tal cual, restaurada a `.cube` o reconstruida a `.S5L`.
+- **Memoria de carpeta LUT predeterminada**: `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` permanece siempre en la lista.
+- **Opciones de limpieza al desinstalar**: borre todas las cachés y salidas o seleccione elementos individuales; sus propias carpetas de LUT nunca se tocan.
+- **Soporte para macOS**: paquetes `.dmg` para Apple Silicon e Intel (ver descargas arriba). Community, horneado S5L, gestión local de LUT, instalación en SD y transferencia de copias funcionan; la pestaña «Instalación y mantenimiento» depende de WinUSB y solo está disponible en Windows.
+
+**Mejorado**
+- Estado de descarga por LUT, sin botón «Descargando» atascado al cambiar de página.
+- Nombres mostrados por estilo y `TITLE` también en descargas directas de `.cube` / `.vlt`.
+- Textos de Ajustes y Acerca de unificados.
+
+**Corregido**
+- Recuento de tres fuentes y deduplicación del repositorio (116 → 76; total 347).
+- Un fallo en una categoría de 松影 conserva los datos en caché.
+- Falso error tras descargas correctas y re-sincronización automática tras cambios de índice.
+
+### Funciones
+
+- **Comunidad LUMIX**: ranking de popularidad, cuadrícula por estilo, ranking de autores, recientes, favoritos, filtros múltiples (fuente / género / estilo / país), búsqueda en tiempo real y descarga con un clic
+- **Gestión de LUT**: lista S5L local, renombrado, ordenación, borrado, reconstrucción de `S5L.TXT`, exportación de mapa y etiquetas de estilo
+- **Listo para usar**: `.cube` se convierte automáticamente a `.S5L` con nombre de estilo
+- **Ventana de escritorio nativa**: WebView2, no un envoltorio de navegador
+
+### Instalación
+
+Descargue `setup.exe` o `portable.zip` para Windows, o el `.dmg` de macOS (Apple Silicon / Intel) desde la sección superior. Consulte [首次使用须知 / First-run notes](docs/FIRST_RUN.md) para el primer inicio.
+
+### Uso
+
+1. Abra «Comunidad LUMIX» y espere a la primera sincronización (o pulse «Sincronizar índice»).
+2. Descargue un `.cube`: se convierte a S5L y se coloca en la ranura local.
+3. En «Gestión de LUT» ajuste nombres y orden, y copie `S5L.TXT` y `*.S5L` a la carpeta `LUT\` de la cámara.
+
+### Requisitos
+
+- Windows 10 / 11 x64 + **WebView2 Runtime** (incluido en Windows 11)
+- macOS 12+ (Apple Silicon / Intel)
+
+### Créditos
+
+- **[MangDao/LumixLutSearch](https://github.com/MangDao/LumixLutSearch)** — cliente y catálogo local portados fielmente
+- **[LumiMod/Luminol](https://github.com/LumiMod/Luminol)** — formato S5L y capacidades de cámara
+- **[changyun233/Lumix-V-log-LUTs](https://github.com/changyun233/Lumix-V-log-LUTs)**, **[Lucas-Qh-Lai/lumix-s5-all-in-one](https://github.com/Lucas-Qh-Lai/lumix-s5-all-in-one)** — referencias
+- API pública de LUMIX Lab y páginas públicas de 松影俱樂部
+
+### Licencia
+
+MIT, véase [LICENSE](LICENSE). **Copyright © 2026 Lau Hing Sheung.**
+
+
+---
+
+## Русский
+
+**Инструмент управления LUT** для камер Panasonic LUMIX: позволяет управлять локальными LUT на рабочем столе (включая папку LUT DaVinci Resolve), а также с помощью возможностей сторонней прошивки, таких как [Luminol](https://github.com/LumiMod/Luminol), загружает официальные LUT сообщества [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) и закрывает весь цикл: «просмотр → фильтрация → загрузка → запекание в S5L → установка».
+
+> Неофициальный проект, не связанный с Panasonic. Данные поступают из публичных API LUMIX Lab; проект **не содержит и не распространяет файлы LUT**.
+
+### Что нового в v1.5.4
+
+**Добавлено**
+- **Многоязычный интерфейс**: по умолчанию следует за языком системы; переключение в первом пункте настроек.
+- **Локальный кэш превью**: изображения из кэша читаются локально, загружаются только новые или изменённые; кнопка «Очистить кэш».
+- **Перенос резервных копий LUT**: экспорт копии с SD-карты как есть, восстановление в `.cube` или пересборка в `.S5L`.
+- **Память папки LUT по умолчанию**: `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` всегда остаётся в списке.
+- **Опции очистки при удалении**: удалить все кэши и результаты или выбрать пункты отдельно; ваши папки с LUT не затрагиваются.
+- **Поддержка macOS**: `.dmg` для Apple Silicon и Intel (см. загрузки выше). Работают сообщество, запекание S5L, локальное управление LUT, установка на SD и перенос копий; вкладка «Установка и обслуживание» зависит от WinUSB и доступна только в Windows.
+
+**Улучшено**
+- Состояние загрузки отслеживается для каждого LUT отдельно.
+- Имена по стилю и `TITLE` также при прямом сохранении `.cube` / `.vlt`.
+- Уточнены тексты настроек и «О программе».
+
+**Исправлено**
+- Объединение трёх источников и удаление дублей репозитория (116 → 76, всего 347).
+- Сбой одной категории 松影 больше не сбрасывает закэшированные данные.
+- Ложная ошибка после успешной загрузки и автоматический повтор индекса при изменении правил.
+
+### Возможности
+
+- **Сообщество LUMIX**: рейтинг популярности, сетка стилей, рейтинг авторов, новинки, избранное, множественные фильтры (источник / жанр / стиль / страна), поиск в реальном времени, загрузка в один клик
+- **Управление LUT**: список локальных S5L, переименование, сортировка, удаление, пересборка `S5L.TXT`, экспорт таблицы соответствий, теги стилей
+- **Готово к использованию**: `.cube` автоматически преобразуется в `.S5L` с именем стиля
+- **Нативное окно**: WebView2, не оболочка браузера
+
+### Установка
+
+Скачайте `setup.exe` или `portable.zip` для Windows либо `.dmg` для macOS (Apple Silicon / Intel) из верхнего блока. Подробности первого запуска — в [首次使用须知 / First-run notes](docs/FIRST_RUN.md).
+
+### Использование
+
+1. Откройте «Сообщество LUMIX» и дождитесь первой синхронизации (или нажмите «Синхронизировать индекс»).
+2. Выберите LUT и нажмите «Скачать .cube» — файл преобразуется в S5L и попадёт в локальный слот.
+3. В «Управлении LUT» настройте имена и порядок, затем скопируйте `S5L.TXT` и `*.S5L` в папку `LUT\` камеры.
+
+### Требования
+
+- Windows 10 / 11 x64 + **WebView2 Runtime** (встроен в Windows 11)
+- macOS 12+ (Apple Silicon / Intel)
+
+### Благодарности
+
+- **[MangDao/LumixLutSearch](https://github.com/MangDao/LumixLutSearch)** — клиент и локальный каталог LUMIX Lab (перенос)
+- **[LumiMod/Luminol](https://github.com/LumiMod/Luminol)** — формат S5L и возможности камеры
+- **[changyun233/Lumix-V-log-LUTs](https://github.com/changyun233/Lumix-V-log-LUTs)**, **[Lucas-Qh-Lai/lumix-s5-all-in-one](https://github.com/Lucas-Qh-Lai/lumix-s5-all-in-one)** — справочные материалы
+- Публичные API LUMIX Lab и страницы 松影俱樂部
+
+### Лицензия
+
+MIT, см. [LICENSE](LICENSE). **Copyright © 2026 Lau Hing Sheung.**
+
+
+---
+
+## العربية
+
+**أداة لإدارة ملفات LUT** لكاميرات Panasonic LUMIX: تتيح إدارة LUT المحلية على سطح المكتب (بما في ذلك مجلد LUT الخاص بـ DaVinci Resolve)، كما تستفيد من قدرات برامج ثابتة مخصصة من جهات خارجية مثل [Luminol](https://github.com/LumiMod/Luminol) لجلب ملفات LUT الرسمية من مجتمع [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) وإتمام الدورة الكاملة: «تصفّح ← تصفية ← تنزيل ← خبز إلى S5L داخل الكاميرا ← تثبيت».
+
+> مشروع غير رسمي ولا علاقة له بـ Panasonic. تُجلب البيانات من واجهات LUMIX Lab العامة، والمشروع **لا يضم ولا يوزّع أي ملفات LUT**.
+
+### ما الجديد في v1.5.4
+
+**إضافات**
+- **واجهة متعددة اللغات**: تتبع لغة النظام افتراضياً، مع إمكانية التبديل من أول عنصر في الإعدادات.
+- **ذاكرة محلية للصور المصغرة**: تُقرأ الصور المخزنة محلياً، ولا يُعاد التنزيل إلا للعناصر الجديدة أو المتغيرة، مع زر «مسح الذاكرة المؤقتة».
+- **نقل نسخ LUT الاحتياطية**: تصدير نسخة بطاقة SD كما هي، أو استعادتها إلى `.cube`، أو إعادة بنائها إلى `.S5L`.
+- **حفظ مجلد LUT الافتراضي**: يبقى `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` دائماً في القائمة.
+- **خيارات تنظيف عند إلغاء التثبيت**: مسح كل الذاكرة المؤقتة والمخرجات أو اختيار عناصر فردية؛ مجلدات LUT الخاصة بك لا تُحذف أبداً.
+- **دعم macOS**: توفر ملفات `.dmg` لـ Apple Silicon و Intel (انظر التنزيلات أعلاه). تعمل التصفح والتنزيل من المجتمع، وخبز S5L، وإدارة LUT المحلية، والتثبيت على بطاقة SD، ونقل النسخ الاحتياطية؛ أما تبويب «التثبيت والصيانة» فيعتمد على WinUSB ويقتصر على Windows.
+
+**تحسينات**
+- تتبع حالة التنزيل لكل LUT بشكل مستقل.
+- أسماء حسب الأسلوب و`TITLE` أيضاً عند الحفظ المباشر لـ `.cube` / `.vlt`.
+- توحيد نصوص الإعدادات و«حول البرنامج».
+
+**إصلاحات**
+- توحيد إحصاءات المصادر الثلاثة وإزالة التكرارات (116 → 76؛ الإجمالي 347).
+- فشل قسم واحد في 松影 لا يُسقط البيانات المخزنة.
+- إصلاح الإبلاغ الخاطئ عن فشل بعد تنزيل ناجح، وإعادة جلب الفهرس تلقائياً بعد تغيير القواعد.
+
+### المزايا
+
+- **مجتمع LUMIX**: تصنيف الشعبية، شبكة الأساليب، تصنيف المؤلفين، الأحدث، المفضلة، فلاتر متعددة (المصدر / النوع / الأسلوب / البلد)، بحث فوري، تنزيل بنقرة واحدة
+- **إدارة LUT**: قائمة S5L محلية، إعادة تسمية، ترتيب، حذف، إعادة بناء `S5L.TXT`، تصدير جدول التوافق، وسوم الأسلوب
+- **جاهز للاستخدام**: تحويل `.cube` تلقائياً إلى `.S5L` مع اسم الأسلوب
+- **نافذة سطح مكتب أصلية**: WebView2، وليست غلاف متصفح
+
+### التثبيت
+
+حمّل `setup.exe` أو `portable.zip` لنظام Windows، أو ملف `.dmg` لنظام macOS (Apple Silicon / Intel) من قسم التنزيلات أعلاه. راجع [首次使用须知 / First-run notes](docs/FIRST_RUN.md) للتشغيل الأول.
+
+### الاستخدام
+
+1. افتح «مجتمع LUMIX» وانتظر المزامنة الأولى (أو اضغط «مزامنة الفهرس»).
+2. اختر عنصراً واضغط «تنزيل .cube»؛ يُحوّل تلقائياً إلى S5L ويُوضع في الفتحة المحلية.
+3. في «إدارة LUT» اضبط الأسماء والترتيب، ثم انسخ `S5L.TXT` و`*.S5L` إلى مجلد `LUT\` في الكاميرا.
+
+### المتطلبات
+
+- Windows 10 / 11 x64 + **WebView2 Runtime** من Microsoft Edge (مضمّن في Windows 11)
+- macOS 12+ (Apple Silicon / Intel)
+
+### شكر وتقدير
+
+- **[MangDao/LumixLutSearch](https://github.com/MangDao/LumixLutSearch)** — عميل وكتالوج LUMIX Lab المحلي (منقول بأمانة)
+- **[LumiMod/Luminol](https://github.com/LumiMod/Luminol)** — صيغة حاوية S5L وقدرات الكاميرا
+- **[changyun233/Lumix-V-log-LUTs](https://github.com/changyun233/Lumix-V-log-LUTs)**، **[Lucas-Qh-Lai/lumix-s5-all-in-one](https://github.com/Lucas-Qh-Lai/lumix-s5-all-in-one)** — مراجع
+- واجهات LUMIX Lab العامة وصفحات 松影俱樂部 العامة
+
+### الترخيص
+
+MIT، انظر [LICENSE](LICENSE). **Copyright © 2026 Lau Hing Sheung.**
+
+
+---
+
+## Indonesia
+
+**Alat manajemen LUT** untuk kamera Panasonic LUMIX: mengelola LUT lokal di desktop (termasuk folder LUT DaVinci Resolve) dan, dengan memanfaatkan kemampuan firmware pihak ketiga seperti [Luminol](https://github.com/LumiMod/Luminol), menghadirkan LUT resmi dari komunitas [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) untuk menyelesaikan alur lengkap «jelajah → filter → unduh → bake ke S5L dalam kamera → pasang».
+
+> Proyek tidak resmi, tidak berafiliasi dengan Panasonic. Data berasal dari API publik LUMIX Lab; proyek ini **tidak menyertakan atau mendistribusikan file LUT apa pun**.
+
+### Baru di v1.5.4
+
+**Ditambahkan**
+- **UI multibahasa**: mengikuti bahasa sistem secara default; ganti di item pertama Pengaturan.
+- **Cache pratinjau lokal**: gambar yang sudah di-cache dibaca lokal; hanya entri baru atau URL berubah yang diunduh. Tersedia tombol «Hapus cache».
+- **Transfer cadangan LUT**: ekspor cadangan kartu SD apa adanya, pulihkan ke `.cube`, atau bangun ulang ke `.S5L`.
+- **Ingat folder LUT bawaan**: `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` selalu bertahan dalam daftar folder.
+- **Opsi pembersihan saat pencopotan**: hapus semua cache & keluaran sekaligus, atau pilih item tertentu; folder LUT milik Anda tidak pernah dihapus.
+- **Dukungan macOS**: tersedia `.dmg` untuk Apple Silicon dan Intel (lihat unduhan di atas). Penelusuran & unduhan komunitas, baking S5L, pengelolaan LUT lokal, pemasangan ke kartu SD, dan transfer cadangan berfungsi; tab «Instalasi & Pemeliharaan» bergantung pada driver WinUSB sehingga hanya ada di Windows.
+
+**Ditingkatkan**
+- Status unduh dicatat per LUT, sehingga berpindah halaman tidak meninggalkan tombol «Mengunduh».
+- Nama tampilan berbasis gaya dan `TITLE` juga diterapkan pada unduhan langsung `.cube` / `.vlt`.
+- Penyederhanaan teks Pengaturan dan Tentang.
+
+**Diperbaiki**
+- Penggabungan tiga sumber dan penghapusan duplikat repositori (116 → 76; total 347).
+- Kegagalan satu kategori 松影 tidak lagi membuang data cache lama.
+- Laporan gagal palsu setelah unduh berhasil, serta pengambilan ulang indeks otomatis setelah perubahan aturan.
+
+### Fitur
+
+- **Komunitas LUMIX**: peringkat popularitas, grid gaya, peringkat kreator, terbaru, favorit, filter ganda (sumber / genre / gaya / negara), pencarian real-time, unduh sekali klik
+- **Manajemen LUT**: daftar S5L lokal, ubah nama, urutkan, hapus, bangun ulang `S5L.TXT`, ekspor tabel pemetaan, tag gaya
+- **Langsung pakai**: `.cube` otomatis dikonversi ke `.S5L` dengan nama gaya
+- **Jendela desktop native**: berbasis WebView2, bukan pembungkus browser
+
+### Instalasi
+
+Unduh `setup.exe` atau `portable.zip` untuk Windows, atau `.dmg` macOS (Apple Silicon / Intel) dari bagian atas. Lihat [首次使用须知 / First-run notes](docs/FIRST_RUN.md) untuk panduan pertama kali.
+
+### Cara pakai
+
+1. Buka «Komunitas LUMIX» dan tunggu sinkronisasi pertama (atau klik «Sinkronkan indeks»).
+2. Pilih entri dan klik «Unduh .cube»; otomatis dikonversi ke S5L dan ditempatkan di slot lokal.
+3. Di «Manajemen LUT» atur nama dan urutan, lalu salin `S5L.TXT` dan `*.S5L` ke folder `LUT\` kamera.
+
+### Persyaratan
+
+- Windows 10 / 11 x64 + **WebView2 Runtime** Microsoft Edge (tertanam di Windows 11)
+- macOS 12+ (Apple Silicon / Intel)
+
+### Referensi / Terima kasih
+
+- **[MangDao/LumixLutSearch](https://github.com/MangDao/LumixLutSearch)** — klien dan katalog lokal LUMIX Lab (dipindahkan dengan setia)
+- **[LumiMod/Luminol](https://github.com/LumiMod/Luminol)** — format kontainer S5L dan kemampuan kamera
+- **[changyun233/Lumix-V-log-LUTs](https://github.com/changyun233/Lumix-V-log-LUTs)**, **[Lucas-Qh-Lai/lumix-s5-all-in-one](https://github.com/Lucas-Qh-Lai/lumix-s5-all-in-one)** — referensi
+- API publik LUMIX Lab dan halaman publik 松影俱樂部
+
+### Lisensi
+
+MIT, lihat [LICENSE](LICENSE). **Copyright © 2026 Lau Hing Sheung.**
