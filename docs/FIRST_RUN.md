@@ -1,6 +1,6 @@
 # 首次使用须知 / First-run notes
 
-## macOS（未公证分发，无需付费开发者账号）
+## macOS
 
 1. 打开 `.dmg`，把 **LUMIX LUT Manager.app** 拖到「应用程序 (Applications)」。首次打开请**右键点击 App → 打开**。若系统提示「已损坏 / 无法验证开发者」，在终端执行：
    ```bash
@@ -24,7 +24,7 @@
 
 ## English
 
-**macOS** (ad-hoc signed, not notarized): drag the app to Applications, then **right-click → Open** on first launch. If macOS reports "damaged / cannot be verified", run `xattr -dr com.apple.quarantine "/Applications/LUMIX LUT Manager.app"`. Allow the "find devices on local networks" prompt (loopback `127.0.0.1` service only, no LAN scanning) and the "removable volumes" prompt when accessing an SD card. The "Installation and maintenance" tab depends on the Windows WinUSB driver and is hidden on macOS.
+**macOS**: drag the app to Applications, then **right-click → Open** on first launch. If macOS reports "damaged / cannot be verified", run `xattr -dr com.apple.quarantine "/Applications/LUMIX LUT Manager.app"`. Allow the "find devices on local networks" prompt (loopback `127.0.0.1` service only, no LAN scanning) and the "removable volumes" prompt when accessing an SD card. The "Installation and maintenance" tab depends on the Windows WinUSB driver and is hidden on macOS.
 
 **Windows**: run `setup.exe` or unzip the portable build and launch `LUMIX LUT Manager.exe`. Requires Microsoft Edge WebView2 Runtime (bundled with Windows 11). Data and caches live in `%LOCALAPPDATA%\LuminolAssistant`.
 
