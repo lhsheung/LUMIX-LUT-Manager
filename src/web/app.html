@@ -876,7 +876,7 @@
 
   <div class="status">
     <span id="st1">—</span><span id="st2">—</span>
-    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by Lau Hing Sheung · v1.5.3</span></div>
+    <div class="r"><span class="hints">Ctrl+A 全选 · Shift 连选 · F2 改名 · Del 删除</span><span class="byline">by Lau Hing Sheung · v1.5.4</span></div>
   </div>
   <div class="ctxmenu" id="ctxmenu"></div>
   <div class="stylepop" id="stylePop"></div>
@@ -3743,6 +3743,15 @@ document.addEventListener("DOMContentLoaded", () => document.body.classList.add(
     const st = await api("/api/state");
     if (st && st.rows) {
       applyState(st);                                     // ← 关键：把状态交给渲染
+    }
+    if (st && st.platform && st.platform !== "win32") {
+      // 安装与维护页依赖 Windows WinUSB 驱动（Zadig），macOS 下隐藏该入口
+      const it = document.querySelector('.tab[data-tab="install"]');
+      if (it) it.style.display = "none";
+      if ((location.hash || "") === "#install") {
+        const lb = document.querySelector('.tab[data-tab="lab"]');
+        if (lb) lb.click();
+      }
     }
   } catch (err) {
     toast("连接后端失败：" + (err && err.message), 4000);

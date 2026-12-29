@@ -1,4 +1,4 @@
-LUMIX LUT Manager  v1.5.3
+LUMIX LUT Manager  v1.5.4
 ==========================
 
 Panasonic LUMIX LUT management tool, built on Luminol custom firmware and the
@@ -19,7 +19,7 @@ Data
 ----
 Catalog / settings / sample cache live in:
   %LOCALAPPDATA%\LuminolAssistant\cache
-They survive upgrades and uninstall.
+They survive upgrades. When uninstalling, you can choose to remove all caches and generated data.
 
 
 Requirement

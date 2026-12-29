@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-setup.exe"><b>⬇️ 下载安装版 · Download for Windows</b></a><br>
   <sub>Windows 10 / 11 x64 · 需要 Microsoft Edge WebView2</sub>
 </p>
 
@@ -35,10 +35,24 @@
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
-### v1.5.3 更新内容
+### v1.5.4 更新内容（最近几个版本合并）
+
+**新增**
+- **多语言界面**：默认跟随系统语言，可在设置页第一项切换简体中文、繁體中文、粵語、English、日本語。
+- **预览图本地缓存**：有本地缓存直接读取，只有新条目或来源换图才联网拉取；设置页提供一键「清除缓存」。
+- **备份 LUT 转移**：SD 卡备份可按原备份、还原成 `.cube` 或 `.S5L` 三种方式导出到指定目录。
+- **默认 LUT 目录记忆**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 始终保留在目录下拉列表中。
+- **卸载清理选项**：卸载时可一键清除所有缓存及产出，也可只勾选缓存、WebView2 运行缓存、SD 卡备份或设置；不会删除你自己 LUT 目录里的文件。
 
 **优化**
-- **默认 LUT 目录记忆**：把 `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 加入「LUT 目录」下拉的默认选项，始终保留在最近目录里（最多 5 条中占 1 位），最近用过的其他目录再多也不会把它挤掉。
+- 下载状态按每条 LUT 独立记录，下载中切到别的 LUT 页面不再显示「下载中」。
+- 本地目录直接下载 `.cube` / `.vlt` 时也会按格调生成显示名并写入 `TITLE`。
+- 精简设置页与关于页文案，关于页介绍与项目说明保持一致。
+
+**修复**
+- 三来源统计口径与仓库重复副本（116 → 76 条，全部合计 347 条），来源条数可在设置页核对。
+- 松影俱乐部单栏目抓取失败时保留旧数据，不再整批变少。
+- 仓库下载成功误报失败、索引规则升级后旧缓存自动重抓。
 
 ### 功能
 
@@ -65,7 +79,7 @@
 
 ### 安装
 
-下载 [`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe)，双击安装。默认装到
+下载 [`LUMIX-LUT-Manager-v1.5.4-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-setup.exe)，双击安装。默认装到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，并创建开始菜单 / 桌面快捷方式。
 可在 Windows「应用和功能」中卸载。
 
@@ -106,10 +120,24 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
-### v1.5.3 更新內容
+### v1.5.4 更新內容（合併最近幾個版本）
+
+**新增**
+- **多語言介面**：預設跟隨系統語言，可在設定頁第一項切換簡體中文、繁體中文、粵語、English、日本語。
+- **預覽圖本機快取**：本機有快取直接讀取，只有新條目或來源換圖才連線拉取；設定頁提供一鍵「清除快取」。
+- **備份 LUT 轉移**：SD 卡備份可依原備份、還原成 `.cube` 或 `.S5L` 三種方式匯出至指定目錄。
+- **預設 LUT 目錄記憶**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 永遠保留在目錄下拉清單中。
+- **解除安裝清理選項**：解除安裝時可一鍵清除所有快取及產出，也可只勾選快取、WebView2 執行快取、SD 卡備份或設定；不會刪除你自己 LUT 目錄裡的檔案。
 
 **優化**
-- **預設 LUT 目錄記憶**：把 `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 加入「LUT 目錄」下拉的預設選項，永遠保留在最近目錄裡（最多 5 條中佔 1 位），最近用過的其他目錄再多也不會把它擠掉。
+- 下載狀態按每條 LUT 獨立記錄，下載中切到其他 LUT 頁面不再顯示「下載中」。
+- 本機目錄直接下載 `.cube` / `.vlt` 時也會按格調產生顯示名稱並寫入 `TITLE`。
+- 精簡設定頁與關於頁文案，關於頁介紹與專案說明保持一致。
+
+**修復**
+- 三來源統計口徑與倉庫重複副本（116 → 76 條，全部合計 347 條），來源條數可在設定頁核對。
+- 松影俱樂部單欄目抓取失敗時保留舊資料，不再整批變少。
+- 倉庫下載成功誤報失敗、索引規則升級後舊快取自動重抓。
 
 ### 功能
 
@@ -137,7 +165,7 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe)，雙擊安裝。預設安裝到
+下載 [`LUMIX-LUT-Manager-v1.5.4-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-setup.exe)，雙擊安裝。預設安裝到
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，並建立開始功能表 / 桌面捷徑。
 可在 Windows「應用程式與功能」中解除安裝。
 
@@ -178,10 +206,24 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
-### v1.5.3 更新內容
+### v1.5.4 更新內容（合併最近幾個版本）
+
+**新增**
+- **多語言介面**：預設跟隨系統語言，可以喺設定頁第一項切換簡體中文、繁體中文、粵語、English、日本語。
+- **預覽圖本機快取**：本機有快取就直接讀，只有新條目或者來源換圖先至聯網拉取；設定頁有一鍵「清除快取」掣。
+- **備份 LUT 轉移**：SD 卡備份可以按原備份、還原成 `.cube` 或者 `.S5L` 三種方式匯出去指定資料夾。
+- **預設 LUT 目錄記憶**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 一直保留喺目錄下拉清單入面。
+- **解除安裝清理選項**：解除安裝時可以一鍵清除所有快取同產出，亦可以淨係揀快取、WebView2 執行快取、SD 卡備份或者設定；唔會刪走你自己 LUT 目錄入面嘅檔案。
 
 **優化**
-- **預設 LUT 目錄記憶**：將 `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 加入「LUT 目錄」下拉嘅預設選項，一直保留喺最近目錄入面（最多 5 條入面佔 1 位），最近用過嘅其他目錄再多都唔會將佢擠走。
+- 下載狀態按每條 LUT 分開記，下載中切去其他 LUT 頁面唔會再顯示「下載中」。
+- 本機目錄直接下載 `.cube` / `.vlt` 時都會按格調產生顯示名並寫入 `TITLE`。
+- 精簡設定頁同關於頁文案，關於頁介紹同項目說明一致。
+
+**修復**
+- 三來源統計口徑同倉庫重複副本（116 → 76 條，全部合計 347 條），來源條數可以喺設定頁核對。
+- 松影俱樂部單欄目抓取失敗時保留舊資料，唔會再成批變少。
+- 倉庫下載成功誤報失敗、索引規則升級後舊快取自動重抓。
 
 ### 功能
 
@@ -209,7 +251,7 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 ### 安裝
 
-下載 [`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe)，雙擊安裝。預設裝去
+下載 [`LUMIX-LUT-Manager-v1.5.4-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-setup.exe)，雙擊安裝。預設裝去
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager`，會幫你開開始選單 / 桌面捷徑。
 可以喺 Windows「應用程式與功能」度解除安裝。
 
@@ -250,10 +292,24 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
-### What's New in v1.5.3
+### What's New in v1.5.4 (combining recent releases)
 
-**Improvements**
-- **Default LUT folder memory**: `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` is now a built-in entry in the LUT folder dropdown. It always stays in the recent list (reserving one of the five slots) and cannot be pushed out by newer folders.
+**Added**
+- **Multilingual UI**: follows the system language by default; switch between Simplified Chinese, Traditional Chinese, Cantonese, English and Japanese from the first item in Settings.
+- **Local preview cache**: cached images load offline; only new entries or changed source URLs trigger a download. One-click "Clear cache" in Settings.
+- **Backup LUT transfer**: export an SD card backup as-is, restore to `.cube`, or rebuild `.S5L` into a chosen folder.
+- **Default LUT folder memory**: `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` always stays in the folder dropdown.
+- **Uninstall cleanup choices**: remove all caches and output in one click, or pick individual items (preview cache, WebView2 data, SD backups, settings). Your own LUT folders are never touched.
+
+**Improved**
+- Download state is tracked per LUT, so switching to another LUT no longer shows a stuck "Downloading" button.
+- Folder-mode `.cube` / `.vlt` downloads now also apply style-based display names and write `TITLE`.
+- Cleaner Settings and About wording, with the About text matching the project description.
+
+**Fixed**
+- Combined statistics across all three sources and removed duplicate repository entries (116 → 76; 347 total), with per-source counts visible in Settings.
+- A failed Songying category no longer discards previously cached entries.
+- Repository downloads no longer report failure after succeeding; index version bumps trigger a fresh fetch.
 
 ### Features
 
@@ -281,7 +337,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 
 ### Installation
 
-Download [`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe) and run it. It installs to
+Download [`LUMIX-LUT-Manager-v1.5.4-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-setup.exe) and run it. It installs to
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` by default and creates Start Menu / Desktop shortcuts.
 You can uninstall it from Windows "Apps & features".
 
@@ -322,10 +378,24 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
-### v1.5.3 更新内容
+### v1.5.4 更新内容（最近の複数バージョンを統合）
+
+**追加**
+- **多言語 UI**：既定ではシステム言語に従い、設定画面の先頭項目で簡体字中国語・繁体字中国語・広東語・English・日本語を切り替えられます。
+- **プレビュー画像のローカルキャッシュ**：キャッシュ済みの画像はローカルから読み込み、新規項目や画像 URL の変更時だけ通信します。設定画面から「キャッシュをクリア」を一括実行できます。
+- **バックアップ LUT の転送**：SD カードのバックアップを「そのまま」「`.cube` に復元」「`.S5L` に復元」の 3 形式で指定フォルダーへ書き出せます。
+- **既定 LUT フォルダーの記憶**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` をフォルダー一覧に常時保持します。
+- **アンインストール時の消去オプション**：すべてのキャッシュと生成物を一括消去、またはキャッシュ・WebView2 データ・SD バックアップ・設定から個別に選択できます。自身の LUT フォルダーは削除しません。
 
 **改善**
-- **既定の LUT フォルダーを記憶**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` を「LUT フォルダー」ドロップダウンの既定項目に追加しました。最近の一覧（最大 5 件）に常に残り、他のフォルダーが増えても押し出されません。
+- ダウンロード状態を LUT ごとに管理するため、ダウンロード中に別の LUT へ切り替えても「ダウンロード中」が残りません。
+- フォルダー直接保存の `.cube` / `.vlt` にもスタイル付き表示名を適用し、`TITLE` に書き込みます。
+- 設定画面とバージョン情報の文言を整理し、バージョン情報の説明をプロジェクト説明と統一しました。
+
+**修正**
+- 3 ソースの集計とリポジトリ重複の修正（116 → 76 件、合計 347 件）。設定画面でソース別件数を確認できます。
+- 松影クラブで 1 カテゴリの取得に失敗しても既存キャッシュを保持します。
+- リポジトリのダウンロード成功後の誤報告、インデックス仕様変更時のキャッシュ自動再取得を修正しました。
 
 ### 機能
 
@@ -353,7 +423,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 
 ### インストール
 
-[`LUMIX-LUT-Manager-v1.5.3-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3/LUMIX-LUT-Manager-v1.5.3-setup.exe) をダウンロードして実行してください。既定では
+[`LUMIX-LUT-Manager-v1.5.4-setup.exe`](https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-setup.exe) をダウンロードして実行してください。既定では
 `%LOCALAPPDATA%\Programs\LUMIX LUT Manager` にインストールされ、スタートメニュー / デスクトップにショートカットが作成されます。
 Windows の「アプリと機能」からアンインストールできます。
 
