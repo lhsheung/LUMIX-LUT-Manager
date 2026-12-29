@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  面向松下 LUMIX 相机的 <b>LUT 管理工具</b>。它基于 <a href="https://github.com/LumiMod/Luminol">Luminol</a> 等第三方扩展固件所开放的能力，<br>
+  面向松下 LUMIX 相机的 <b>LUT 管理工具</b>。它可以完成桌面端的LUT管理，也基于 <a href="https://github.com/LumiMod/Luminol">Luminol</a> 等第三方扩展固件所开放的能力，<br>
   把 <a href="https://lumix-base.jpn.panasonic.com/">LUMIX Lab</a> 社区的官方 LUT 资源接入本地，完成「浏览 → 筛选 → 下载 → 烘焙成机内 S5L → 装机」的闭环。
 </p>
 
