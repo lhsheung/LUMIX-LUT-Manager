@@ -84,7 +84,7 @@ def main() -> int:
     (function(){
       window.__lumixErrors = window.__lumixErrors || [];
       window.addEventListener('error', function(e){ window.__lumixErrors.push(String(e.message || e)); });
-      var pages = Array.from(document.querySelectorAll('.page')).map(function(p){
+      var pages = Array.from(document.querySelectorAll('.page, .look')).map(function(p){
         var cs = getComputedStyle(p); var r = p.getBoundingClientRect();
         return {id: p.id, display: cs.display, w: Math.round(r.width), h: Math.round(r.height),
                 textLen: (p.innerText || '').length,
@@ -151,12 +151,13 @@ def main() -> int:
             started = post_api("/api/lab/sync")
             report["checks"]["live_sync_start"] = started
             synced = False
-            for _ in range(90):
+            for _ in range(120):
                 time.sleep(1.5)
                 st = post_api("/api/lab/syncstate")
-                if not st.get("running") and not (st.get("enrich") or {}).get("running"):
+                report["checks"]["live_sync_state"] = st
+                # 目录同步完成即可浏览/下载；enrich（补风格标签）是后台渐进任务，不阻断主流程
+                if not st.get("running"):
                     synced = True
-                    report["checks"]["live_sync_state"] = st
                     break
             report["checks"]["live_sync_finished"] = synced
             if synced:
@@ -164,13 +165,16 @@ def main() -> int:
                 win.evaluate_js("location.reload()")
                 time.sleep(4.0)
                 live_js = r"""(function(){
-                  var rows = document.querySelectorAll('#labRows tr, .labcard, .labCard, .card').length;
+                  var cards = document.querySelectorAll('#labCards .hotcard, .hotcard').length;
                   var txt = document.body.innerText || '';
-                  return {rows: rows, textLen: txt.length, hasEmptyHint: txt.indexOf('Sync index first') >= 0,
+                  var m = txt.match(/All\s+(\d+)/);
+                  return {cards: cards, allCount: m ? parseInt(m[1], 10) : 0,
+                          textLen: txt.length, hasEmptyHint: txt.indexOf('Sync index first') >= 0,
                           sample: txt.slice(0, 320)};
                 })()"""
                 report["checks"]["live_dom"] = win.evaluate_js(live_js)
-                report["checks"]["live_rows_ok"] = int(report["checks"]["live_dom"].get("rows") or 0) > 0
+                report["checks"]["live_rows_ok"] = (int(report["checks"]["live_dom"].get("cards") or 0) > 0
+                                                    or int(report["checks"]["live_dom"].get("allCount") or 0) > 0)
                 live_shot = out_dir / "mac-window-live.png"
                 cap = capture_app_window(live_shot)
                 report["screenshots"].append({"name": "mac-window-live.png", **cap})
@@ -221,6 +225,7 @@ def main() -> int:
 
         ok = (bool(report["checks"].get("dom_ready"))
               and bool(report["checks"].get("render_ok"))
+              and bool(report["checks"].get("live_rows_ok"))
               and all(bool(report["checks"].get(f"tab_{t}_ok")) for t in ("lab", "lut", "settings"))
               and not report["js_errors"]
               and any(s.get("size", 0) > 10000 for s in report["screenshots"]))
