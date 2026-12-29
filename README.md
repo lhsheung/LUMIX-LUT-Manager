@@ -23,8 +23,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3-macos-beta.1/LUMIX-LUT-Manager-v1.5.3-macos-arm64.dmg"><b>⬇️ 下载安装版 · Download for macOS</b></a><br>
-  <sub>macOS 12+ Apple Silicon (M 系列) · Intel 版<a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/tag/v1.5.3-macos-beta.1">与首次打开说明</a></sub>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-macos-arm64.dmg"><b>⬇️ 下载安装版 · Download for macOS (Apple Silicon)</b></a><br>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-macos-x86_64.dmg"><b>⬇️ 下载安装版 · Download for macOS (Intel)</b></a><br>
+  <sub>macOS 12+ · M 系列选第一行，Intel 机型选第二行 · <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/tag/v1.5.4">首次打开说明</a></sub>
 </p>
 
 <p align="center">
@@ -48,7 +49,7 @@
 - **备份 LUT 转移**：SD 卡备份可按原备份、还原成 `.cube` 或 `.S5L` 三种方式导出到指定目录。
 - **默认 LUT 目录记忆**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 始终保留在目录下拉列表中。
 - **卸载清理选项**：卸载时可一键清除所有缓存及产出，也可只勾选缓存、WebView2 运行缓存、SD 卡备份或设置；不会删除你自己 LUT 目录里的文件。
-- **macOS 适配（Beta）**：提供 Apple Silicon / Intel 双架构 `.dmg`（见顶部下载），支持社区 LUT 浏览、下载、S5L 烘焙与 SD 卡管理；「安装与维护」依赖 WinUSB 驱动，仅 Windows 提供。
+- **macOS 适配**：提供 Apple Silicon / Intel 双架构 `.dmg`（见顶部下载），支持社区 LUT 浏览、下载、S5L 烘焙与 SD 卡管理；「安装与维护」依赖 WinUSB 驱动，仅 Windows 提供。
 
 **优化**
 - 下载状态按每条 LUT 独立记录，下载中切到别的 LUT 页面不再显示「下载中」。
@@ -134,7 +135,7 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 - **備份 LUT 轉移**：SD 卡備份可依原備份、還原成 `.cube` 或 `.S5L` 三種方式匯出至指定目錄。
 - **預設 LUT 目錄記憶**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 永遠保留在目錄下拉清單中。
 - **解除安裝清理選項**：解除安裝時可一鍵清除所有快取及產出，也可只勾選快取、WebView2 執行快取、SD 卡備份或設定；不會刪除你自己 LUT 目錄裡的檔案。
-- **macOS 適配（Beta）**：提供 Apple Silicon / Intel 雙架構 `.dmg`（見頂部下載），支援社群 LUT 瀏覽、下載、S5L 烘焙與 SD 卡管理；「安裝與維護」依賴 WinUSB 驅動，僅 Windows 提供。
+- **macOS 適配**：提供 Apple Silicon / Intel 雙架構 `.dmg`（見頂部下載），支援社群 LUT 瀏覽、下載、S5L 烘焙與 SD 卡管理；「安裝與維護」依賴 WinUSB 驅動，僅 Windows 提供。
 
 **優化**
 - 下載狀態按每條 LUT 獨立記錄，下載中切到其他 LUT 頁面不再顯示「下載中」。
@@ -221,7 +222,7 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 - **備份 LUT 轉移**：SD 卡備份可以按原備份、還原成 `.cube` 或者 `.S5L` 三種方式匯出去指定資料夾。
 - **預設 LUT 目錄記憶**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` 一直保留喺目錄下拉清單入面。
 - **解除安裝清理選項**：解除安裝時可以一鍵清除所有快取同產出，亦可以淨係揀快取、WebView2 執行快取、SD 卡備份或者設定；唔會刪走你自己 LUT 目錄入面嘅檔案。
-- **macOS 適配（Beta）**：提供 Apple Silicon / Intel 雙架構 `.dmg`（見頂部下載），支援社群 LUT 瀏覽、下載、S5L 烘焙同 SD 卡管理；「安裝與維護」要靠 WinUSB 驅動，得 Windows 先有。
+- **macOS 適配**：提供 Apple Silicon / Intel 雙架構 `.dmg`（見頂部下載），支援社群 LUT 瀏覽、下載、S5L 烘焙同 SD 卡管理；「安裝與維護」要靠 WinUSB 驅動，得 Windows 先有。
 
 **優化**
 - 下載狀態按每條 LUT 分開記，下載中切去其他 LUT 頁面唔會再顯示「下載中」。
@@ -308,7 +309,7 @@ A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities
 - **Backup LUT transfer**: export an SD card backup as-is, restore to `.cube`, or rebuild `.S5L` into a chosen folder.
 - **Default LUT folder memory**: `C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` always stays in the folder dropdown.
 - **Uninstall cleanup choices**: remove all caches and output in one click, or pick individual items (preview cache, WebView2 data, SD backups, settings). Your own LUT folders are never touched.
-- **macOS support (Beta)**: Apple Silicon and Intel `.dmg` builds (see the download links above), with community LUT browsing, downloading, S5L baking and SD card management. "Installation and maintenance" depends on the WinUSB driver and remains Windows-only.
+- **macOS support**: Apple Silicon and Intel `.dmg` builds (see the download links above), with community LUT browsing, downloading, S5L baking and SD card management. "Installation and maintenance" depends on the WinUSB driver and remains Windows-only.
 
 **Improved**
 - Download state is tracked per LUT, so switching to another LUT no longer shows a stuck "Downloading" button.
@@ -395,7 +396,7 @@ Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](htt
 - **バックアップ LUT の転送**：SD カードのバックアップを「そのまま」「`.cube` に復元」「`.S5L` に復元」の 3 形式で指定フォルダーへ書き出せます。
 - **既定 LUT フォルダーの記憶**：`C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT` をフォルダー一覧に常時保持します。
 - **アンインストール時の消去オプション**：すべてのキャッシュと生成物を一括消去、またはキャッシュ・WebView2 データ・SD バックアップ・設定から個別に選択できます。自身の LUT フォルダーは削除しません。
-- **macOS 対応（ベータ）**：Apple Silicon / Intel 向け `.dmg` を提供（上部のダウンロードを参照）。コミュニティ LUT の閲覧・ダウンロード・S5L 書き出し・SD カード管理に対応します。「インストールとメンテナンス」は WinUSB ドライバーに依存するため Windows 専用です。
+- **macOS 対応**：Apple Silicon / Intel 向け `.dmg` を提供（上部のダウンロードを参照）。コミュニティ LUT の閲覧・ダウンロード・S5L 書き出し・SD カード管理に対応します。「インストールとメンテナンス」は WinUSB ドライバーに依存するため Windows 専用です。
 
 **改善**
 - ダウンロード状態を LUT ごとに管理するため、ダウンロード中に別の LUT へ切り替えても「ダウンロード中」が残りません。
