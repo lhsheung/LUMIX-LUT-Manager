@@ -90,7 +90,7 @@ POST /repos/lhsheung/LUMIX-LUT-Manager/actions/workflows/build-macos.yml/dispatc
 只动两处，其余内容一字不改：
 1. 顶部下载区：Windows 安装版下方放 macOS 引用块，两行分别指向 Apple Silicon (arm64) 与 Intel (x86_64) 附件，均指向 `releases/download/v{VER}/...`，附 Release 首次打开说明链接。不把安装包放进仓库。
 2. 五语言「更新内容 → 新增」末尾同步加一条 macOS 适配说明，准确描述支持范围（「安装与维护」依赖 WinUSB 仅 Windows 提供）。
-3. 顶部 `#first-run`「首次使用须知」章节写明 macOS 未公证右键打开/xattr、本地网络与可移动卷宗权限、WinUSB 页隐藏，Windows WebView2 与数据目录，以及首次同步行为；下载区链接指向该锚点，Release 正文同步同样须知。
+3. 首次使用须知独立存放在 `docs/FIRST_RUN.md`（macOS 未公证右键打开/xattr、本地网络与可移动卷宗权限、WinUSB 页隐藏，Windows WebView2 与数据目录，首次同步行为）；README **正文不追加章节**，仅在顶部 macOS 下载块用 `<a href="docs/FIRST_RUN.md">首次使用须知</a>` 引用该文件。
 
 推送方式：Contents API `PUT /contents/README.md` 带当前 blob `sha`，`branch: main`。
 
