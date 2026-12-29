@@ -19,6 +19,8 @@ import tempfile
 import threading
 from pathlib import Path
 
+import compat
+
 APP_TITLE = "LUMIX LUT Manager"
 FIXED_PORT = 4577          # 先试它；被占用就退回随机端口（允许开多个实例也不炸）
 _ERROR_ALREADY_EXISTS = 183
@@ -33,6 +35,8 @@ if _IS_DEBUG_BUILD:
 
 def _has_app_window() -> bool:
     """是否已经存在一个真正可见的 LUMIX LUT Manager 窗口。"""
+    if os.name != "nt":
+        return False
     try:
         u32 = ctypes.windll.user32
         found = []
@@ -63,6 +67,16 @@ def _acquire_single_instance() -> bool:
     这时不能再说「已经在运行」（用户会看不到窗口也开不了新的），直接放行。
     """
     global _mutex_handle
+    if os.name != "nt":
+        try:
+            import fcntl
+            lock_path = compat.data_dir() / "single_instance.lock"
+            f = open(lock_path, "w", encoding="utf-8")
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            _mutex_handle = f          # 保活，进程退出自动释放
+            return True
+        except Exception:
+            return True
     try:
         k32 = ctypes.windll.kernel32
         _mutex_handle = k32.CreateMutexW(None, False, _MUTEX_NAME)
@@ -76,6 +90,9 @@ def _acquire_single_instance() -> bool:
 
 
 def _info(msg: str) -> None:
+    if sys.platform == "darwin":
+        compat.mac_alert(APP_TITLE, msg)
+        return
     try:
         ctypes.windll.user32.MessageBoxW(None, msg, APP_TITLE, 0x40)
     except Exception:
@@ -105,7 +122,7 @@ def bake_script() -> Path | None:
         for p in (r / rel, r / "tools" / "bake_s5l.py", r / "bake_s5l.py"):
             if p.is_file():
                 return p
-    return None
+    return compat.find_bake_s5l()
 
 
 def run_bake(argv: list[str]) -> int:
@@ -152,7 +169,7 @@ def _try_clean(d: Path) -> bool:
 
 def _storage_dir() -> Path:
     """WebView2 用户数据目录按进程唯一，避免上一次异常退出残留锁把这次顶掉。"""
-    root = Path(os.environ.get("LOCALAPPDATA") or str(here())) / "LuminolAssistant"
+    root = compat.data_dir() if os.name != "nt" else (Path(os.environ.get("LOCALAPPDATA") or str(here())) / "LuminolAssistant")
     try:
         root.mkdir(parents=True, exist_ok=True)
     except OSError:
@@ -187,12 +204,16 @@ def _start_server(port: int) -> int:
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     # 关键：这里直接建 server，绕过了 server.main()，所以必须手动起「启动自动同步」，
     # 否则程序永远不去连 LUMIX Lab 拉目录 → 格调/搜索全空。
-    threading.Thread(target=server._auto_sync_start, daemon=True).start()
+    if os.environ.get("LUMIX_SKIP_AUTOSYNC") != "1":
+        threading.Thread(target=server._auto_sync_start, daemon=True).start()
     return srv.server_address[1]
 
 
 def _fatal(msg: str) -> None:
     """没有 WebView2 之类致命错误时，用系统消息框提示，而不是静默退出。"""
+    if sys.platform == "darwin":
+        compat.mac_alert(APP_TITLE, msg)
+        return
     try:
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, msg, APP_TITLE, 0x10)
@@ -207,7 +228,7 @@ def _patch_webview_browser_args() -> None:
     exe 内部没有可写的 site-packages，所以 frozen 时直接跳过。
     带 .lumix-orig 备份、语法校验失败自动回滚、幂等。
     """
-    if getattr(sys, "frozen", False):
+    if sys.platform != "win32" or getattr(sys, "frozen", False):
         return
     try:
         import py_compile
@@ -241,6 +262,8 @@ def _patch_webview_browser_args() -> None:
 
 def _white_check(win) -> None:
     """启动 7 秒后探一次页面；再过 3 秒复查仍为空，就弹人话提示。"""
+    if sys.platform != "win32":
+        return
     import time as _t
     _t.sleep(7)
     for _ in range(2):
@@ -273,11 +296,12 @@ def main() -> int:
     # 注意：pywebview 6.2.1 会给 CoreWebView2CreationProperties.AdditionalBrowserArguments
     # 直接赋值，原生覆盖这个环境变量 —— 所以启动时用 _patch_webview_browser_args()
     # 给它打补丁让它合并（带备份、幂等、失败回滚）。只设环境变量是不够的。
-    GPU_ARGS = ("--disable-gpu --disable-gpu-compositing "
-                "--disable-features=UseOzonePlatform --no-sandbox")
-    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (
-        "" if "--enable-gpu" in sys.argv else GPU_ARGS)
-    _patch_webview_browser_args()       # 源码运行时补丁；打包版在构建前已经打过
+    if sys.platform == "win32":
+        GPU_ARGS = ("--disable-gpu --disable-gpu-compositing "
+                    "--disable-features=UseOzonePlatform --no-sandbox")
+        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (
+            "" if "--enable-gpu" in sys.argv else GPU_ARGS)
+        _patch_webview_browser_args()   # 源码运行时补丁；打包版在构建前已经打过
 
     if not _acquire_single_instance():
         _info("LUMIX LUT Manager 已经在运行。")
@@ -369,14 +393,21 @@ def main() -> int:
             except OSError:
                 pass
 
-        threading.Thread(target=_white_check, args=(win,), daemon=True).start()
-        webview.start(_dom_probe, gui="edgechromium", debug=False,
-                      private_mode=False,
-                      storage_path=str(_storage_dir()),
-                      icon=str(icon) if icon else None)
+        if sys.platform == "win32":
+            threading.Thread(target=_white_check, args=(win,), daemon=True).start()
+            webview.start(_dom_probe, gui="edgechromium", debug=False,
+                          private_mode=False,
+                          storage_path=str(_storage_dir()),
+                          icon=str(icon) if icon else None)
+        else:
+            # macOS：走系统默认 cocoa (WKWebView) 后端，不指定 edgechromium、不需要关 GPU 参数
+            webview.start(_dom_probe, debug=False,
+                          private_mode=False,
+                          storage_path=str(_storage_dir()))
     except Exception as exc:
-        _fatal("无法启动窗口（通常是缺少 Microsoft Edge WebView2 运行时）：\n\n"
-               f"{type(exc).__name__}: {exc}")
+        _fatal(("无法启动窗口（通常是缺少 Microsoft Edge WebView2 运行时）：\n\n" if sys.platform == "win32"
+                else "无法启动原生窗口（WKWebView）：\n\n")
+               + f"{type(exc).__name__}: {exc}")
         return 3
 
     # 关窗后强制退出：pythonnet / WebView2 会留下非守护线程把进程吊住

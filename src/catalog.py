@@ -28,10 +28,15 @@ def settings_path() -> Path:
     """settings.json 的固定位置。
 
     不能放在缓存目录里：用户一改缓存目录，程序就找不到自己的配置了。
-    安装版放 %LOCALAPPDATA%\\LuminolAssistant\\settings.json，开发态放项目 src/。
+    安装版放 %LOCALAPPDATA%\\LuminolAssistant\\settings.json（macOS 放
+    ~/Library/Application Support/LuminolAssistant），开发态放项目 src/。
     """
-    if getattr(sys, "frozen", False):
-        base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "LuminolAssistant"
+    import compat
+    override = os.environ.get("LUMIX_DATA_DIR", "").strip()
+    if override:
+        base = Path(override)
+    elif getattr(sys, "frozen", False):
+        base = compat.data_dir()
     else:
         base = Path(__file__).resolve().parent
     try:
@@ -52,8 +57,12 @@ def _cache_dir() -> Path:
             return q
     except (OSError, ValueError):
         pass
-    if getattr(sys, "frozen", False):
-        base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "LuminolAssistant" / "cache"
+    override = os.environ.get("LUMIX_DATA_DIR", "").strip()
+    if override:
+        base = Path(override) / "cache"
+    elif getattr(sys, "frozen", False):
+        import compat
+        base = compat.data_dir() / "cache"
     else:
         base = Path(__file__).resolve().parent / "cache"
     base.mkdir(parents=True, exist_ok=True)
@@ -835,7 +844,13 @@ def _seed_from_bundle() -> None:
     mei = getattr(sys, "_MEIPASS", "")
     if not mei:
         return
+    import compat
     seed = Path(mei) / "cache" / "catalog.db"
+    if not seed.is_file():
+        alt = compat.find_seed_catalog()
+        if alt is None:
+            return
+        seed = alt
     if not seed.is_file():
         return
     try:

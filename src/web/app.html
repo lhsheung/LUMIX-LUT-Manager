@@ -3744,6 +3744,15 @@ document.addEventListener("DOMContentLoaded", () => document.body.classList.add(
     if (st && st.rows) {
       applyState(st);                                     // ← 关键：把状态交给渲染
     }
+    if (st && st.platform && st.platform !== "win32") {
+      // 安装与维护页依赖 Windows WinUSB 驱动（Zadig），macOS 下隐藏该入口
+      const it = document.querySelector('.tab[data-tab="install"]');
+      if (it) it.style.display = "none";
+      if ((location.hash || "") === "#install") {
+        const lb = document.querySelector('.tab[data-tab="lab"]');
+        if (lb) lb.click();
+      }
+    }
   } catch (err) {
     toast("连接后端失败：" + (err && err.message), 4000);
   }

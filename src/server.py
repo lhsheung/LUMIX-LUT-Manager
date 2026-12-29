@@ -35,6 +35,7 @@ import cardio
 import lab
 import lab_extra as X
 import native_pick
+import compat
 
 def _resolve_base() -> Path:
     """工作区根。
@@ -54,8 +55,10 @@ if not REPO.is_dir():                     # 兜底：用打包进 exe 的那份�
     _meipass = Path(getattr(sys, "_MEIPASS", ""))
     if _meipass and (_meipass / "luminol-build" / "Luminol").is_dir():
         REPO = _meipass / "luminol-build" / "Luminol"
+    else:
+        REPO = compat.find_luminol_repo(REPO)
 VENV_PY = BASE / "luminol-build" / "pyenv" / "Scripts" / "python.exe"
-WEB = Path(__file__).resolve().parent / "web"
+WEB = compat.find_web_dir(Path(__file__).resolve().parent / "web")
 
 S5L_MAGIC = 0x314C3553
 S5L_HDR = 64
@@ -795,6 +798,8 @@ def sort_lut_by_style(d: Path) -> None:
 
 # ────────────────────────────── 磁盘
 def list_drives() -> list[dict]:
+    if sys.platform == "darwin":
+        return compat.mac_list_volumes()
     k32 = ctypes.windll.kernel32
     buf = ctypes.create_unicode_buffer(512)
     k32.GetLogicalDriveStringsW(512, buf)
@@ -862,9 +867,17 @@ def update_setup_url() -> tuple[str, str]:
     except Exception as exc:
         return "", f"取版本信息失败：{type(exc).__name__}: {exc}"
     assets = rel.get("assets") or []
-    exact = f"LUMIX-LUT-Manager-v{APP_VER}-setup.exe"
+    if sys.platform == "darwin":
+        import platform as _pf
+        mach = _pf.machine().lower()
+        plat_tag = "macos-arm64" if mach in ("arm64", "aarch64") else "macos-x86_64"
+        exact = f"LUMIX-LUT-Manager-v{APP_VER}-{plat_tag}.dmg"
+        suffix = f"-{plat_tag}.dmg"
+    else:
+        exact = f"LUMIX-LUT-Manager-v{APP_VER}-setup.exe"
+        suffix = UPD_SUFFIX
     pick = next((a for a in assets if a.get("name") == exact), None) or \
-        next((a for a in assets if str(a.get("name", "")).lower().endswith(UPD_SUFFIX)), None)
+        next((a for a in assets if str(a.get("name", "")).lower().endswith(suffix.lower())), None)
     if not pick:
         return "", "这个版本没有提供安装包"
     return pick.get("browser_download_url", ""), ""
@@ -898,7 +911,7 @@ def update_download() -> dict:
     url, err = update_setup_url()
     if err:
         return {"ok": False, "err": err}
-    dst = Path(tempfile.gettempdir()) / "LUMIX-LUT-Manager-update.exe"
+    dst = Path(tempfile.gettempdir()) / ("LUMIX-LUT-Manager-update.dmg" if sys.platform == "darwin" else "LUMIX-LUT-Manager-update.exe")
     try:
         if dst.is_file():
             dst.unlink()
@@ -925,6 +938,9 @@ def update_apply() -> dict:
     exe = _UPD.get("path") or ""
     if not exe or not Path(exe).is_file():
         return {"ok": False, "err": "安装包还没下载完成"}
+    if sys.platform == "darwin":
+        subprocess.Popen(["open", str(exe)])
+        return {"ok": True, "restart": False}
     bat = Path(tempfile.gettempdir()) / "lumix_apply_update.cmd"
     bat.write_text(
         "@echo off\r\n"
@@ -1037,6 +1053,8 @@ class _OPENFILENAMEW(ctypes.Structure):
 
 def native_open_files(initial: str = "") -> list[str]:
     """多选文件（GetOpenFileNameW）。打包后用它，避免依赖 python 子进程。"""
+    if sys.platform == "darwin":
+        return compat.mac_pick_files(initial)
     buf = ctypes.create_unicode_buffer(65536)
     filt = "3D LUT\0*.cube;*.vlt\0全部文件\0*.*\0\0"
     ofn = _OPENFILENAMEW()
@@ -1059,6 +1077,8 @@ def native_pick_dir(initial: str = "") -> str:
     HEAD 里那版是 SHBrowseForFolderW 树形框，用户已明确说不好用，不能回退到它。
     具体坑位与取值规则都写在 native_pick.py 顶部注释里，那边是唯一实现。
     """
+    if sys.platform == "darwin":
+        return compat.mac_pick_dir(initial)
     try:
         return native_pick.pick_folder(initial, "选择 LUT 文件夹", "选择此文件夹")
     except Exception:
@@ -1066,6 +1086,8 @@ def native_pick_dir(initial: str = "") -> str:
 
 def pick_dir(initial: str = "") -> str:
     """选目录。打包后没有独立解释器，必须走 Windows 原生对话框，否则会拿 exe 当解释器跑。"""
+    if sys.platform == "darwin":
+        return compat.mac_pick_dir(initial)
     if getattr(sys, "frozen", False):
         return native_pick_dir(initial)
     got = _pick("dir", initial)
@@ -1073,6 +1095,8 @@ def pick_dir(initial: str = "") -> str:
 
 
 def pick_files(initial: str = "") -> list[str]:
+    if sys.platform == "darwin":
+        return compat.mac_pick_files(initial)
     if getattr(sys, "frozen", False):
         return native_open_files(initial)
     return _pick("files", initial)
@@ -1208,6 +1232,7 @@ def state_payload() -> dict:
         "sources": [{"name": k, "n": v} for k, v in sorted(srcs.items(), key=lambda x: -x[1])],
         "styles": [{"name": k, "n": v} for k, v in sorted(stys.items(), key=lambda x: -x[1])],
         "host": os.environ.get("COMPUTERNAME", ""),
+        "platform": sys.platform,
         "inst": {
             "backup_done": (EEPBACKUP / "eeprom_backup_manifest.json").is_file(),
             "unlock_done": (EEPBACKUP / "unlock_snapshot.json").is_file(),
@@ -1275,6 +1300,8 @@ def build_args(action: str, target: str = "") -> list[str]:
 def run_action(action: str, target: str = "") -> int:
     if action not in ACTIONS:
         raise ValueError("未知动作")
+    if sys.platform != "win32":
+        raise ValueError("安装与维护功能仅支持 Windows（依赖 WinUSB 驱动），当前平台请使用 LUT 下载与 LUT 管理")
     script, title = ACTIONS[action]
     args = build_args(action, target)          # 参数不合法就直接抛，前端能看到原因
     path = REPO / "tools" / script
@@ -1321,6 +1348,8 @@ def _touch() -> None:
 
 def _app_window_alive() -> bool:
     """界面上还有没有那个主窗口（按标题找，和单实例判定同一口径）。"""
+    if sys.platform != "win32":
+        return True
     try:
         u32 = ctypes.windll.user32
         found = []
@@ -1970,6 +1999,8 @@ def _thumbs_bytes() -> int:
 def _system_lang() -> str:
     """按 Windows 当前用户的界面语言挑一个可用的界面语言。"""
     try:
+        if sys.platform == "darwin":
+            return compat.mac_system_lang()
         if os.name == "nt":
             lid = ctypes.windll.kernel32.GetUserDefaultUILanguage()
             prim, sub = lid & 0x3FF, (lid >> 10) & 0x3F
@@ -2374,6 +2405,8 @@ def _gh_rows(src: str) -> list[dict]:
 
 def _set_clipboard(text: str) -> None:
     if os.name != "nt":
+        if sys.platform == "darwin":
+            compat.mac_set_clipboard(text)
         return
     CF_UNICODETEXT = 13
     GMEM_MOVEABLE = 0x0002
@@ -2567,6 +2600,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "err": "路径不在允许范围内"}, 400)
                 if sys.platform == "win32":
                     os.startfile(str(hit))        # noqa: S606 — 打开资源管理器，无控制台
+                elif sys.platform == "darwin":
+                    compat.open_path(hit)
                 return self._json({"ok": True})
 
             if u.path == "/api/lut/rename":
@@ -2841,7 +2876,10 @@ class Handler(BaseHTTPRequestHandler):
                 folder = Path(a.get("path", str(X.lut_out())))
                 target = folder if folder.is_dir() else folder.parent
                 try:
-                    subprocess.Popen(["explorer", str(target)])
+                    if sys.platform == "darwin":
+                        compat.open_path(target)
+                    else:
+                        subprocess.Popen(["explorer", str(target)])
                     return self._json({"ok": True})
                 except Exception as exc:
                     return self._json({"ok": False, "err": str(exc)})
@@ -2853,6 +2891,8 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     if sys.platform == "win32":
                         subprocess.Popen(["explorer", "/select,", str(p)])
+                    elif sys.platform == "darwin":
+                        compat.open_path(p, reveal=True)
                     return self._json({"ok": True})
                 except Exception as exc:
                     return self._json({"ok": False, "err": str(exc)})
@@ -2915,6 +2955,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "err": "目录不存在"}, 400)
                 if sys.platform == "win32":
                     os.startfile(str(p))          # noqa: S606 — 打开资源管理器
+                elif sys.platform == "darwin":
+                    compat.open_path(p)
                 return self._json({"ok": True})
 
             if u.path == "/api/pickdir":
@@ -2932,7 +2974,10 @@ class Handler(BaseHTTPRequestHandler):
                                        "https://developer.microsoft")):
                     return self._json({"ok": False, "err": "该链接不在允许范围内"}, 400)
                 try:
-                    os.startfile(url)          # noqa: S606 — 打开外部浏览器
+                    if sys.platform == "darwin":
+                        compat.open_url(url)
+                    else:
+                        os.startfile(url)      # noqa: S606 — 打开外部浏览器
                     return self._json({"ok": True})
                 except Exception as exc:
                     return self._json({"ok": False, "err": str(exc)}, 500)
@@ -3268,7 +3313,8 @@ def main() -> int:
         _idle_exit[0] = True
         threading.Thread(target=_watchdog, daemon=True).start()
     # 「自动更新本地库」设置：按频率在启动时同步一次（后台线程，不挡界面）
-    threading.Thread(target=_auto_sync_start, daemon=True).start()
+    if os.environ.get("LUMIX_SKIP_AUTOSYNC") != "1":
+        threading.Thread(target=_auto_sync_start, daemon=True).start()
     threading.Thread(target=_sync_loop, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"LISTEN {srv.server_address[1]}", flush=True)
