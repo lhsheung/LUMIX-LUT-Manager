@@ -23,6 +23,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.3-macos-beta.1/LUMIX-LUT-Manager-v1.5.3-macos-arm64.dmg"><b>⬇️ 下载安装版 · Download for macOS</b></a><br>
+  <sub>macOS 12+ Apple Silicon (M 系列) · <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/tag/v1.5.3-macos-beta.1">Intel 版与首次打开说明</a></sub>
+</p>
+
+<p align="center">
   <sub>© 2026 Lau Hing Sheung<br>
   非官方项目，与 Panasonic 无关联 ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager">GitHub 仓库</a> ｜ <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases">全部版本</a></sub>
 </p>
