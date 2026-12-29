@@ -108,4 +108,5 @@ POST /repos/lhsheung/LUMIX-LUT-Manager/actions/workflows/build-macos.yml/dispatc
 - Windows setup.exe：本机 `15:18` 构建，37,069,883 B，已在 `v1.5.4` Release（`prerelease: false`）。
 - Windows portable.zip：27,654,746 B，已上传 `v1.5.4` Release。
 - macOS Intel DMG：`LUMIX-LUT-Manager-v1.5.4-macos-x86_64.dmg`，13,343,287 B，CI run `52473302643` `build-intel` 全绿后上传。
-- macOS Apple Silicon DMG：`LUMIX-LUT-Manager-v1.5.4-macos-arm64.dmg`，CI run `52473302643` `build-arm64`（公共 arm64 池排队，取消时用 `POST /actions/jobs/{id}/rerun` 单 job 重试）成功后自动上传。
+- macOS Apple Silicon DMG：`LUMIX-LUT-Manager-v1.5.4-macos-arm64.dmg`，12,556,612 B，CI run `52473302643` `build-arm64`（首次因公共 arm64 池容量取消，用 `POST /actions/jobs/{id}/rerun` 单 job 重试后全绿）自动上传。
+- 验收：`v1.5.4` Release `prerelease: false`，四个附件齐备且 state 均为 `uploaded`。
