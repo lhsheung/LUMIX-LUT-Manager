@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  面向松下 LUMIX 相机的 <b>LUT 管理工具</b>。它可以完成桌面端的本地LUT管理(管理达芬奇LUT目录)，也基于 <a href="https://github.com/LumiMod/Luminol">Luminol</a> 等第三方扩展固件所开放的能力，<br>
+  面向松下 LUMIX 相机的 <b>LUT 管理工具</b>：既可在桌面端管理本地 LUT（含 DaVinci Resolve LUT 目录），也基于 <a href="https://github.com/LumiMod/Luminol">Luminol</a> 等第三方扩展固件开放的能力，<br>
   把 <a href="https://lumix-base.jpn.panasonic.com/">LUMIX Lab</a> 社区的官方 LUT 资源接入本地，完成「浏览 → 筛选 → 下载 → 烘焙成机内 S5L → 装机」的闭环。
 </p>
 
@@ -38,7 +38,7 @@
 
 ## 简体中文
 
-面向松下 LUMIX 相机的 **LUT 管理工具**。它基于 [Luminol](https://github.com/LumiMod/Luminol) 等第三方扩展固件所开放的能力，把 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 社区的官方 LUT 资源接入本地，完成「浏览 → 筛选 → 下载 → 烘焙成机内 S5L → 装机」的闭环。
+面向松下 LUMIX 相机的 **LUT 管理工具**：既可在桌面端管理本地 LUT（含 DaVinci Resolve LUT 目录），也基于 [Luminol](https://github.com/LumiMod/Luminol) 等第三方扩展固件开放的能力，把 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 社区的官方 LUT 资源接入本地，完成「浏览 → 筛选 → 下载 → 烘焙成机内 S5L → 装机」的闭环。
 
 > 非官方项目，与 Panasonic 无任何关联。数据来自 LUMIX Lab 公开接口，本项目**不打包、不分发任何 LUT 文件**。
 
@@ -124,7 +124,7 @@ MIT，见 [LICENSE](LICENSE)。**版权所有 © 2026 Lau Hing Sheung。**
 
 ## 繁體中文
 
-這是一套面向 Panasonic LUMIX 相機的 **LUT 管理工具**。它以 [Luminol](https://github.com/LumiMod/Luminol) 等第三方擴充固件所開放的能力為基礎，把 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 社群的官方 LUT 資源接入本機，完成「瀏覽 → 篩選 → 下載 → 烘焙成機內 S5L → 裝機」的完整流程。
+這是一套面向 Panasonic LUMIX 相機的 **LUT 管理工具**：既可在桌面端管理本機 LUT（含 DaVinci Resolve LUT 目錄），也以 [Luminol](https://github.com/LumiMod/Luminol) 等第三方擴充固件所開放的能力為基礎，把 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 社群的官方 LUT 資源接入本機，完成「瀏覽 → 篩選 → 下載 → 烘焙成機內 S5L → 裝機」的完整流程。
 
 > 非官方專案，與 Panasonic 無任何關聯。資料來自 LUMIX Lab 公開介面，本專案**不打包、不分發任何 LUT 檔案**。
 
@@ -211,7 +211,7 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 ## 中文（粤语）
 
-呢個係一套專為 Panasonic LUMIX 相機而設嘅 **LUT 管理工具**。佢建基於 [Luminol](https://github.com/LumiMod/Luminol) 等第三方擴展固件開放嘅能力，將 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 社群嘅官方 LUT 資源駁入本機，打通「瀏覽 → 篩選 → 下載 → 烘焙成機內 S5L → 裝機」嘅完整流程。
+呢個係一套專為 Panasonic LUMIX 相機而設嘅 **LUT 管理工具**：既可以喺桌面端管理本機 LUT（包埋 DaVinci Resolve LUT 目錄），亦建基於 [Luminol](https://github.com/LumiMod/Luminol) 等第三方擴展固件開放嘅能力，將 [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) 社群嘅官方 LUT 資源駁入本機，打通「瀏覽 → 篩選 → 下載 → 烘焙成機內 S5L → 裝機」嘅完整流程。
 
 > 非官方項目，同 Panasonic 完全無關。資料嚟自 LUMIX Lab 公開接口，本項目**唔會打包、唔會分發任何 LUT 檔案**。
 
@@ -298,7 +298,7 @@ MIT，見 [LICENSE](LICENSE)。**版權所有 © 2026 Lau Hing Sheung。**
 
 ## English
 
-A **LUT management tool** for Panasonic LUMIX cameras. Built on the capabilities exposed by third-party custom firmware such as [Luminol](https://github.com/LumiMod/Luminol), it brings official LUT resources from the [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) community to your desktop, completing the whole loop: browse → filter → download → bake into in-camera S5L → install.
+A **LUT management tool** for Panasonic LUMIX cameras: manage local LUTs on the desktop (including the DaVinci Resolve LUT folder), and bring official LUT resources from the [LUMIX Lab](https://lumix-base.jpn.panasonic.com/) community to your desktop using capabilities exposed by third-party custom firmware such as [Luminol](https://github.com/LumiMod/Luminol), completing the whole loop: browse → filter → download → bake into in-camera S5L → install.
 
 > Unofficial project, not affiliated with Panasonic in any way. Data comes from public LUMIX Lab APIs. This project does **not bundle or redistribute any LUT files**.
 
@@ -385,7 +385,7 @@ This project is for personal learning only. It accesses data through public APIs
 
 ## 日本語
 
-Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。[Luminol](https://github.com/LumiMod/Luminol) などのサードパーティ製カスタムファームウェアが開放する機能を基盤に、[LUMIX Lab](https://lumix-base.jpn.panasonic.com/) コミュニティの公式 LUT リソースをローカルに取り込み、「閲覧 → 絞り込み → ダウンロード → カメラ内 S5L へ書き出し → 導入」までを一気通貫で行えます。
+Panasonic LUMIX カメラ向けの **LUT 管理ツール**です。デスクトップ上でローカル LUT（DaVinci Resolve の LUT フォルダーを含む）を管理できるほか、[Luminol](https://github.com/LumiMod/Luminol) などのサードパーティ製カスタムファームウェアが開放する機能を基盤に、[LUMIX Lab](https://lumix-base.jpn.panasonic.com/) コミュニティの公式 LUT リソースをローカルに取り込み、「閲覧 → 絞り込み → ダウンロード → カメラ内 S5L へ書き出し → 導入」までを一気通貫で行えます。
 
 > 非公式プロジェクトであり、Panasonic とは一切関係ありません。データは LUMIX Lab の公開 API から取得しており、本プロジェクトは **LUT ファイルの同梱・再配布を一切行いません**。
 
