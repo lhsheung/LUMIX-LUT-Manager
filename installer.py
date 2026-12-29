@@ -253,6 +253,9 @@ def ask_uninstall_items(items: list[dict]) -> dict[str, bool] | None:
     u.CreateWindowExW.restype = wt.HWND
     u.DefWindowProcW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
     u.DefWindowProcW.restype = ctypes.c_ssize_t
+    u.SendMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
+    u.SendMessageW.restype = ctypes.c_ssize_t
+    u.DestroyIcon.argtypes = [wt.HANDLE]
     g.CreateFontW.restype = wt.HFONT
     g.CreateFontW.argtypes = [ctypes.c_int] * 13 + [wt.LPCWSTR]
     g.CreateSolidBrush.restype = wt.HBRUSH
@@ -273,6 +276,8 @@ def ask_uninstall_items(items: list[dict]) -> dict[str, bool] | None:
     u.BeginPaint.restype = wt.HDC
     u.EndPaint.argtypes = [wt.HWND, ctypes.POINTER(_PAINTSTRUCT)]
     u.AdjustWindowRectEx.argtypes = [ctypes.POINTER(wt.RECT), wt.DWORD, wt.BOOL, wt.DWORD]
+    ctypes.windll.shell32.ExtractIconW.argtypes = [wt.HINSTANCE, wt.LPCWSTR, ctypes.c_int]
+    ctypes.windll.shell32.ExtractIconW.restype = wt.HANDLE
     u.LoadCursorW.argtypes = [wt.HINSTANCE, ctypes.c_void_p]
     u.LoadCursorW.restype = wt.HANDLE
     u.SetCursor.argtypes = [wt.HANDLE]
@@ -513,9 +518,19 @@ def ask_uninstall_items(items: list[dict]) -> dict[str, bool] | None:
             u.PostQuitMessage(0); return 0
         return u.DefWindowProcW(hwnd, message, wparam, lparam)
 
+    # PyInstaller onefile 解包后的模块不带图标资源，标题栏会退回系统默认图标；
+    # 从外层 exe（带 app.ico）显式取图标并设给窗口类与标题栏。
+    hicon = None
+    try:
+        hicon = ctypes.windll.shell32.ExtractIconW(
+            ctypes.windll.kernel32.GetModuleHandleW(None), str(exe_path()), 0)
+    except Exception:
+        pass
+
     wc = _WNDCLASSW()
     wc.lpfnWndProc = _WNDPROC(wndproc)
     wc.hInstance = ctypes.windll.kernel32.GetModuleHandleW(None)
+    wc.hIcon = hicon
     wc.lpszClassName = "LumixLutUninstallDlg"
     u.RegisterClassW(ctypes.byref(wc))
     proc = wc.lpfnWndProc  # 保活
@@ -531,6 +546,9 @@ def ask_uninstall_items(items: list[dict]) -> dict[str, bool] | None:
                              outer_w, outer_h, None, None, None, None)
     if not hwnd:
         return None
+    if hicon:
+        u.SendMessageW(hwnd, WM_SETICON, 1, hicon)   # ICON_BIG
+        u.SendMessageW(hwnd, WM_SETICON, 0, hicon)   # ICON_SMALL
     # 蓝色标题栏与主程序一致（Win11 支持，Win10 自动忽略）
     try:
         dwm = ctypes.windll.dwmapi
@@ -546,6 +564,8 @@ def ask_uninstall_items(items: list[dict]) -> dict[str, bool] | None:
     while u.GetMessageW(ctypes.byref(m), None, 0, 0) > 0:
         u.TranslateMessage(ctypes.byref(m))
         u.DispatchMessageW(ctypes.byref(m))
+    if hicon:
+        u.DestroyIcon(hicon)
     _ = proc
     return state["result"]
 
