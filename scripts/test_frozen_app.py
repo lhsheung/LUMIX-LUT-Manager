@@ -114,9 +114,34 @@ def main() -> int:
                 check("frozen /api/pickdir route", pj.get("ok") is True and pj.get("path") == str(lut_dir), str(pj))
 
             shot = out_dir / "frozen-window.png"
-            sc = subprocess.run(["screencapture", "-x", str(shot)], capture_output=True, text=True, timeout=20)
+            # 只截本应用窗口（排除 macOS 系统「允许查找本地网络」权限弹窗覆盖层）
+            wid = None
+            try:
+                import Quartz
+                opts = Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements
+                wins = Quartz.CGWindowListCopyWindowInfo(opts, Quartz.kCGNullWindowID) or []
+                cands = []
+                for w in wins:
+                    if w.get("kCGWindowOwnerPID") != proc.pid:
+                        continue
+                    b = w.get("kCGWindowBounds") or {}
+                    ww, hh = int(b.get("Width") or 0), int(b.get("Height") or 0)
+                    if ww >= 800 and hh >= 500:
+                        cands.append((ww * hh, int(w.get("kCGWindowNumber") or 0)))
+                if cands:
+                    cands.sort(reverse=True)
+                    wid = cands[0][1]
+            except Exception:
+                pass
+            if wid:
+                sc = subprocess.run(["screencapture", "-x", "-l", str(wid), str(shot)], capture_output=True, text=True, timeout=20)
+                if sc.returncode != 0 or not shot.is_file() or shot.stat().st_size < 10000:
+                    sc = subprocess.run(["screencapture", "-x", str(shot)], capture_output=True, text=True, timeout=20)
+            else:
+                sc = subprocess.run(["screencapture", "-x", str(shot)], capture_output=True, text=True, timeout=20)
             report["screenshot"] = str(shot) if shot.is_file() else ""
             report["screencapture_rc"] = sc.returncode
+            report["screenshot_mode"] = f"window-id({wid})" if wid else "full-screen"
         finally:
             try:
                 proc.terminate()

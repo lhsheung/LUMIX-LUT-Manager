@@ -128,6 +128,41 @@ def main() -> int:
             finally:
                 os.environ.pop("LUMIX_FAKE_PICK", None)
 
+        # 3.5 核心业务功能端到端测试（临时 LUT 目录 + 假 SD 卡，全部隔离）
+        import catalog
+        import cardio
+        lut = tdir / "my_luts"
+        lut.mkdir(exist_ok=True)
+        server._state["dir"] = str(lut)
+        try:
+            s5l = lut / "001.S5L"
+            s5l.write_bytes(out_s5l.read_bytes())
+            server.s5l_write_title(s5l, "CI-Title")
+            info = server.s5l_read(s5l)
+            check("S5L title rewrite & CRC", info["title"] == "CI-Title" and info["crc_ok"], json.dumps(info))
+            server.map_write(lut, {"001.S5L": {"machine_name": "CI-Title"}})
+            m = server.map_read(lut)
+            check("_MAP.TXT read/write", m.get("001.S5L", {}).get("machine_name") == "CI-Title", str(m))
+            ir = server.import_lut_keep([str(cube)], d=lut)
+            check("import_lut_keep .cube", bool(ir.get("ok", True)) and (lut / cube.name).is_file(), str(ir)[:200])
+            server.apply_order(lut, ["001.S5L"])
+            check("S5L.TXT rebuild", (lut / "S5L.TXT").is_file(), str(server.lut_rows())[:200])
+            check("catalog query interface", isinstance(catalog.query(catalog.Filter()), list))
+            card1, card2 = tdir / "SD1", tdir / "SD2"
+            (card1 / "LUT").mkdir(parents=True)
+            (card1 / "MODS").mkdir(exist_ok=True)
+            (card1 / "LUT" / "001.S5L").write_bytes(s5l.read_bytes())
+            (card2 / "LUT").mkdir(parents=True)
+            bk = cardio.backup(target=str(card1), lut=str(card1 / "LUT"))
+            check("SD card backup", bk.get("ok"), str(bk.get("id")))
+            rs = cardio.restore(bk["id"], str(card2), parts=["LUT"])
+            check("SD card restore to another mount",
+                  rs.get("ok") and (card2 / "LUT" / "001.S5L").is_file(), str(rs)[:200])
+            lab_extra.save_settings(ui_lang="yue")
+            check("settings persistence", lab_extra.settings().get("ui_lang") == "yue", str(lab_extra.settings().get("ui_lang")))
+        except Exception as exc:
+            check("business functions end-to-end", False, f"{type(exc).__name__}: {exc}")
+
         # 4. HTTP API 冒烟测试（本机回环端口）
         srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
         th = threading.Thread(target=srv.serve_forever, daemon=True)
