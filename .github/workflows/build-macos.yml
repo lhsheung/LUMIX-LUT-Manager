@@ -142,6 +142,13 @@ jobs:
           python -m py_compile src/*.py scripts/*.py
           python scripts/test_platform.py
 
+      - name: Source GUI smoke test (WKWebView window + screenshot)
+        timeout-minutes: 6
+        env:
+          LUMIX_GUI_REPORT_DIR: ${{ github.workspace }}/ci-reports
+        run: |
+          python scripts/smoke_mac_gui.py
+
       - name: Build .app and .dmg (x86_64)
         run: |
           python scripts/build_macos.py macos-x86_64
