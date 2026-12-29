@@ -208,6 +208,8 @@ def _close_running_app() -> bool:
 
 
 # ────────────────────────── Win32 卸载选项窗口 ──────────────────────────
+# 自绘界面，设计 token 对齐 src/web/app.html :root：
+# 浅灰底 #f7f8fa / 白卡片 #fff / 细线 #e6e8ec / 主色 #0b63c5 / 12px 系统字体 / 4~8px 圆角
 
 _WNDPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
 
@@ -222,87 +224,294 @@ class _WNDCLASSW(ctypes.Structure):
     ]
 
 
+class _PAINTSTRUCT(ctypes.Structure):
+    _fields_ = [("hdc", wt.HDC), ("fErase", wt.BOOL), ("rcPaint", wt.RECT),
+                ("fRestore", wt.BOOL), ("fIncUpdate", wt.BOOL),
+                ("rgbReserved", ctypes.c_ubyte * 32)]
+
+
+def _rgb(h: str) -> int:
+    h = h.lstrip("#")
+    return int(h[4:6] + h[2:4] + h[0:2], 16)   # COLORREF = 0x00BBGGRR
+
+
+_T = {k: _rgb(v) for k, v in {
+    "bg": "#f7f8fa", "panel": "#ffffff", "chrome": "#fafbfc",
+    "line": "#e6e8ec", "soft": "#f0f2f5", "btnline": "#d8dce3",
+    "ink": "#14171c", "ink2": "#3d444d", "muted": "#6b7280", "faint": "#9aa1ab",
+    "accent": "#0b63c5", "accent_h": "#0a57ac", "accent_soft": "#e8f1fd",
+    "accent_ink": "#0a4a94", "hover": "#f2f4f7", "row_on": "#f5f9ff",
+}.items()}
+
+
 def ask_uninstall_items(items: list[dict]) -> dict[str, bool] | None:
-    """弹原生窗口让用户选择要清除的项目；取消返回 None。"""
-    u = ctypes.windll.user32
-    g = ctypes.windll.gdi32
+    """弹出与主程序同设计语言的卸载窗口；取消返回 None。"""
+    u, g = ctypes.windll.user32, ctypes.windll.gdi32
     u.CreateWindowExW.argtypes = [wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD,
                                   ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
                                   wt.HWND, wt.HMENU, wt.HINSTANCE, ctypes.c_void_p]
     u.CreateWindowExW.restype = wt.HWND
     u.DefWindowProcW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
     u.DefWindowProcW.restype = ctypes.c_ssize_t
-    u.SendMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
-    u.SendMessageW.restype = ctypes.c_ssize_t
+    g.CreateFontW.restype = wt.HFONT
+    g.CreateFontW.argtypes = [ctypes.c_int] * 13 + [wt.LPCWSTR]
+    g.CreateSolidBrush.restype = wt.HBRUSH
+    g.CreateSolidBrush.argtypes = [wt.COLORREF]
+    g.CreatePen.restype = wt.HPEN
+    g.CreatePen.argtypes = [ctypes.c_int, ctypes.c_int, wt.COLORREF]
+    g.SelectObject.argtypes = [wt.HDC, wt.HANDLE]
+    g.SelectObject.restype = wt.HANDLE
+    g.GetStockObject.argtypes = [ctypes.c_int]
+    g.GetStockObject.restype = wt.HANDLE
+    g.DeleteObject.argtypes = [wt.HANDLE]
+    g.SetTextColor.argtypes = [wt.HDC, wt.COLORREF]
+    g.SetBkMode.argtypes = [wt.HDC, ctypes.c_int]
+    g.RoundRect.argtypes = [wt.HDC] + [ctypes.c_int] * 6
+    g.Rectangle.argtypes = [wt.HDC] + [ctypes.c_int] * 4
+    u.DrawTextW.argtypes = [wt.HDC, wt.LPCWSTR, ctypes.c_int, ctypes.POINTER(wt.RECT), wt.UINT]
+    u.BeginPaint.argtypes = [wt.HWND, ctypes.POINTER(_PAINTSTRUCT)]
+    u.BeginPaint.restype = wt.HDC
+    u.EndPaint.argtypes = [wt.HWND, ctypes.POINTER(_PAINTSTRUCT)]
+    u.AdjustWindowRectEx.argtypes = [ctypes.POINTER(wt.RECT), wt.DWORD, wt.BOOL, wt.DWORD]
+    u.LoadCursorW.argtypes = [wt.HINSTANCE, ctypes.c_void_p]
+    u.LoadCursorW.restype = wt.HANDLE
+    u.SetCursor.argtypes = [wt.HANDLE]
+    g.MoveToEx.argtypes = [wt.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+    g.LineTo.argtypes = [wt.HDC, ctypes.c_int, ctypes.c_int]
 
-    W = 520
-    row_h = 30
-    H = 196 + row_h * len(items)
-    ID_ALL, ID_SELECT, ID_DESELECT = 100, 200, 201
-    IDOK, IDCANCEL = 1, 2
-    BS_AUTOCHECKBOX = 0x00000003
-    BS_PUSHBUTTON = 0x00000000
-    WS_CHILD, WS_VISIBLE = 0x40000000, 0x10000000
     WS_CAPTION, WS_SYSMENU = 0x00C00000, 0x00080000
-    BM_GETCHECK, BM_SETCHECK = 0x00F0, 0x00F1
-    BST_UNCHECKED, BST_CHECKED = 0, 1
-    WM_SETFONT, WM_COMMAND, WM_CLOSE, WM_DESTROY = 0x0030, 0x0111, 0x0010, 0x0002
-    WM_CTLCOLORBTN, WM_CTLCOLORSTATIC = 0x0135, 0x0138
-    DEFAULT_GUI_FONT, COLOR_BTNFACE = 17, 15
-    face_brush = u.GetSysColorBrush(COLOR_BTNFACE)
-    font = g.GetStockObject(DEFAULT_GUI_FONT)
+    WM_PAINT, WM_CLOSE, WM_DESTROY, WM_COMMAND = 0x000F, 0x0010, 0x0002, 0x0111
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_KEYDOWN = 0x0201, 0x0202, 0x0200, 0x0100
+    WM_SETICON = 0x0080
+    DT_VCENTER, DT_SINGLELINE, DT_CENTER, DT_LEFT, DT_RIGHT, DT_END_ELLIPSIS = (
+        0x0004, 0x0020, 0x0001, 0x0000, 0x0002, 0x8000)
+    ID_ALL, ID_SELECT, ID_DESELECT, IDOK, IDCANCEL = 100, 200, 201, 1, 2
 
-    state: dict = {"result": None, "all": 0, "boxes": {}}
+    try:
+        u.SetProcessDPIAware()
+    except Exception:
+        pass
+    dpi = u.GetDpiForSystem() if hasattr(u, "GetDpiForSystem") else 96
+    s = max(1.0, dpi / 96.0)
+    S = lambda v: int(round(v * s))
 
-    def add(parent, cls, text, style, x, y, w, h, cid):
-        hwnd = u.CreateWindowExW(0, cls, text, style | WS_CHILD | WS_VISIBLE,
-                                 x, y, w, h, parent, cid, None, None)
-        if hwnd and font:
-            u.SendMessageW(hwnd, WM_SETFONT, font, 0)
-        return hwnd
+    W = 560
+    pad, card_x, card_w = 22, 22, 516
+    card_y = 20
+    title_y = card_y + 16
+    desc_y = card_y + 56
+    all_y, all_h = card_y + 104, 44
+    row_y, row_h = card_y + 158, 38
+    card_bottom = row_y + row_h * len(items) + 12
+    foot_y = card_bottom + 16
+    H = foot_y + 30 + 18
 
-    def sync_targets(checked: bool):
-        v = BST_CHECKED if checked else BST_UNCHECKED
-        u.SendMessageW(state["all"], BM_SETCHECK, v, 0)
-        for b in state["boxes"].values():
-            u.SendMessageW(b, BM_SETCHECK, v, 0)
+    # 命中区（逻辑坐标，绘制时统一乘 s）
+    hits: list[tuple[str, tuple[int, int, int, int]]] = []
+    hits.append(("all", (card_x + 12, all_y, card_x + card_w - 12, all_y + all_h)))
+    for it in items:
+        hits.append((it["key"], (card_x + 12, row_y, card_x + card_w - 12, row_y + row_h)))
+        row_y += row_h
+    row_y = card_y + 158
+    hits += [
+        ("select", (pad, foot_y, pad + 64, foot_y + 30)),
+        ("deselect", (pad + 72, foot_y, pad + 144, foot_y + 30)),
+        ("cancel", (W - pad - 166, foot_y, W - pad - 90, foot_y + 30)),
+        ("ok", (W - pad - 82, foot_y, W - pad, foot_y + 30)),
+    ]
 
-    def wndproc(hwnd, message, wparam, _lparam):
-        if message == WM_COMMAND:
+    state: dict = {"result": None, "checks": {it["key"]: False for it in items},
+                   "all": False, "hover": "", "down": ""}
+
+    def sync_all(v: bool):
+        state["all"] = v
+        for k in state["checks"]:
+            state["checks"][k] = v
+
+    def hit(px: int, py: int) -> str:
+        x, y = px / s, py / s
+        for name, (l, t, r, b) in hits:
+            if l <= x <= r and t <= y <= b:
+                return name
+        return ""
+
+    def font(px: float, weight: int = 400):
+        return g.CreateFontW(-S(px), 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5, 0,
+                             "Microsoft YaHei UI")
+
+    def rrect(hdc, box, fill, stroke=None, radius=6, width=1.0):
+        l, t, r, b = [S(v) for v in box]
+        br = g.CreateSolidBrush(fill)
+        old_b = g.SelectObject(hdc, br)
+        pn = g.CreatePen(0, max(1, S(width)), stroke) if stroke is not None else None
+        old_p = g.SelectObject(hdc, pn if pn else g.GetStockObject(8))  # NULL_PEN
+        if radius > 0:
+            g.RoundRect(hdc, l, t, r, b, S(radius * 2), S(radius * 2))
+        else:
+            g.Rectangle(hdc, l, t, r, b)
+        g.SelectObject(hdc, old_b)
+        g.SelectObject(hdc, old_p)
+        if pn:
+            g.DeleteObject(pn)
+        g.DeleteObject(br)
+
+    def text(hdc, box, sval, color, px=12, weight=400, align=DT_LEFT | DT_VCENTER | DT_SINGLELINE):
+        f = font(px, weight)
+        old = g.SelectObject(hdc, f)
+        g.SetTextColor(hdc, color)
+        g.SetBkMode(hdc, 1)   # TRANSPARENT
+        rc = wt.RECT(*[S(v) for v in box])
+        u.DrawTextW(hdc, sval, -1, ctypes.byref(rc), align | DT_END_ELLIPSIS)
+        g.SelectObject(hdc, old)
+        g.DeleteObject(f)
+
+    def checkbox(hdc, x: float, y: float, on: bool):
+        rrect(hdc, (x, y, x + 14, y + 14),
+              _T["accent"] if on else _T["panel"],
+              _T["accent"] if on else _T["btnline"], radius=3)
+        if on:
+            pn = g.CreatePen(0, max(1, S(1.6)), _T["panel"])
+            old = g.SelectObject(hdc, pn)
+            g.MoveToEx(hdc, S(x + 3.0), S(y + 7.2), None)
+            g.LineTo(hdc, S(x + 5.8), S(y + 10.2))
+            g.LineTo(hdc, S(x + 11.2), S(y + 4.0))
+            g.SelectObject(hdc, old)
+            g.DeleteObject(pn)
+
+    def button(hdc, box, label, primary=False, hover=False):
+        if primary:
+            rrect(hdc, box, _T["accent_h"] if hover else _T["accent"], radius=5)
+            color, weight = _T["panel"], 600
+        else:
+            rrect(hdc, box, _T["hover"] if hover else _T["panel"], _T["btnline"], radius=5)
+            color, weight = _T["ink2"], 400
+        text(hdc, box, label, color, 12, weight, DT_CENTER | DT_VCENTER | DT_SINGLELINE)
+
+    def paint(hwnd):
+        ps = _PAINTSTRUCT()
+        hdc = u.BeginPaint(hwnd, ctypes.byref(ps))
+        rrect(hdc, (0, 0, W, H), _T["bg"], radius=0)
+        # 白色卡片
+        rrect(hdc, (card_x, card_y, card_x + card_w, card_bottom),
+              _T["panel"], _T["line"], radius=8)
+        # 标题 + 版本
+        text(hdc, (card_x + 18, title_y, card_x + card_w - 90, title_y + 30),
+             f"卸载 {APP_NAME}", _T["ink"], 16, 600)
+        text(hdc, (card_x + card_w - 96, title_y + 6, card_x + card_w - 18, title_y + 26),
+             f"v{APP_VERSION}", _T["faint"], 11, 400, DT_RIGHT | DT_VCENTER | DT_SINGLELINE)
+        # 说明
+        text(hdc, (card_x + 18, desc_y, card_x + card_w - 18, desc_y + 20),
+             "选择卸载时要一并清除的内容", _T["muted"], 11.5)
+        text(hdc, (card_x + 18, desc_y + 20, card_x + card_w - 18, desc_y + 40),
+             "默认仅卸载程序本体；不会删除你自己 LUT 目录里的文件。", _T["faint"], 11)
+        # 主开关
+        ab = (card_x + 12, all_y, card_x + card_w - 12, all_y + all_h)
+        on = state["all"]
+        rrect(hdc, ab, _T["accent_soft"] if on else _T["chrome"],
+              None if on else _T["line"], radius=6)
+        if on:
+            rrect(hdc, (ab[0], ab[1] + 6, ab[0] + 3, ab[3] - 6), _T["accent"], radius=0)
+        checkbox(hdc, ab[0] + 14, all_y + 15, on)
+        text(hdc, (ab[0] + 38, all_y, ab[2] - 14, all_y + all_h),
+             "清除所有缓存及产出（缓存、WebView2、备份、设置）",
+             _T["accent_ink"] if on else _T["ink2"], 12, 600)
+        # 细分项
+        ry = row_y
+        for i, it in enumerate(items):
+            k, checked = it["key"], state["checks"][it["key"]]
+            hov = state["hover"] == k
+            if checked or hov:
+                rrect(hdc, (card_x + 12, ry, card_x + card_w - 12, ry + row_h),
+                      _T["row_on"] if checked else _T["hover"], radius=4)
+            if i:
+                pn = g.CreatePen(0, 1, _T["soft"])
+                old_p = g.SelectObject(hdc, pn)
+                g.MoveToEx(hdc, S(card_x + 18), S(ry), None)
+                g.LineTo(hdc, S(card_x + card_w - 18), S(ry))
+                g.SelectObject(hdc, old_p)
+                g.DeleteObject(pn)
+            checkbox(hdc, card_x + 28, ry + 12, checked)
+            tag = f"{_fmt_size(it['size'])} · {it['files']} 个文件" if it["paths"] else "空"
+            text(hdc, (card_x + 52, ry, card_x + card_w - 160, ry + row_h),
+                 it["label"], _T["ink"] if checked else _T["ink2"], 11.5)
+            text(hdc, (card_x + card_w - 158, ry, card_x + card_w - 18, ry + row_h),
+                 tag, _T["muted"] if it["paths"] else _T["faint"], 11, 400,
+                 DT_RIGHT | DT_VCENTER | DT_SINGLELINE)
+            ry += row_h
+        # 底部操作条
+        button(hdc, hits[1 + len(items)][1], "全选", hover=state["hover"] == "select")
+        button(hdc, hits[2 + len(items)][1], "全不选", hover=state["hover"] == "deselect")
+        button(hdc, hits[3 + len(items)][1], "取消", hover=state["hover"] == "cancel")
+        button(hdc, hits[4 + len(items)][1], "卸载", primary=True, hover=state["hover"] == "ok")
+        u.EndPaint(hwnd, ctypes.byref(ps))
+
+    def finish(hwnd, ok: bool):
+        state["result"] = dict(state["checks"]) if ok else None
+        u.DestroyWindow(hwnd)
+
+    def action(name: str, hwnd):
+        if name == "all":
+            sync_all(not state["all"])
+            u.InvalidateRect(hwnd, None, 0)
+        elif name in state["checks"]:
+            state["checks"][name] = not state["checks"][name]
+            state["all"] = all(state["checks"].values())
+            u.InvalidateRect(hwnd, None, 0)
+        elif name == "select":
+            sync_all(True); u.InvalidateRect(hwnd, None, 0)
+        elif name == "deselect":
+            sync_all(False); u.InvalidateRect(hwnd, None, 0)
+        elif name == "ok":
+            finish(hwnd, True)
+        elif name == "cancel":
+            finish(hwnd, False)
+
+    def wndproc(hwnd, message, wparam, lparam):
+        if message == WM_PAINT:
+            try:
+                paint(hwnd)
+            except Exception:
+                import traceback
+                traceback.print_exc()
+            return 0
+        if message == WM_LBUTTONDOWN:
+            state["down"] = hit(lparam & 0xFFFF, (lparam >> 16) & 0x7FFF)
+            return 0
+        if message == WM_LBUTTONUP:
+            name = hit(lparam & 0xFFFF, (lparam >> 16) & 0x7FFF)
+            down = state["down"]; state["down"] = ""
+            if name and name == down:
+                action(name, hwnd)
+            return 0
+        if message == WM_MOUSEMOVE:
+            name = hit(lparam & 0xFFFF, (lparam >> 16) & 0x7FFF)
+            if name != state["hover"]:
+                state["hover"] = name
+                u.InvalidateRect(hwnd, None, 0)
+            u.SetCursor(u.LoadCursorW(None, ctypes.c_void_p(32649 if name else 32512)))  # HAND / ARROW
+            return 0
+        if message == WM_KEYDOWN:
+            if wparam in (0x1B, 0x0D):    # ESC / Enter
+                finish(hwnd, wparam == 0x0D)
+            return 0
+        if message == WM_COMMAND:         # 兼容自动化测试的发送方式
             cid = wparam & 0xFFFF
             if cid == IDOK:
-                state["result"] = {
-                    key: u.SendMessageW(box, BM_GETCHECK, 0, 0) == BST_CHECKED
-                    for key, box in state["boxes"].items()
-                }
-                u.DestroyWindow(hwnd)
-                return 0
-            if cid == IDCANCEL:
-                state["result"] = None
-                u.DestroyWindow(hwnd)
-                return 0
-            if cid == ID_SELECT:
-                sync_targets(True)
-                return 0
-            if cid == ID_DESELECT:
-                sync_targets(False)
-                return 0
-            if cid == ID_ALL:
-                on = u.SendMessageW(state["all"], BM_GETCHECK, 0, 0) == BST_CHECKED
-                for b in state["boxes"].values():
-                    u.SendMessageW(b, BM_SETCHECK,
-                                   BST_CHECKED if on else BST_UNCHECKED, 0)
-                return 0
-        elif message == WM_CLOSE:
-            state["result"] = None
-            u.DestroyWindow(hwnd)
+                finish(hwnd, True)
+            elif cid == IDCANCEL:
+                finish(hwnd, False)
+            elif cid == ID_SELECT:
+                sync_all(True); u.InvalidateRect(hwnd, None, 0)
+            elif cid == ID_DESELECT:
+                sync_all(False); u.InvalidateRect(hwnd, None, 0)
+            elif cid == ID_ALL:
+                action("all", hwnd)
             return 0
-        elif message in (WM_CTLCOLORBTN, WM_CTLCOLORSTATIC):
-            return face_brush
-        elif message == WM_DESTROY:
-            u.PostQuitMessage(0)
-            return 0
-        return u.DefWindowProcW(hwnd, message, wparam, _lparam)
+        if message == WM_CLOSE:
+            finish(hwnd, False); return 0
+        if message == WM_DESTROY:
+            u.PostQuitMessage(0); return 0
+        return u.DefWindowProcW(hwnd, message, wparam, lparam)
 
     wc = _WNDCLASSW()
     wc.lpfnWndProc = _WNDPROC(wndproc)
@@ -311,42 +520,32 @@ def ask_uninstall_items(items: list[dict]) -> dict[str, bool] | None:
     u.RegisterClassW(ctypes.byref(wc))
     proc = wc.lpfnWndProc  # 保活
 
+    style = WS_CAPTION | WS_SYSMENU
+    rc = wt.RECT(0, 0, S(W), S(H))
+    u.AdjustWindowRectEx(ctypes.byref(rc), style, False, 0)
+    outer_w, outer_h = rc.right - rc.left, rc.bottom - rc.top
     sw, sh = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
     hwnd = u.CreateWindowExW(0, wc.lpszClassName, f"卸载 {APP_NAME}",
-                             WS_CAPTION | WS_SYSMENU,
-                             max(0, (sw - W) // 2), max(0, (sh - H) // 2),
-                             W, H, None, None, None, None)
+                             style,
+                             max(0, (sw - outer_w) // 2), max(0, (sh - outer_h) // 2),
+                             outer_w, outer_h, None, None, None, None)
     if not hwnd:
         return None
-    if font:
-        u.SendMessageW(hwnd, WM_SETFONT, font, 0)
-
-    add(hwnd, "Static", "选择卸载时要一并清除的内容：", 0, 24, 18, W - 48, 24, 0)
-    add(hwnd, "Static", "默认仅卸载程序本体；不会删除你自己 LUT 目录里的文件。", 0,
-        24, 42, W - 48, 22, 0)
-    state["all"] = add(hwnd, "Button", "清除所有缓存及产出（缓存、WebView2、备份、设置）",
-                       BS_AUTOCHECKBOX, 24, 74, W - 48, 26, ID_ALL)
-    y = 112
-    for i, it in enumerate(items):
-        tag = f"  [{_fmt_size(it['size'])} / {it['files']} 个文件]" if it["paths"] else "  [无]"
-        box = add(hwnd, "Button", it["label"] + tag, BS_AUTOCHECKBOX,
-                  40, y, W - 64, 24, 300 + i)
-        state["boxes"][it["key"]] = box
-        y += row_h
-    add(hwnd, "Button", "全选", BS_PUSHBUTTON, 24, y + 10, 82, 30, ID_SELECT)
-    add(hwnd, "Button", "全不选", BS_PUSHBUTTON, 116, y + 10, 82, 30, ID_DESELECT)
-    add(hwnd, "Button", "卸载", BS_PUSHBUTTON, W - 184, y + 10, 78, 30, IDOK)
-    add(hwnd, "Button", "取消", BS_PUSHBUTTON, W - 96, y + 10, 72, 30, IDCANCEL)
-
+    # 蓝色标题栏与主程序一致（Win11 支持，Win10 自动忽略）
+    try:
+        dwm = ctypes.windll.dwmapi
+        cap, txt = ctypes.c_uint(_T["accent"]), ctypes.c_uint(_T["panel"])
+        dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(cap), 4)
+        dwm.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(txt), 4)
+    except Exception:
+        pass
     u.ShowWindow(hwnd, 1)
     u.SetForegroundWindow(hwnd)
-    # 初始不勾选任何清理项，由用户显式选择
-    sync_targets(False)
 
-    msg = wt.MSG()
-    while u.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
-        u.TranslateMessage(ctypes.byref(msg))
-        u.DispatchMessageW(ctypes.byref(msg))
+    m = wt.MSG()
+    while u.GetMessageW(ctypes.byref(m), None, 0, 0) > 0:
+        u.TranslateMessage(ctypes.byref(m))
+        u.DispatchMessageW(ctypes.byref(m))
     _ = proc
     return state["result"]
 
