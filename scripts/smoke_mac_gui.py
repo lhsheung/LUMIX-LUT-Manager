@@ -139,6 +139,45 @@ def main() -> int:
             report["checks"]["dom_error"] = f"{type(exc).__name__}: {exc}"
             report["checks"]["render_ok"] = False
 
+        # 在线同步 + 列表渲染实测（证明社区数据拉取与列表显示链路在 Mac 上真正工作）
+        try:
+            import urllib.request
+            base_url = f"http://127.0.0.1:{port}"
+            def post_api(path):
+                req = urllib.request.Request(base_url + path, data=b"{}", method="POST",
+                                             headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    return json.loads(r.read().decode("utf-8"))
+            started = post_api("/api/lab/sync")
+            report["checks"]["live_sync_start"] = started
+            synced = False
+            for _ in range(90):
+                time.sleep(1.5)
+                st = post_api("/api/lab/syncstate")
+                if not st.get("running") and not (st.get("enrich") or {}).get("running"):
+                    synced = True
+                    report["checks"]["live_sync_state"] = st
+                    break
+            report["checks"]["live_sync_finished"] = synced
+            if synced:
+                # 重载页面让前端从本地目录库重新渲染完整社区列表
+                win.evaluate_js("location.reload()")
+                time.sleep(4.0)
+                live_js = r"""(function(){
+                  var rows = document.querySelectorAll('#labRows tr, .labcard, .labCard, .card').length;
+                  var txt = document.body.innerText || '';
+                  return {rows: rows, textLen: txt.length, hasEmptyHint: txt.indexOf('Sync index first') >= 0,
+                          sample: txt.slice(0, 320)};
+                })()"""
+                report["checks"]["live_dom"] = win.evaluate_js(live_js)
+                report["checks"]["live_rows_ok"] = int(report["checks"]["live_dom"].get("rows") or 0) > 0
+                live_shot = out_dir / "mac-window-live.png"
+                cap = capture_app_window(live_shot)
+                report["screenshots"].append({"name": "mac-window-live.png", **cap})
+                print("LIVE SYNC DOM:", report["checks"]["live_dom"], flush=True)
+        except Exception as exc:
+            report["checks"]["live_sync_err"] = f"{type(exc).__name__}: {str(exc)[:250]}"
+
         # 逐页签切换并验证真实内容渲染，分别截纯净窗口图
         for tab_name, shot_name in (("lab", "mac-window.png"),
                                     ("lut", "mac-window-lut.png"),
