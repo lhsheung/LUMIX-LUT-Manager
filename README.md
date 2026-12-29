@@ -23,8 +23,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-macos-arm64.dmg"><b>⬇️ 下载安装版 · Download for macOS (Apple Silicon)</b></a><br>
-  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-macos-x86_64.dmg"><b>⬇️ 下载安装版 · Download for macOS (Intel)</b></a><br>
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-macos-arm64.dmg"><b>⬇️ 下载安装版 · macOS (Apple Silicon)</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/download/v1.5.4/LUMIX-LUT-Manager-v1.5.4-macos-x86_64.dmg"><b>⬇️ 下载安装版 · macOS (Intel)</b></a><br>
   <sub>macOS 12+ · <a href="https://github.com/lhsheung/LUMIX-LUT-Manager/releases/tag/v1.5.4">首次打开说明</a></sub>
 </p>
 
