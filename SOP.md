@@ -105,6 +105,7 @@ POST /repos/lhsheung/LUMIX-LUT-Manager/actions/workflows/build-macos.yml/dispatc
 ## 八、v1.5.4 执行记录
 
 - 基线：GitHub 三方合并 PR #3（`mac-port` → `main`，合并提交 `c56a7c46`），保留线上 v1.5.4 提交，纳入 macOS 跨平台源码。
-- Windows setup.exe：本机 `15:18` 构建，37,069,883 B，已在 `v1.5.4` Release。
+- Windows setup.exe：本机 `15:18` 构建，37,069,883 B，已在 `v1.5.4` Release（`prerelease: false`）。
 - Windows portable.zip：27,654,746 B，已上传 `v1.5.4` Release。
-- macOS 双架构 DMG：CI run `52473302643`（`workflow_dispatch`, tag `v1.5.4`），构建结果见 `GET /repos/.../releases/tags/v1.5.4` 附件列表。
+- macOS Intel DMG：`LUMIX-LUT-Manager-v1.5.4-macos-x86_64.dmg`，13,343,287 B，CI run `52473302643` `build-intel` 全绿后上传。
+- macOS Apple Silicon DMG：`LUMIX-LUT-Manager-v1.5.4-macos-arm64.dmg`，CI run `52473302643` `build-arm64`（公共 arm64 池排队，取消时用 `POST /actions/jobs/{id}/rerun` 单 job 重试）成功后自动上传。
