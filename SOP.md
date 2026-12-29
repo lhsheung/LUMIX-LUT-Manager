@@ -88,7 +88,7 @@ POST /repos/lhsheung/LUMIX-LUT-Manager/actions/workflows/build-macos.yml/dispatc
 ## 六、README 维护
 
 只动两处，其余内容一字不改：
-1. 顶部下载区：Windows 安装版下方放 macOS 引用块，**第一行 Apple Silicon (arm64) 默认，第二行 Intel (x86_64)**，均指向 `releases/download/v{VER}/...`，附 Release 首次打开说明链接。不把安装包放进仓库。
+1. 顶部下载区：Windows 安装版下方放 macOS 引用块，两行分别指向 Apple Silicon (arm64) 与 Intel (x86_64) 附件，均指向 `releases/download/v{VER}/...`，附 Release 首次打开说明链接。不把安装包放进仓库。
 2. 五语言「更新内容 → 新增」末尾同步加一条 macOS 适配说明，准确描述支持范围（「安装与维护」依赖 WinUSB 仅 Windows 提供）。
 
 推送方式：Contents API `PUT /contents/README.md` 带当前 blob `sha`，`branch: main`。
