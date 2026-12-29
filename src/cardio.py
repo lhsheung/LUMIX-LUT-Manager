@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import time
@@ -183,8 +184,12 @@ def restore(bid: str, target: str, parts: list[str] | None = None) -> dict:
     tp = Path(target or "")
     if not tp or not tp.is_dir():
         raise ValueError("目标卡读不到（读卡器里可能没插卡）")
-    if not tp.drive:
-        raise ValueError("目标必须是一个盘符根目录")
+    if os.name == "nt":
+        if not tp.drive:
+            raise ValueError("目标必须是一个盘符根目录")
+    else:
+        if tp.resolve() == Path(tp.anchor or "/"):
+            raise ValueError("目标不能是系统根目录，请选择 SD 卡挂载目录（如 /Volumes/卡名）")
 
     want = set(parts) if parts else {"MODS", "LUT"}
     man = json.loads((src_dir / "manifest.json").read_text(encoding="utf-8"))

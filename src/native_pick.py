@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import ctypes
+import os
 import threading
 from pathlib import Path
 
@@ -43,19 +44,23 @@ CLSID_SAVE = _guid("C0B4E2F3-BA21-4773-8DBA-335EC946EB8B")
 IID_IFD = _guid("42F85136-DB7E-439C-85F1-E4075D135FC8")
 IID_ISI = _guid("43826D1E-E718-42EE-BC55-A1E261C37BFE")
 
-ole32 = ctypes.windll.ole32
-shell32 = ctypes.windll.shell32
-ole32.CoInitializeEx.restype = ctypes.c_long
-ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
-ole32.CoUninitialize.argtypes = []
-ole32.CoCreateInstance.restype = ctypes.c_long
-ole32.CoCreateInstance.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulong,
-                                   ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
-ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
-shell32.SHCreateItemFromParsingName.restype = ctypes.c_long
-shell32.SHCreateItemFromParsingName.argtypes = [
-    ctypes.c_wchar_p, ctypes.c_void_p, ctypes.POINTER(_GUID),
-    ctypes.POINTER(ctypes.c_void_p)]
+if os.name == "nt":
+    ole32 = ctypes.windll.ole32
+    shell32 = ctypes.windll.shell32
+    ole32.CoInitializeEx.restype = ctypes.c_long
+    ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+    ole32.CoUninitialize.argtypes = []
+    ole32.CoCreateInstance.restype = ctypes.c_long
+    ole32.CoCreateInstance.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulong,
+                                       ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+    ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
+    shell32.SHCreateItemFromParsingName.restype = ctypes.c_long
+    shell32.SHCreateItemFromParsingName.argtypes = [
+        ctypes.c_wchar_p, ctypes.c_void_p, ctypes.POINTER(_GUID),
+        ctypes.POINTER(ctypes.c_void_p)]
+else:
+    ole32 = None
+    shell32 = None
 
 
 def _com(ptr: int, idx: int, restype, argtypes, *args):
@@ -87,6 +92,8 @@ def _item_dir(si: int) -> str:
 def pick_folder(initial: str = "", title: str = "选择文件夹",
                 ok_label: str = "选择此文件夹", placeholder: str = "选择目录") -> str:
     """弹原生文件夹选择框，返回用户所在目录；取消返回空串。"""
+    if os.name != "nt":
+        return ""
     result = {"path": ""}
 
     def _run():

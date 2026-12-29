@@ -12,6 +12,7 @@ import io
 import json
 import os
 import re
+import sys
 import threading
 import time
 import urllib.request
@@ -165,18 +166,25 @@ SETTING_KEYS = ("auto_update", "cache_samples", "last_sync", "detail_lang",
 
 LUT_DIR_HISTORY_MAX = 5
 # 默认目录记忆：DaVinci Resolve 的 LUT 目录，始终保留在「LUT 目录」下拉里
-DEFAULT_LUT_DIR_HISTORY = (r"C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT",)
+if sys.platform == "darwin":
+    DEFAULT_LUT_DIR_HISTORY = ("/Library/Application Support/Blackmagic Design/DaVinci Resolve/LUT",)
+else:
+    DEFAULT_LUT_DIR_HISTORY = (r"C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\LUT",)
 
 
 def _merge_lut_history(hist) -> list[str]:
     """最近目录（新的在前）+ 内置默认目录，去重后不超过 LUT_DIR_HISTORY_MAX。
 
-    默认目录始终保留；最近目录超限时裁掉最旧的，不会把默认项挤出去。
+    Windows 默认目录始终保留；非 Windows 默认目录仅在磁盘上存在时保留，
+    避免没装 DaVinci Resolve 时白白占掉 5 条历史中的 1 位。
     """
     src = hist if isinstance(hist, list) else []
     out: list[str] = []
     seen: set[str] = set()
-    for x in list(src) + list(DEFAULT_LUT_DIR_HISTORY):
+    active_defaults = list(DEFAULT_LUT_DIR_HISTORY)
+    if sys.platform != "win32":
+        active_defaults = [d for d in active_defaults if Path(d).is_dir()]
+    for x in list(src) + active_defaults:
         p = str(x or "").strip()
         if not p:
             continue
@@ -186,7 +194,7 @@ def _merge_lut_history(hist) -> list[str]:
         seen.add(k)
         out.append(p)
     if len(out) > LUT_DIR_HISTORY_MAX:
-        dkeys = {os.path.normcase(os.path.normpath(x)) for x in DEFAULT_LUT_DIR_HISTORY}
+        dkeys = {os.path.normcase(os.path.normpath(x)) for x in active_defaults}
         defaults = [p for p in out if os.path.normcase(os.path.normpath(p)) in dkeys]
         others = [p for p in out if os.path.normcase(os.path.normpath(p)) not in dkeys]
         out = others[:max(0, LUT_DIR_HISTORY_MAX - len(defaults))] + defaults
