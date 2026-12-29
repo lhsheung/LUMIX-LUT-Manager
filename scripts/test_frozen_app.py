@@ -43,7 +43,7 @@ def make_cube(path: Path) -> None:
 
 
 def main() -> int:
-    bin_path = Path(sys.argv[1])
+    bin_path = Path(sys.argv[1]).resolve()
     out_dir = Path(sys.argv[2])
     out_dir.mkdir(parents=True, exist_ok=True)
     report = {"bin": str(bin_path), "checks": {}}
